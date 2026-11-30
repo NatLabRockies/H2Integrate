@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools", "setuptools-scm"]
+requires = ["setuptools>=77", "setuptools-scm"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -34,7 +34,8 @@ maintainers = [
 readme = {file = "README.md", content-type = "text/markdown"}
 description = "Holistic Hybrids Optimization and Design Tool"
 requires-python = ">=3.11, <3.14"
-license = {file = "LICENSE"}
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 dependencies = [
   "attrs",
   "CoolProp",
@@ -45,11 +46,11 @@ dependencies = [
   "NREL-PySAM>=7.0.0",
   "numpy",
   "numpy-financial",
-  "openmdao>=3.45.0",
+  "openmdao[doe]>=3.45.0",
   "openmeteo-requests",
   "pandas>=2.0.3",
   "pint",
-  "ProFAST",
+  "ProFAST==1.0.6",
   "Pyomo>=6.1.2",
   "pyfluids>=4.0",
   "rainflow",
@@ -65,7 +66,7 @@ dependencies = [
   "wombat>=0.13.3",
   "charset_normalizer==3.4.9",
   "NREL-rex",
-  "statsmodels==0.14.6",
+  "statsmodels>=0.15.0",
 ]
 keywords = [
     "python3",
@@ -79,7 +80,7 @@ classifiers = [  # https://pypi.org/classifiers/
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Other Audience",
-    "License :: OSI Approved :: BSD License",
+    "BSD-3-Clause",
     "Natural Language :: English",
     "Operating System :: OS Independent",
     "Programming Language :: Python",
@@ -109,6 +110,7 @@ develop = [
     "pyvis",
     "pytest>=9",
     "pytest-cov",
+    "pytest-xdist[psutil]>=3.8",
     "ruff",
     "sphinxcontrib-napoleon",
     "yamlfix"
@@ -150,6 +152,8 @@ omit = [
 
 [tool.pytest]
 addopts = [
+  "-n", "auto",
+  "--dist=loadfile",
   "--strict-markers",
   "-r fEsxX",
 ]

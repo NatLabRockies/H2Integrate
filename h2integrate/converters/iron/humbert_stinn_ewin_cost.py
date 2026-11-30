@@ -34,7 +34,7 @@ class HumbertStinnEwinCostComponentConfig(CostModelBaseConfig):
     `SI spreadsheet of the Humbert Opex model <https://link.springer.com/article/10.1007/s40831-024-00878-3#Sec31>`_
     and were adjusted to 2018 dollars using CPI.
 
-    Args:
+    Attributes:
         electrolysis_type (str): The type of electrowinning being performed. Options:
             "ahe": Aqueous Hydroxide Electrolysis (AHE)
             "mse": Molten Salt Electrolysis (MSE)
@@ -47,7 +47,10 @@ class HumbertStinnEwinCostComponentConfig(CostModelBaseConfig):
             the number used in the Humbert OpEx model and adjusted to 2018 USD using CPI.
         annual_labor_hours_per_position (float | int, optional): The labor hours per position
             per year. Defaults to 2000, the number used in the Humbert OpEx model.
+        capex_modifier (float): Capital expenditure modifier. Multiplies capex by this amount.
+        opex_modifier (float): Operational expenditure modifier. Multiplies opex by this amount.
 
+    See :class:`HumbertStinnEwinCostComponent` and :doc:`/technology_models/iron_ewin`.
     """
 
     electrolysis_type: str = field(
@@ -56,15 +59,19 @@ class HumbertStinnEwinCostComponentConfig(CostModelBaseConfig):
         validator=validators.in_(["ahe", "mse", "moe"]),
     )  # product selection
     # Set cost year to 2018 - fixed for Stinn modeling
-    cost_year: int = field(default=2018, converter=int, validator=validators.in_([2018]))
+    cost_year: int = field(default=2018, converter=int, validator=validators.ge(1900))
     labor_rate_cost: float = field(default=55.90)
     anode_cost_per_tonne: float = field(default=1660.716)
     annual_labor_hours_per_position: int | float = field(default=2000)
+    capex_modifier: float = field(default=1.0, validator=(validators.ge(0)))
+    opex_modifier: float = field(default=1.0, validator=(validators.ge(0)))
 
 
 @register
 class HumbertStinnEwinCostComponent(CostModelBaseClass):
     """OpenMDAO component for the Humbert/Stinn iron electrowinning cost model.
+
+    See :class:`HumbertStinnEwinCostComponentConfig` and :doc:`/technology_models/iron_ewin`.
 
     Default values for many inputs are set for 3 technology classes:
 
@@ -83,9 +90,7 @@ class HumbertStinnEwinCostComponent(CostModelBaseClass):
     Attributes:
         OpenMDAO Inputs:
 
-        output_capacity (float): Maximum annual iron production capacity in kg/year.
-        iron_ore_in (array): Iron ore mass flow available in kg/h for each timestep.
-        electricity_in (array): Electric power input available in kW for each timestep.
+        rated_sponge_iron_production (float): Rated iron production in t/h.
         specific_energy_electrolysis (float): The specific electrical energy consumption required
             to win pure iron (Fe) from iron ore - JUST the electrolysis step.
         electrolysis_temp (float): Electrolysis temperature (°C).
@@ -96,9 +101,6 @@ class HumbertStinnEwinCostComponent(CostModelBaseClass):
         cell_voltage (float): Cell operating voltage (V).
         rectifier_lines (float): Number of rectifier lines.
         positions (float): Labor rate (position-years/tonne).
-        NaOH_ratio (float): Ratio of NaOH consumed to Fe produced.
-        CaCl2_ratio (float): Ratio of CaCl2 consumed to Fe produced.
-        limestone_ratio (float): Ratio of limestone consumed to Fe produced.
         anode_ratio (float): Ratio of anode mass to annual iron production.
         anode_replacement_interval (float): Replacement interval of anodes (years).
 
@@ -106,17 +108,15 @@ class HumbertStinnEwinCostComponent(CostModelBaseClass):
 
         CapEx (float): Total capital cost of the electrowinning plant (USD).
         OpEx (float): Yearly operating expenses in USD/year which do NOT depend on plant output.
-        VarOpEx (float): Yearly operating expenses in USD/year which DO depend on plant output.
+        VarOpEx (float): Annual anode cost based on rated production.
         processing_capex (float): Portion of the capex that is apportioned to preprocessing of ore.
         electrolysis_capex (float): Portion of the capex that is apportioned to electrolysis.
         rectifier_capex (float): Portion of the capex that is apportioned to rectifiers.
         labor_opex (float): Portion of the opex that is apportioned to labor.
-        NaOH_opex (float): Portion of the opex that is apportioned to NaOH.
-        CaCl2_opex (float): Portion of the opex that is apportioned to CaCl2.
-        limestone_opex (float): Portion of the opex that is apportioned to limestone.
         anode_opex (float): Portion of the opex that is apportioned to anodes.
-        ore_opex (float): Portion of the opex that is apportioned to ore.
-        elec_opex (float): Portion of the opex that is apportioned to electricity.
+
+    The declared NaOH, CaCl2, limestone, ore, and electricity cost breakdown outputs are not
+    assigned by the current calculation.
 
     """
 
@@ -202,6 +202,18 @@ class HumbertStinnEwinCostComponent(CostModelBaseClass):
         self.add_input("current_efficiency", val=e, units="unitless")
         self.add_input("cell_voltage", val=V, units="V")
         self.add_input("rectifier_lines", val=N, units="unitless")
+        self.add_input(
+            "capex_modifier",
+            val=self.config.capex_modifier,
+            units="unitless",
+            desc="Capital expenditure modifier",
+        )
+        self.add_input(
+            "opex_modifier",
+            val=self.config.opex_modifier,
+            units="unitless",
+            desc="Operational expenditure modifier",
+        )
 
         # Set outputs for Stinn Capex model
         self.add_output("processing_capex", val=0.0, units="USD")
@@ -271,6 +283,11 @@ class HumbertStinnEwinCostComponent(CostModelBaseClass):
         # Power rectifying contribution
         rectifier_capex = a3 * V**e3 * N**e4
 
+        # Apply capex modifiers
+        processing_capex *= inputs["capex_modifier"]
+        electrolysis_capex *= inputs["capex_modifier"]
+        rectifier_capex *= inputs["capex_modifier"]
+
         # Capex outputs
         # Note: Capex is broken out into components of `processing_capex`, `electrolysis_capex`,
         # etc., which are not used by the financial model but can be used for cost breakdowns.
@@ -295,6 +312,10 @@ class HumbertStinnEwinCostComponent(CostModelBaseClass):
         anode_opex = (
             anode_ratio * P * self.config.anode_cost_per_tonne / anode_interval
         )  # Anode VarOpEx USD/year
+
+        # Apply opex modifiers
+        labor_opex *= inputs["opex_modifier"]
+        anode_opex *= inputs["opex_modifier"]
 
         # Opex outputs
         # Note: Opex is the labor_opex and VarOpEx is the cost of the anode.

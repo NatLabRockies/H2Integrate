@@ -19,6 +19,8 @@ class ATBUtilityPVCostModelConfig(CostModelBaseConfig):
         opex_per_kWac_per_year (float|int): annual operating cost of solar-PV
             system in $/kW-AC/year
         cost_year (int): dollar year corresponding to input costs
+
+    See :class:`ATBUtilityPVCostModel` and :doc:`/technology_models/atb_costs_pv`.
     """
 
     capex_per_kWac: float | int = field(validator=validators.gt(0))
@@ -27,6 +29,11 @@ class ATBUtilityPVCostModelConfig(CostModelBaseConfig):
 
 @register
 class ATBUtilityPVCostModel(CostModelBaseClass):
+    """Estimate utility PV costs from AC capacity.
+
+    See :class:`ATBUtilityPVCostModelConfig` and :doc:`/technology_models/atb_costs_pv`.
+    """
+
     _time_step_bounds = (
         3600,
         3600,
@@ -42,10 +49,22 @@ class ATBUtilityPVCostModel(CostModelBaseClass):
         super().setup()
 
         self.add_input("system_capacity_AC", val=0.0, units="kW", desc="PV rated capacity in AC")
+        self.add_input(
+            "unit_capex_AC",
+            val=self.config.capex_per_kWac,
+            units="USD/kW",
+            desc="Capital cost of solar-PV system",
+        )
+        self.add_input(
+            "unit_opex_AC",
+            val=self.config.opex_per_kWac_per_year,
+            units="USD/kW/year",
+            desc="Annual operating cost of solar-PV system",
+        )
 
     def compute(self, inputs, outputs, discrete_inputs, discrete_outputs):
         capacity = inputs["system_capacity_AC"][0]
-        capex = self.config.capex_per_kWac * capacity
-        opex = self.config.opex_per_kWac_per_year * capacity
+        capex = inputs["unit_capex_AC"][0] * capacity
+        opex = inputs["unit_opex_AC"][0] * capacity
         outputs["CapEx"] = capex
         outputs["OpEx"] = opex
