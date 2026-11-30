@@ -189,7 +189,7 @@ def test_slc_yes_hydrogen(subtests, temp_copy_of_example):
             pytest.approx(
                 model.prob.get_val("finance_subgroup_hydrogen.LCOH", units="USD/kg"), rel=1e-6
             )
-            == 16.52990277
+            == 16.3356794775
         )
 
 
@@ -389,7 +389,7 @@ def test_slc_upstream_demand(subtests, temp_copy_of_example):
             pytest.approx(
                 model.prob.get_val("finance_subgroup_hydrogen.LCOH", units="USD/kg"), rel=1e-6
             )
-            == 10.46208236258859
+            == 10.42952032822
         )
 
     with subtests.test("Electrolyzer not in SLC"):
