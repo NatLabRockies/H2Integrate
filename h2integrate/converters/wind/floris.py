@@ -23,6 +23,8 @@ from h2integrate.converters.wind.layout.simple_grid_layout import (
 class FlorisWindPlantPerformanceModelConfig(CacheBaseConfig):
     """Configuration class for FlorisWindPlantPerformanceModel.
 
+    See :class:`FlorisWindPlantPerformanceModel` and :doc:`/technology_models/floris_wind_plant`.
+
     Attributes:
         num_turbines (int): number of turbines in farm
         floris_wake_config (dict): dictionary containing FLORIS inputs for flow_field, wake,
@@ -48,6 +50,8 @@ class FlorisWindPlantPerformanceModelConfig(CacheBaseConfig):
             - 'average': average the resource data at the heights that most closely bound
                 the hub-height.
             - 'nearest': use the resource data at the height closest to the hub-height.
+        adjust_air_density_for_elevation (bool): If True, adjust air density using the
+            site elevation. Defaults to False.
         enable_caching (bool, optional): if True, checks if the outputs have be saved to a
             cached file or saves outputs to a file. Defaults to True.
         cache_dir (str | Path, optional): folder to use for reading or writing cached results files.
@@ -104,6 +108,9 @@ class FlorisWindPlantPerformanceModel(WindPerformanceBaseClass, CacheBaseClass):
     An OpenMDAO component that wraps a Floris model.
     It takes wind turbine model parameters and wind resource data as input and
     outputs power generation data.
+
+    See :class:`FlorisWindPlantPerformanceModelConfig` and
+    :doc:`/technology_models/floris_wind_plant`.
     """
 
     _time_step_bounds = (

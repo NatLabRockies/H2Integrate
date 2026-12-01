@@ -1,19 +1,47 @@
 # Changelog
 
 ## Unreleased [TBD]
+- Corrected thermal nuclear variable O&M energy units and aligned example 36 O&M inputs with the cited INL estimates. [PR TBD](https://github.com/NatLabRockies/H2Integrate/pull/TBD)
 - Add time-marching simulation capability (`n_timesteps_window`) to the h2integrate framework, with steppable example component models. [PR 857](https://github.com/NatLabRockies/H2Integrate/pull/857)
 
 - Added a documentation changelog and version indicator, and updated installation, environment variable, and contribution guidance. [PR 917](https://github.com/NatLabRockies/H2Integrate/pull/917)
 - Added user references for PEM electrolysis, transport, FLORIS, configuration files, and additional registered models, with API and example links. [PR 918](https://github.com/NatLabRockies/H2Integrate/pull/918)
 - Updated `make_price_breakdown()` and `run_profast()` in `profast_tools.py` so that fixed cost items and feedstock cost items are properly labelled. [PR 930](https://github.com/NatLabRockies/H2Integrate/pull/930)
-- Updated the reverse osmosis desalination models to remove the base class, take time-varying `electricity_in` and `feedwater_in` inputs that limit `water_out`, and expose capacity and related config values as OpenMDAO inputs. [PR TBD](https://github.com/NatLabRockies/H2Integrate/pull/TBD)
+- Updated the reverse osmosis desalination models to remove the base class, take time-varying `electricity_in` and `feedwater_in` inputs that limit `water_out`, and expose capacity and related config values as OpenMDAO inputs. [PR 941](https://github.com/NatLabRockies/H2Integrate/pull/941)
+- Added summary and threshold statistics models in `h2integrate/statistical`, and made 3-element `technology_interconnections` connect at the top-level model so input-to-input connections work, with the demand profile as the shared default for demand inputs. [PR 859](https://github.com/NatLabRockies/H2Integrate/pull/859)
 - Add data resampling capabilities to resource models via pandas methods. [PR 933](https://github.com/NatLabRockies/H2Integrate/pull/933)
 - Aligned ammonia feed consumption with the final ramped output (including positive ramp-down output below turndown), added SLC command limiting for ammonia, and aligned PEM hydrogen-linked outputs with clipped production. [PR 942](https://github.com/NatLabRockies/H2Integrate/pull/942)
 - Refactored `H2IntegrateModel.connect_technologies()` into separate tech-to-tech, site-to-tech, tech-to-finance, dispatch-rule, and finalization methods with shared helpers. [PR 946](https://github.com/NatLabRockies/H2Integrate/pull/946)
-- Added an opt-in `scale_control_variables` solver option for system-level control that applies characteristic `ref` and `res_ref` scales to SLC set points, passthrough command values, and the ProFAST levelized-cost output to improve coupled-solver convergence. [PR 957](https://github.com/NatLabRockies/H2Integrate/pull/957)
-- Moved the system-level control purchase-price and marginal-cost helpers into `slc_marginal_costs.py` and added unit tests for them, with no change in behavior. [PR 958](https://github.com/NatLabRockies/H2Integrate/pull/958)
-- Added pure, OpenMDAO-independent system-level control topology and conversion helpers (`slc_topology.py`, `slc_conversion.py`) that trace commodity suppliers, build supply buses and conversion links, and compute conversion ratios, and made technology-graph edge commodities order-independent. [PR 959](https://github.com/NatLabRockies/H2Integrate/pull/959)
-
+- Added pure, OpenMDAO-independent system-level control topology and conversion helpers (`slc_topology.py`, `slc_conversion.py`) that trace commodity suppliers, build supply buses and conversion links, and compute conversion ratios, and made technology-graph edge commodities order-independent. [PR 960](https://github.com/NatLabRockies/H2Integrate/pull/960)
+- Moved tests that run full examples into a new `examples` test suite that runs nightly on `develop` and on pull requests that change `examples/`, instead of with the integration tests on every pull request. [PR 951](https://github.com/NatLabRockies/H2Integrate/pull/951)
+  - Added `examples/test/test_example_scripts.py`, which runs every `run_*.py` example script from a temporary copy, and renamed the example 14 script to `run_hydrogen_dispatch.py`.
+  - Added the `Examples` GitHub Actions workflow, which opens or updates a `nightly-examples` issue when the nightly run fails and closes it when the run passes again.
+  - Fixed plotting code in examples 3 (DOC methanol), 18, 19, 23, and 30 that used outdated variable names or config sections, and updated example scripts that relied on `h2integrate.EXAMPLE_DIR` to resolve files relative to the script.
+  - Reused one example run across the SQL summary unit tests.
+- Consolidated duplicate examples so that framework changes touch fewer example files. [PR 952](https://github.com/NatLabRockies/H2Integrate/pull/952)
+  - Merged `21_iron_examples/iron_dri_nrri` into `21_iron_examples/iron_dri`, whose run script now compares the simple and NRRI iron mine models.
+  - Merged `38_time_marching_simulation` into `24_solar_battery_grid` as `run_time_marching.py`, since both used the same plant.
+  - Merged the `no_battery`, `yes_battery`, and `battery_with_controller` system-level control examples into `35_system_level_control/demand_following`.
+  - Merged `09_co2/ocean_alkalinity_enhancement_financials` into `09_co2/ocean_alkalinity_enhancement`.
+  - Removed `11_hybrid_energy_plant`, which is covered by examples 01 and 33, and moved its demand metric checks into the demand component unit tests.
+- Added unit tests for code that was previously only exercised by the examples: the paper mill and SAF models, the methanol cost and finance models, the stimulated geologic hydrogen and subsurface well cost models, the ocean alkalinity enhancement cost models, `GenericStorageCostModel`, the time-marching solver, the CSV generator file checker, and the `PoseOptimization` driver setup. [PR 954](https://github.com/NatLabRockies/H2Integrate/pull/954)
+- Integrate the reliability model into the `SimpleCycleTurbinePerformanceModel` with independent
+  samples for each turbine and correct multi-turbine fuel consumption. [PR 919](https://github.com/NatLabRockies/H2Integrate/pull/919)
+- Consolidate redundant tests, strengthen weak assertions, and replace expensive recorder setups with a small grid model. [PR 974](https://github.com/NatLabRockies/H2Integrate/pull/974)
+- Run pytest in parallel by default with a memory-aware automatic worker count and isolate shared test outputs. [PR 982](https://github.com/NatLabRockies/H2Integrate/pull/982)
+- Improve model documentation guidance, embed configuration APIs, cross-link guides and APIs, and correct model interface descriptions across converters, storage, control, resources, transport, demand, feedstocks, and finance. [PR 971](https://github.com/NatLabRockies/H2Integrate/pull/971)
+- Moved system-level control purchase-price configuration helpers into `marginal_cost_tools.py`, kept price expansion inline, and combined VarOpEx and feedstock marginal-cost calculations. [PR 958](https://github.com/NatLabRockies/H2Integrate/pull/958)
+- Consolidate constants for SECONDS_PER_YEAR and SECONDS_PER_HOUR into one locations (`h2integrate/tools/constants.py`). [PR 990](https://github.com/NatLabRockies/H2Integrate/pull/990)
+- Update statsmodels requirement to statsmodels>=0.15.0 to address deprecation warnings. [PR 992](https://github.com/NatLabRockies/H2Integrate/pull/992)
+- Standardize attrs configuration documentation and remove duplicate type-only fields from generated API pages. [PR 999](https://github.com/NatLabRockies/H2Integrate/pull/999)
+- Fixed `PeakLoadManagementOptimizedStorageController` issues affecting degraded batteries and multi-year simulations. [PR 988](https://github.com/NatLabRockies/H2Integrate/pull/988)
+  - Removed a redundant initial-SOC constraint that prevented dispatch on the first step of each control window and made the MILP infeasible when that step required dispatch.
+  - Monthly event and energy budgets are now tracked per year and month.
+  - `n_control_window_hours` is now limited to 8016 h (334 days) so a control window never contains the same calendar month in two different years.
+  - Monthly cycle budgets now use a 365-day year, so February always has 28 days.
+  - Fixed the misspelled `_time_step_bounds` attribute so time steps from 300 to 3600 s are allowed as intended.
+- Update iron updates the iron and steel modeling inputs used to align with the values used in the iron project and improve scenario flexibility. [PR 989](https://github.com/NatLabRockies/H2Integrate/pull/989)
+- Updated the GOES API solar resource models to have an upper-bound resource year validator of 2025 [PR 1006](https://github.com/NatLabRockies/H2Integrate/pull/1006)
 
 ## 0.10.0 [October 12, 2026]
 

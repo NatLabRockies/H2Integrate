@@ -5,9 +5,7 @@ import pytest
 import networkx as nx
 import openmdao.api as om
 
-from h2integrate.control.control_strategies.system_level.slc_marginal_costs import (
-    buy_price_profile,
-    annualized_marginal_cost,
+from h2integrate.control.control_strategies.system_level.marginal_cost_tools import (
     _get_tech_buy_price_input_name,
     _get_buy_price_default_and_shape,
 )
@@ -64,34 +62,6 @@ def test_buy_price_configuration_helpers(subtests):
         }
         assert _get_tech_buy_price_input_name(config, "tech") == "price"
         assert _get_buy_price_default_and_shape(config, "tech", 4, 3) == (0.02, 1)
-
-
-@pytest.mark.unit
-def test_buy_price_profiles(subtests):
-    for price, expected in [
-        (0.04, [0.04] * 4),
-        ([0.04], [0.04] * 4),
-        ([0.01, 0.02, 0.03, 0.04], [0.01, 0.02, 0.03, 0.04]),
-        ([0.04, 0.05, 0.06], [0.04] * 4),
-    ]:
-        with subtests.test(price=price):
-            source = np.asarray(price)
-            actual = buy_price_profile(source, 4, 3)
-            np.testing.assert_array_equal(actual, expected)
-            assert not np.shares_memory(actual, source)
-    with subtests.test("timesteps take precedence over matching plant-life length"):
-        np.testing.assert_array_equal(
-            buy_price_profile([0.01, 0.02, 0.03], 3, 3), [0.01, 0.02, 0.03]
-        )
-
-
-@pytest.mark.unit
-def test_annualized_marginal_cost(subtests):
-    with subtests.test("partial-year and subhourly production"):
-        assert annualized_marginal_cost(876.0, [100.0] * 4, 0.5, 2 / 8760) == pytest.approx(0.001)
-    for production in ([0.0] * 4, [-100.0] * 4):
-        with subtests.test(production=production):
-            assert annualized_marginal_cost(876.0, production, 0.5, 2 / 8760) == 0.0
 
 
 def _build_plant_config(
@@ -229,55 +199,6 @@ def _build_problem(slc_cls, plant_config, slc_topology, demand=50000, tech_confi
 class TestSystemLevelControlBase:
     """Tests for the abstract base class setup logic."""
 
-    def test_base_creates_flexible_io(self):
-        tech_connections = [["wind", "demand", "electricity", "cable"]]
-        plant_config = _build_plant_config(tech_connections)
-        tech_graph = _build_technology_graph(tech_connections)
-        tech_control_classifiers = _build_tech_control_classifiers(flexible=["wind"])
-        slc_topology = _build_slc_topology(tech_graph, tech_control_classifiers)
-        # Use DemandFollowingControl since base is abstract
-        prob = _build_problem(DemandFollowingControl, plant_config, slc_topology)
-        # _var_rel2meta uses relative names (no "slc." prefix)
-        assert "wind_electricity_out" in prob.model.slc._var_rel2meta
-        assert "wind_rated_electricity_production" in prob.model.slc._var_rel2meta
-        assert "wind_electricity_set_point" in prob.model.slc._var_rel2meta
-
-    def test_base_creates_dispatchable_io(self):
-        tech_connections = [["ng", "demand", "electricity", "cable"]]
-        plant_config = _build_plant_config(tech_connections)
-        tech_graph = _build_technology_graph(tech_connections)
-        tech_control_classifiers = _build_tech_control_classifiers(dispatchable=["ng"])
-        slc_topology = _build_slc_topology(tech_graph, tech_control_classifiers)
-        prob = _build_problem(DemandFollowingControl, plant_config, slc_topology)
-        assert "ng_electricity_out" in prob.model.slc._var_rel2meta
-        assert "ng_rated_electricity_production" in prob.model.slc._var_rel2meta
-        assert "ng_electricity_set_point" in prob.model.slc._var_rel2meta
-
-    def test_base_creates_storage_io(self):
-        tech_connections = [["battery", "demand", "electricity", "cable"]]
-        plant_config = _build_plant_config(tech_connections)
-        tech_graph = _build_technology_graph(tech_connections)
-        tech_control_classifiers = _build_tech_control_classifiers(storage=["battery"])
-        slc_topology = _build_slc_topology(tech_graph, tech_control_classifiers)
-        prob = _build_problem(DemandFollowingControl, plant_config, slc_topology)
-
-        assert "battery_electricity_out" in prob.model.slc._var_rel2meta
-        assert "battery_rated_electricity_production" in prob.model.slc._var_rel2meta
-        assert "battery_electricity_set_point" in prob.model.slc._var_rel2meta
-
-    def test_base_creates_demand_input(self):
-        plant_config = _build_plant_config([])
-        tech_graph = _build_technology_graph([])
-        tech_control_classifiers = _build_tech_control_classifiers()
-        slc_topology = _build_slc_topology(tech_graph, tech_control_classifiers)
-        prob = _build_problem(DemandFollowingControl, plant_config, slc_topology)
-
-        assert "electricity_demand" in prob.model.slc._var_rel2meta
-
-    def test_backward_compat_alias(self):
-        """DemandFollowingControl should be an alias for DemandFollowingControl."""
-        assert DemandFollowingControl is DemandFollowingControl
-
     @pytest.mark.parametrize("scale_control_variables", [True, False])
     def test_set_point_scaling(self, subtests, scale_control_variables):
         tech_connections = [["ng", "demand", "electricity", "cable"]]
@@ -300,6 +221,45 @@ class TestSystemLevelControlBase:
             prob.set_val("slc.ng_rated_electricity_production", 80000)
             prob.run_model()
             np.testing.assert_allclose(prob.get_val("slc.ng_electricity_set_point"), 50000)
+
+    def test_set_point_scaling_with_connection_derived_units(self):
+        tech_connections = [
+            ["plant1", "sink", "ammonia", "pipe"],
+            ["plant2", "sink", "ammonia", "pipe"],
+        ]
+        plant_config = _build_plant_config(tech_connections)
+        plant_config["system_level_control"]["solver_options"] = {"scale_control_variables": True}
+        tech_graph = _build_technology_graph(tech_connections)
+        classifiers = _build_tech_control_classifiers(dispatchable=["plant1", "plant2"])
+        slc_topology = _build_slc_topology(tech_graph, classifiers)
+        slc_topology["demand_profile"] = 50000
+
+        prob = om.Problem()
+        prob.model.add_subsystem(
+            "source", om.IndepVarComp("ammonia_out", val=np.ones(4), units="kg/h")
+        )
+        prob.model.add_subsystem(
+            "slc",
+            DemandFollowingControl(
+                driver_config={},
+                plant_config=plant_config,
+                tech_config={},
+                slc_topology=slc_topology,
+            ),
+        )
+        for tech in ("plant1", "plant2"):
+            prob.model.connect("source.ammonia_out", f"slc.{tech}_ammonia_out")
+        prob.setup()
+        prob.final_setup()
+
+        metadata = prob.model.get_io_metadata(
+            iotypes="output", metadata_keys=["units", "ref", "res_ref"]
+        )
+        for tech in ("plant1", "plant2"):
+            set_point = metadata[f"slc.{tech}_ammonia_set_point"]
+            assert set_point["units"] == "kg/h"
+            assert set_point["ref"] == 4e3
+            assert set_point["res_ref"] == 4e3
 
 
 # ---------------------------------------------------------------------------
@@ -370,6 +330,14 @@ class TestDemandFollowingControl:
         slc_topology = _build_slc_topology(tech_graph, tech_control_classifiers)
         prob = _build_problem(DemandFollowingControl, plant_config, slc_topology)
 
+        for tech in ("wind", "battery", "ng"):
+            assert {
+                f"{tech}_electricity_out",
+                f"{tech}_rated_electricity_production",
+                f"{tech}_electricity_set_point",
+            } <= prob.model.slc._var_rel2meta.keys()
+        assert "electricity_demand" in prob.model.slc._var_rel2meta
+
         prob.set_val("slc.wind_electricity_out", [70000, 30000, 50000, 50000])
         prob.set_val("slc.wind_rated_electricity_production", 120000)
         prob.set_val("slc.battery_electricity_out", [0, 0, 0, 0])
@@ -390,6 +358,7 @@ class TestDemandFollowingControl:
         slc_topology = _build_slc_topology(tech_graph, tech_control_classifiers)
         prob = _build_problem(DemandFollowingControl, plant_config, slc_topology)
 
+        assert "electricity_demand" in prob.model.slc._var_rel2meta
         prob.run_model()  # should not raise
 
 

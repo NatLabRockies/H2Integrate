@@ -29,6 +29,8 @@ class ATBBatteryCostConfig(CostModelBaseConfig):
             max_capacity and max_charge_rate. Must have a base of Watts ('W').
         commodity_amount_units (str | None, optional): Units of the commodity as an amount
             (i.e., kW*h or kg). If not provided, defaults to commodity_rate_units*h.
+
+    See :class:`ATBBatteryCostModel` and :doc:`/storage/storage_models_index`.
     """
 
     energy_capex: float | int = field(validator=validators.ge(0))
@@ -60,6 +62,8 @@ class ATBBatteryCostModel(CostModelBaseClass):
     - Energy_CapEx: Battery Energy Cost (USD/kWh)
     - Power_CapEx: Battery Power Cost (USD/kW)
 
+    See :class:`ATBBatteryCostConfig` and :doc:`/storage/storage_models_index` for
+    configuration, inputs, and outputs.
     """
 
     _time_step_bounds = (
@@ -88,6 +92,18 @@ class ATBBatteryCostModel(CostModelBaseClass):
             units=self.config.commodity_amount_units,
             desc="Battery storage capacity",
         )
+        self.add_input(
+            "energy_capex",
+            val=self.config.energy_capex,
+            units="USD/(kW*h)",
+            desc="Battery energy capex",
+        )
+        self.add_input(
+            "power_capex",
+            val=self.config.power_capex,
+            units="USD/kW",
+            desc="Battery power capex",
+        )
 
     def compute(self, inputs, outputs, discrete_inputs, discrete_outputs):
         storage_duration_hrs = 0.0
@@ -110,9 +126,9 @@ class ATBBatteryCostModel(CostModelBaseClass):
             )
             raise UserWarning(msg)
         # CapEx equation from Cell E29
-        total_system_cost = (
-            storage_duration_hrs * self.config.energy_capex
-        ) + self.config.power_capex
+        total_system_cost = (storage_duration_hrs * inputs["energy_capex"][0]) + inputs[
+            "power_capex"
+        ][0]
         capex = total_system_cost * max_charge_rate_kW
         # OpEx equation from cells in the Fixed Operation and Maintenance Expenses section
         opex = self.config.opex_fraction * capex
