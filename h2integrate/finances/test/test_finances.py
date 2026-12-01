@@ -1,6 +1,7 @@
 import copy
 
 import numpy as np
+import pandas as pd
 import pytest
 import openmdao.api as om
 from pytest import approx
@@ -79,13 +80,15 @@ def model_configs():
 
 
 @pytest.mark.regression
-def test_electrolyzer_refurb_results(model_configs):
+def test_electrolyzer_refurb_results(subtests, model_configs, temp_dir):
     plant_config, tech_config, driver_config = model_configs
     prob = om.Problem()
 
     # change name of tech to make sure that the refurb works with names
     # that contain, not just match "electrolyzer"
     edited_tech_config = {"electrolyzer1": copy.deepcopy(tech_config["electrolyzer"])}
+    driver_config["general"]["folder_output"] = temp_dir
+    plant_config["finance_parameters"]["model_inputs"]["save_profast_results"] = True
 
     comp = ProFastLCO(
         plant_config=plant_config,
@@ -114,7 +117,37 @@ def test_electrolyzer_refurb_results(model_configs):
 
     prob.run_model()
 
-    assert prob.get_val("LCOH", units="USD/kg")[0] == pytest.approx(3.9526169669, abs=1e-7)
+    with subtests.test("LCOH value"):
+        assert prob.get_val("LCOH", units="USD/kg")[0] == pytest.approx(3.9526169669, abs=1e-7)
+
+    yearly_prices_fpath = temp_dir / "ProFastLCO_hydrogen_profast_price_breakdown.csv"
+
+    pf_breakdown = pd.read_csv(yearly_prices_fpath, index_col=["Name", "Type"])
+    pf_breakdown = pf_breakdown.drop(columns=["Unnamed: 0", "NPV"])
+    # capital costs are of type "Financing cash outflow"
+    pem_costs = pf_breakdown.loc["electrolyzer1", "Financing cash outflow"].iloc[0]
+    with subtests.test("Electrolyzer CapEx applied in Year 0"):
+        # Year 0 is the full capex amount
+        assert (
+            pem_costs["Year 0 Amount"]
+            == prob.get_val("capex_adjusted_electrolyzer1", units="USD")[0]
+        )
+
+    with subtests.test("No replacement costs during installation"):
+        # Year 1 and 2 are construction years
+        construction_year_cols = ["Year 1 Amount", "Year 2 Amount"]
+        assert all(pem_costs[c] == 0 for c in construction_year_cols)
+
+    # Year 1, 2, 3 should have 0 costs
+    # Year 3 is first year of operation, which doesn't have a replacement
+    operational_start_year = 3
+    replacement_year_cols = [
+        f"Year {y} Amount" for y in range(operational_start_year, operational_start_year + 30, 1)
+    ]
+    with subtests.test("Replacement costs occur in operational years"):
+        assert all(
+            pem_costs[c] > 0 for i, c in enumerate(replacement_year_cols) if refurb_schedule[i] > 0
+        )
 
 
 @pytest.mark.regression
