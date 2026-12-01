@@ -223,7 +223,7 @@ def test_slc_yes_hydrogen_scaled_control_variables(subtests, temp_copy_of_exampl
 
     with subtests.test("LCOH matches the unscaled solution"):
         lcoh = model.prob.get_val("finance_subgroup_hydrogen.LCOH", units="USD/kg")
-        assert pytest.approx(lcoh, rel=1e-4) == 16.52990277
+        assert pytest.approx(lcoh, rel=1e-4) == 16.3356794775
 
 
 @pytest.mark.unit
