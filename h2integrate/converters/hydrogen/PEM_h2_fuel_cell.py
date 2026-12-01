@@ -73,6 +73,7 @@ def calc_current(
         / 1e3
     )  # in W/cm^2
 
+    # IV curves as a function of time
     # Function to calculate voltage from current density
     V_coefs = np.polyfit(J_curve, voltage_curve, 5)
     V_J_curve = np.poly1d(V_coefs)
