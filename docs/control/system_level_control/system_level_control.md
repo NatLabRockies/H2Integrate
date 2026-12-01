@@ -81,7 +81,6 @@ The ProFAST references are `1e12` for levelized cost and `1e20` for NPV, matchin
 These scales prevent the penalties from overwhelming the residual norm, but also make ordinary financial changes small in that norm.
 They do not change the penalty values or make them physically meaningful.
 Scaling is just used here to help convergence, not to alter the physical meaning of the variables, and not a guarantee of convergence or accuracy; check the results and solver tolerances for the model.
-
 ```yaml
 system_level_control:
   solver_options:

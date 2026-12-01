@@ -5,6 +5,10 @@ import pytest
 import networkx as nx
 import openmdao.api as om
 
+from h2integrate.control.control_strategies.system_level.marginal_cost_tools import (
+    _get_tech_buy_price_input_name,
+    _get_buy_price_default_and_shape,
+)
 from h2integrate.control.control_strategies.system_level.demand_following_control import (
     DemandFollowingControl,
 )
@@ -14,6 +18,50 @@ from h2integrate.control.control_strategies.system_level.cost_minimization_contr
 from h2integrate.control.control_strategies.system_level.profit_maximization_control import (
     ProfitMaximizationControl,
 )
+
+
+@pytest.mark.unit
+def test_buy_price_configuration_helpers(subtests):
+    cases = [
+        ({"electricity_buy_price": 0.04}, "electricity_buy_price", 0.04, 4),
+        (
+            {"electricity_buy_price": 0.04, "buy_price_mode": "constant"},
+            "electricity_buy_price",
+            0.04,
+            1,
+        ),
+        (
+            {"electricity_buy_price": [0.04] * 3, "buy_price_mode": "per_year"},
+            "electricity_buy_price",
+            [0.04] * 3,
+            3,
+        ),
+        ({"price": 0.02}, "price", 0.02, 1),
+        ({"price": [0.02, 0.03]}, "price", [0.02, 0.03], 2),
+        ({"price": np.array([0.02, 0.03])}, "price", [0.02, 0.03], 2),
+        ({}, None, 0.0, 4),
+    ]
+    for parameters, input_name, price, shape in cases:
+        with subtests.test(parameters=parameters):
+            config = {"technologies": {"tech": {"model_inputs": {"cost_parameters": parameters}}}}
+            assert _get_tech_buy_price_input_name(config, "tech") == input_name
+            actual_price, actual_shape = _get_buy_price_default_and_shape(config, "tech", 4, 3)
+            np.testing.assert_array_equal(actual_price, price)
+            assert actual_shape == shape
+
+    with subtests.test("cost parameters override shared defaults"):
+        config = {
+            "technologies": {
+                "tech": {
+                    "model_inputs": {
+                        "shared_parameters": {"price": 0.01},
+                        "cost_parameters": {"price": 0.02},
+                    }
+                }
+            }
+        }
+        assert _get_tech_buy_price_input_name(config, "tech") == "price"
+        assert _get_buy_price_default_and_shape(config, "tech", 4, 3) == (0.02, 1)
 
 
 def _build_plant_config(
