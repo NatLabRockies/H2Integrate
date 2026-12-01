@@ -108,10 +108,6 @@ guide. For example, a demand-following configuration identifies the strategy and
 system_level_control:
   control_strategy: DemandFollowingControl
   demand_component: electrical_load_demand
-  solver_options:
-    solver_name: gauss_seidel
-    max_iter: 20
-    convergence_tolerance: 1.0e-6
 ```
 
 ## Finance parameters
@@ -121,3 +117,29 @@ system_level_control:
 technologies, a commodity stream, and one or more groups for an analysis. Cost adjustment converts
 model costs to `target_dollar_year` using `cost_year_adjustment_inflation`. See
 [Specifying Finance Parameters](specifying_finance_parameters.md) for the finance-group structure.
+
+## Solver Options
+A nonlinear solver is added to the system if any of the following cases are true:
+- there are cyclic connections in `technology_interconnections`
+- the plant config contains the `system_level_control` section
+- the simulation is being run as time-marching (if `n_timesteps_window` is provided and different than `n_timesteps`)
+
+If any of the above cases are True, you can specify the solver and additional solver options using the {py:class}`~h2integrate.core.solver_options.NLSolverOptionsConfig`. These are specified in the `plant_config` under the `simulation` section, with an example shown below:
+
+```yaml
+plant:
+  simulation:
+    nl_solver_options:
+      solver_name: gauss_seidel
+      maxiter: 50
+      atol: 1.0e-10
+      rtol: 1.0e-10
+      iprint: 2
+      debug_print: false
+```
+
+```{note}
+If running a time-marching simulation, then the `solver_name` must be `"gauss_seidel"`.
+```
+
+If none of the above cases are true, then by default, the `om.NonlinearRunOnce` is used as the nonlinear solver and anything provided in `nl_solver_options` is unused.

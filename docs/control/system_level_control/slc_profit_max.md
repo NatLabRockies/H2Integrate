@@ -98,6 +98,7 @@ Marginal costs are configured identically to the {ref}`cost minimization control
 ```yaml
 system_level_control:
   control_strategy: ProfitMaximizationControl
+  demand_component: electrical_load_demand
   control_parameters:
     commodity_sell_price: profast_npv  # look up from finance group
     cost_per_tech:

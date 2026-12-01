@@ -78,10 +78,7 @@ split **evenly** across them (each receives ``demand / n_storage``).
 ```yaml
 system_level_control:
   control_strategy: DemandFollowingControl
-  solver_options: # solver options for resolving feedback
-    solver_name: gauss_seidel
-    max_iter: 20
-    convergence_tolerance: 1.0e-6
+  demand_component: electrical_load_demand
 ```
 
 ## Inputs and Outputs

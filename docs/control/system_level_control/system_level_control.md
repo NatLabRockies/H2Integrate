@@ -21,16 +21,12 @@ SLC demand is set by connecting a demand component (for example, `GenericDemandC
 :align: center
 ```
 
-The SLC control strategy, demand technology, and solver options are set within `plant_config.yaml` under the `"system_level_control"` section.
+The SLC control strategy and demand technology are set within `plant_config.yaml` under the `"system_level_control"` section.
 
 ```yaml
 system_level_control:
   control_strategy: DemandFollowingControl
   demand_component: electrical_load_demand
-  solver_options:
-    solver_name: gauss_seidel
-    max_iter: 20
-    convergence_tolerance: 1.0e-6
 ```
 
 To set the demand for SLC, define exactly the demand block/component in `tech_config.yaml`. For example:
@@ -63,4 +59,4 @@ All control strategies inherit [`SystemLevelControlBase`](#slc-base), which is a
 See additional information, which is more developer focused, about the [`SystemLevelControlBase`](#slc-base).
 
 ## Solver Options
-The system attempts to converge the system using a solver. The solver is defined in `solver_options`.
+The system attempts to converge the system using a solver. The solver is defined in the plant config as the `nl_solver_options` within the `simulation` section of the plant config.

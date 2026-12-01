@@ -50,6 +50,7 @@ The dispatch order is determined by sorting dispatchable technologies by their *
 ```yaml
 system_level_control:
   control_strategy: CostMinimizationControl
+  demand_component: electrical_load_demand
   control_parameters:
     cost_per_tech:
       natural_gas_plant: feedstock
