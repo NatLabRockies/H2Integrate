@@ -8,6 +8,12 @@ from h2integrate.core.solver_options import NLSolverOptionsConfig
 
 @define(kw_only=True)
 class TimeMarchingNLSolverOptionsConfig(NLSolverOptionsConfig):
+    """Configuration reserved for a future time-marching nonlinear solver.
+
+    Attributes:
+        solver_name: Solver type, currently restricted to ``gauss_seidel``.
+    """
+
     solver_name: str = field(default="gauss_seidel", validator=validators.in_(["gauss_seidel"]))
 
 

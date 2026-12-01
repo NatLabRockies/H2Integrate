@@ -81,6 +81,9 @@ system_level_control:
   demand_component: electrical_load_demand
 ```
 
+Configure the plant solver separately under `plant.simulation.nl_solver_options`; see
+[Solver Options](plant-solver-options).
+
 ## Inputs and Outputs
 
 The inputs for technologies classified as `flexible`, `dispatchable`, and `storage` are:

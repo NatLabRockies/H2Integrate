@@ -21,9 +21,17 @@ SLC demand is set by connecting a demand component (for example, `GenericDemandC
 :align: center
 ```
 
-The SLC control strategy and demand technology are set within `plant_config.yaml` under the `"system_level_control"` section.
+The SLC control strategy and demand technology are set within `plant_config.yaml` under the
+`system_level_control` section. Plant solver options are set under `plant.simulation`.
 
 ```yaml
+plant:
+  simulation:
+    nl_solver_options:
+      solver_name: gauss_seidel
+      maxiter: 20
+      atol: 1.0e-6
+      rtol: 1.0e-6
 system_level_control:
   control_strategy: DemandFollowingControl
   demand_component: electrical_load_demand
@@ -58,5 +66,19 @@ All control strategies inherit [`SystemLevelControlBase`](#slc-base), which is a
 
 See additional information, which is more developer focused, about the [`SystemLevelControlBase`](#slc-base).
 
+(plant-solver-options)=
 ## Solver Options
-The system attempts to converge the system using a solver. The solver is defined in the plant config as the `nl_solver_options` within the `simulation` section of the plant config.
+
+The plant uses a nonlinear solver for SLC and cyclic technology connections. Configure it under
+`plant.simulation.nl_solver_options`; the default is `gauss_seidel` with `maxiter: 10` and
+`atol` and `rtol` both set to `1e-10`. The `newton` and `block_jacobi` solvers are also
+available. Additional OpenMDAO options can be supplied in `solver_option_kwargs`, without
+duplicating explicitly defined options. See
+{py:class}`~h2integrate.core.solver_options.NLSolverOptionsConfig` for the available settings.
+
+The former `system_level_control.solver_options` location is rejected. Move its settings to
+`plant.simulation.nl_solver_options`, rename `max_iter` to `maxiter`, and replace
+`convergence_tolerance` with `atol` and `rtol`.
+
+These nonlinear solver options are not applied to time-marching simulations or simulations
+without SLC or cyclic technology connections.

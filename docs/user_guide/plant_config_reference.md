@@ -67,6 +67,8 @@ requested simulation period must be compatible with the connected resource data.
 
 `n_timesteps_window` is optional and enables a time-marching simulation that advances the plant
 a window of timesteps at a time; see [Time-Marching Simulation](time_marching_simulation.md).
+For SLC or cyclic technology connections, `nl_solver_options` configures the plant nonlinear
+solver; see [Solver Options](../control/system_level_control/system_level_control.md#plant-solver-options).
 
 ## Technology and site connections
 
@@ -118,13 +120,10 @@ technologies, a commodity stream, and one or more groups for an analysis. Cost a
 model costs to `target_dollar_year` using `cost_year_adjustment_inflation`. See
 [Specifying Finance Parameters](specifying_finance_parameters.md) for the finance-group structure.
 
-## Solver Options
-A nonlinear solver is added to the system if any of the following cases are true:
-- there are cyclic connections in `technology_interconnections`
-- the plant config contains the `system_level_control` section
-- the simulation is being run as time-marching (if `n_timesteps_window` is provided and different than `n_timesteps`)
+## Solver options
 
-If any of the above cases are True, you can specify the solver and additional solver options using the {py:class}`~h2integrate.core.solver_options.NLSolverOptionsConfig`. These are specified in the `plant_config` under the `simulation` section, with an example shown below:
+For SLC or cyclic technology connections, the plant's nonlinear solver can be configured under
+`plant.simulation.nl_solver_options`:
 
 ```yaml
 plant:
@@ -138,8 +137,7 @@ plant:
       debug_print: false
 ```
 
-```{note}
-If running a time-marching simulation, then the `solver_name` must be `"gauss_seidel"`.
-```
-
-If none of the above cases are true, then by default, the `om.NonlinearRunOnce` is used as the nonlinear solver and anything provided in `nl_solver_options` is unused.
+See [Solver Options](../control/system_level_control/system_level_control.md#plant-solver-options)
+and {py:class}`~h2integrate.core.solver_options.NLSolverOptionsConfig` for the available settings.
+Time-marching simulations do not currently use these settings. Without SLC, cyclic connections, or
+time marching, the plant uses `NonlinearRunOnce` and does not apply `nl_solver_options`.

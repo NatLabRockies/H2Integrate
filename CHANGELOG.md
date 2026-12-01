@@ -41,6 +41,7 @@
   - Fixed the misspelled `_time_step_bounds` attribute so time steps from 300 to 3600 s are allowed as intended.
 - Update iron updates the iron and steel modeling inputs used to align with the values used in the iron project and improve scenario flexibility. [PR 989](https://github.com/NatLabRockies/H2Integrate/pull/989)
 - Updated the GOES API solar resource models to have an upper-bound resource year validator of 2025 [PR 1006](https://github.com/NatLabRockies/H2Integrate/pull/1006)
+- Configure nonlinear plant solvers for system-level control and cyclic connections under `plant.simulation.nl_solver_options`. [PR 1012](https://github.com/NatLabRockies/H2Integrate/pull/1012)
 
 ## 0.10.0 [October 12, 2026]
 

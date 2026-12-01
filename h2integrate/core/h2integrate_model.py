@@ -54,6 +54,12 @@ class H2IntegrateModel:
         self.slc = False
         if "system_level_control" in self.plant_config:
             self.slc = True
+            if "solver_options" in self.plant_config["system_level_control"]:
+                raise ValueError(
+                    "system_level_control.solver_options is no longer supported. "
+                    "Move solver options to plant.simulation.nl_solver_options; rename "
+                    "max_iter to maxiter and replace convergence_tolerance with atol and rtol."
+                )
 
         # create technology connection graph based on technology interconnections
         # defined in plant config
@@ -66,10 +72,12 @@ class H2IntegrateModel:
 
         # add bool for whether running time-marching simulation
         simulation_config = self.plant_config["plant"]["simulation"]
-        self._is_time_marching = (
-            simulation_config.get("n_timesteps_window", simulation_config["n_timesteps"])
-            < simulation_config["n_timesteps"]
-        )
+        n_timesteps_window = simulation_config.get("n_timesteps_window")
+        self._is_time_marching = False
+        if n_timesteps_window is not None:
+            self._is_time_marching = check_time_marching_config(
+                simulation_config["n_timesteps"], n_timesteps_window, self.slc, self._has_cycles
+            )
 
         # load in supported models
         self.supported_models = supported_models.copy()
@@ -1923,18 +1931,7 @@ class H2IntegrateModel:
 
         simulation_config = self.plant_config["plant"]["simulation"]
 
-        # Validate the time-marching options before choosing any solver so unsupported
-        # combinations fail loudly instead of silently simulating only the first window.
         if self._is_time_marching:
-            n_timesteps_window = simulation_config.get("n_timesteps_window")
-
-            check_time_marching_config(
-                simulation_config["n_timesteps"],
-                n_timesteps_window,
-                self.slc,
-                self._has_cycles,
-            )
-
             # Assign custom nonlinear solver to plant group to manage time-marching simulation
             self.plant.nonlinear_solver = TimeMarchingPlantSolver(plant_config=self.plant_config)
             check_model_is_steppable(self.control_strategies, self.performance_models)

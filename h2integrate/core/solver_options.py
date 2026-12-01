@@ -11,21 +11,15 @@ class NLSolverOptionsConfig(BaseConfig):
     """Configuration for the nonlinear solver used H2I if there are
     feedback loops in the technology interconnections.
 
-    The default nonlinear solver is the "gaus_seidel" solver
-    `om.NonlinearBlockGS <https://openmdao.org/newdocs/versions/latest/features/building_blocks/solvers/nonlinear_block_gs.html>_`.
-
     Controls which OpenMDAO nonlinear solver is applied to the plant group and
-    how it converges. The ``convergence_tolerance`` sets both ``atol`` and ``rtol``
-    by default; either can be overridden individually.
+    how it converges. The default is ``gauss_seidel`` (``om.NonlinearBlockGS``).
 
     Attributes:
         solver_name (str, optional): Solver type. One of ``"gauss_seidel"``, ``"newton"``, or
-            ``"block_jacobi"``. Defaults to ``"gaus_seidel"``
+            ``"block_jacobi"``. Defaults to ``"gauss_seidel"``.
         maxiter (int, optional): Maximum number of nonlinear iterations. Defaults to 10.
-        atol (float | None, optional): Absolute convergence tolerance. Uses
-            ``convergence_tolerance`` if None. Defaults to 1e-10.
-        rtol (float | None, optional): Relative convergence tolerance. Uses
-            ``convergence_tolerance`` if None. Defaults to 1e-10.
+        atol (float | None, optional): Absolute convergence tolerance. Defaults to 1e-10.
+        rtol (float | None, optional): Relative convergence tolerance. Defaults to 1e-10.
         iprint (int, optional): Solver print level (0 = silent, 1 or 2 = verbose). Defaults to 2.
         debug_print (bool, optional): If true, prints the input and output values of the variables.
             Defaults to False.
