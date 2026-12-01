@@ -125,7 +125,10 @@ def test_electrolyzer_refurb_results(subtests, model_configs, temp_dir):
     pf_breakdown = pd.read_csv(yearly_prices_fpath, index_col=["Name", "Type"])
     pf_breakdown = pf_breakdown.drop(columns=["Unnamed: 0", "NPV"])
     # capital costs are of type "Financing cash outflow"
-    pem_costs = pf_breakdown.loc["electrolyzer1", "Financing cash outflow"].iloc[0]
+    pem_costs = pf_breakdown.loc["electrolyzer1", "Financing cash outflow"]
+    if isinstance(pem_costs["Year 0 Amount"], pd.Series):
+        # this is to maintain compatability with different pandas versions
+        pem_costs = pem_costs.iloc[0]
     with subtests.test("Electrolyzer CapEx applied in Year 0"):
         # Year 0 is the full capex amount
         assert (
