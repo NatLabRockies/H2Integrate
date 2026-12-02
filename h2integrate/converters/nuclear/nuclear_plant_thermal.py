@@ -17,7 +17,7 @@ class SimpleThermalNuclearReactorPerformanceModelConfig(BaseConfig):
     See :class:`SimpleThermalNuclearReactorPerformanceModel` and
     :doc:`/technology_models/nuclear`.
 
-    Args:
+    Attributes:
         operating_mode (str): Dispatch mode of the reactor. Must be ``"heat"`` or
             ``"electricity"``. In ``heat`` mode the reactor satisfies process heat demand
             first and converts the remaining low-pressure heat to electricity; in
@@ -210,7 +210,7 @@ class SimpleThermalNuclearReactorCostModelConfig(CostModelBaseConfig):
 
     See :class:`SimpleThermalNuclearReactorCostModel` and :doc:`/technology_models/nuclear`.
 
-    Args:
+    Attributes:
         rated_capacity (float): Rated capacity used for cost calculations in MW.
         upfront_cost (float): Capital cost per MW in USD/MW.
         fixed_om_cost (float): Fixed annual O&M in USD/(MW*year).
@@ -282,13 +282,14 @@ class SimpleThermalNuclearReactorCostModel(CostModelBaseClass):
     def compute(self, inputs, outputs, discrete_inputs, discrete_outputs):
         rated_capacity_mw = float(inputs["rated_capacity"][0])
         upfront_cost_per_mw = float(inputs["upfront_cost"][0])
-        fixed_om_per_kw_year = float(inputs["fixed_om_cost"][0])
+        fixed_om_per_mw_year = float(inputs["fixed_om_cost"][0])
         variable_om_per_mwh = float(inputs["variable_om_cost"][0])
 
         outputs["CapEx"] = rated_capacity_mw * upfront_cost_per_mw
-        outputs["OpEx"] = fixed_om_per_kw_year * rated_capacity_mw
+        outputs["OpEx"] = fixed_om_per_mw_year * rated_capacity_mw
 
-        delivered_electricity_mwh = np.sum(inputs["electricity_out"]) * (self.dt / 3600.0)
+        # Integrate kW over hours to get kWh, then convert to MWh.
+        delivered_electricity_mwh = np.sum(inputs["electricity_out"]) * (self.dt / 3600.0) / 1000.0
         annual_variable_om = (
             variable_om_per_mwh * delivered_electricity_mwh / (self.fraction_of_year_simulated)
         )

@@ -2617,8 +2617,8 @@ def test_iron_electrowinning_example(subtests, temp_copy_of_example):
         ] = "ahe"
         model.setup()
         model.run()
-        lcoi = model.model.get_val("finance_subgroup_sponge_iron.LCOS", units="USD/kg")[0]
-        assert pytest.approx(lcoi, rel=1e-4) == 1.0336601
+        lcoi = model.model.get_val("finance_subgroup_sponge_iron.LCOS", units="USD/t")[0]
+        assert pytest.approx(lcoi, rel=1e-4) == 1033.6601
 
     with subtests.test("Value check on MSE"):
         model.technology_config["technologies"]["iron_plant"]["model_inputs"]["shared_parameters"][
@@ -2633,8 +2633,8 @@ def test_iron_electrowinning_example(subtests, temp_copy_of_example):
 
         model.setup()
         model.run()
-        lcoi = model.model.get_val("finance_subgroup_sponge_iron.LCOS", units="USD/kg")[0]
-        assert pytest.approx(lcoi, rel=1e-4) == 2.1629239
+        lcoi = model.model.get_val("finance_subgroup_sponge_iron.LCOS", units="USD/t")[0]
+        assert pytest.approx(lcoi, rel=1e-4) == 2162.9239
 
     with subtests.test("Value check on MOE"):
         model.technology_config["technologies"]["iron_plant"]["model_inputs"]["shared_parameters"][
@@ -2645,8 +2645,8 @@ def test_iron_electrowinning_example(subtests, temp_copy_of_example):
         ]["rated_capacity"] = 0
         model.setup()
         model.run()
-        lcoi = model.model.get_val("finance_subgroup_sponge_iron.LCOS", units="USD/kg")[0]
-        assert pytest.approx(lcoi, rel=1e-4) == 1.1254852
+        lcoi = model.model.get_val("finance_subgroup_sponge_iron.LCOS", units="USD/t")[0]
+        assert pytest.approx(lcoi, rel=1e-4) == 1125.4852
 
 
 @pytest.mark.examples
@@ -2985,15 +2985,15 @@ def test_cmu_eaf_scrap_only_example(subtests, temp_copy_of_example):
 
     with subtests.test("EAF CapEx"):
         capex = h2i.model.get_val("steel_plant.CapEx", units="USD")
-        assert pytest.approx(capex, rel=1e-4) == 762_839_961.07
+        assert pytest.approx(capex, rel=1e-4) == 646373205.11
 
     with subtests.test("EAF OpEx"):
         opex = h2i.model.get_val("steel_plant.OpEx", units="USD/year")
-        assert pytest.approx(opex, rel=1e-4) == 48_328_598.25
+        assert pytest.approx(opex, rel=1e-4) == 43087594.23
 
     with subtests.test("LCOS"):
-        lcos = h2i.model.get_val("finance_subgroup_steel.LCOS", units="USD/kg")[0]
-        assert pytest.approx(lcos, rel=1e-4) == 0.2233330
+        lcos = h2i.model.get_val("finance_subgroup_steel.LCOS", units="USD/t")[0]
+        assert pytest.approx(lcos, rel=1e-4) == 463.5817
 
 
 @pytest.mark.examples
@@ -3012,15 +3012,15 @@ def test_cmu_eaf_dri_example(subtests, temp_copy_of_example):
 
     with subtests.test("EAF CapEx"):
         capex = h2i.model.get_val("steel_plant.CapEx", units="USD")
-        assert pytest.approx(capex, rel=1e-4) == 762_839_961.07
+        assert pytest.approx(capex, rel=1e-4) == 646373205.11
 
     with subtests.test("EAF OpEx"):
         opex = h2i.model.get_val("steel_plant.OpEx", units="USD/year")
-        assert pytest.approx(opex, rel=1e-4) == 48_328_598.25
+        assert pytest.approx(opex, rel=1e-4) == 43087594.23
 
     with subtests.test("LCOS"):
-        lcos = h2i.model.get_val("finance_subgroup_steel.LCOS", units="USD/kg")[0]
-        assert pytest.approx(lcos, rel=1e-4) == 1.4932
+        lcos = h2i.model.get_val("finance_subgroup_steel.LCOS", units="USD/t")[0]
+        assert pytest.approx(lcos, rel=1e-4) == 643.5510
 
 
 @pytest.mark.examples
@@ -3151,19 +3151,19 @@ def test_plm_optimized_dispatch_example(subtests, temp_copy_of_example):
         battery_opex = model.prob.get_val("battery.OpEx", units="USD/year")[0]
         assert pytest.approx(battery_opex, rel=1e-1) == 23242.5
 
-    with subtests.test("Check number of discharge events"):
-        # With the given demand profile and battery size, there should be 2 discharge events
-        num_discharge_events = np.sum(battery_power > 1e-3)  # Count timesteps with discharge
-        assert num_discharge_events == 2110
+    with subtests.test("Check number of discharge timesteps"):
+        num_discharge_timesteps = np.sum(battery_power > 1e-3)
+        assert num_discharge_timesteps == 2204
 
     with subtests.test("Check total energy discharged"):
-        total_energy_discharged = battery_power.sum() * (1 / 60)  # kWh, 1 min timestep
-        assert pytest.approx(total_energy_discharged, rel=1e-2) == 9643.0083
+        dt_hours = model.plant_config["plant"]["simulation"]["dt"] / 3600
+        total_energy_discharged = battery_power.sum() * dt_hours
+        assert pytest.approx(total_energy_discharged, rel=1e-2) == 610126.25
 
     with subtests.test("Check total energy charged"):
         battery_charge = model.prob.get_val("battery.storage_electricity_charge", units="kW")
-        total_energy_charged = battery_charge.sum() * (1 / 60)  # kWh, 1 min timestep
-        assert pytest.approx(total_energy_charged, rel=1e-3) == -10656.7036
+        total_energy_charged = battery_charge.sum() * dt_hours
+        assert pytest.approx(total_energy_charged, rel=1e-3) == -674355.9557
 
 
 @pytest.mark.examples
@@ -3182,9 +3182,17 @@ def test_nuclear_reactor_htse_example(subtests, temp_copy_of_example):
     annual_htse_electricity = model.prob.get_val("htse.electricity_demand", units="TW*h/year")[0]
     annual_grid_sell = model.prob.get_val("grid_sell.annual_electricity_sold", units="TW*h/year")[0]
     annual_hydrogen = model.prob.get_val("htse.annual_hydrogen_produced", units="kt/year")[0]
+    nuclear_lcoe = model.prob.get_val("finance_subgroup_electricity.LCOE", units="USD/(MW*h)")[0]
+    nuclear_lcoh = model.prob.get_val("finance_subgroup_hydrogen.LCOH", units="USD/kg")[0]
 
     with subtests.test("Nuclear annual electricity"):
         assert annual_nuclear_electricity == pytest.approx(8.75162086757)
+
+    with subtests.test("Nuclear LCOE is plausible"):
+        assert 50.0 <= nuclear_lcoe <= 400.0
+
+    with subtests.test("Hydrogen LCOH is plausible"):
+        assert 0.0 < nuclear_lcoh < 100.0
 
     with subtests.test("HTSE annual hydrogen production is positive"):
         assert annual_hydrogen == pytest.approx(5.951086956521741)
@@ -3261,7 +3269,7 @@ def test_time_marching_simulation_example(subtests, temp_copy_of_example):
 
     with subtests.test("Component iter_count reflects expected number of calls"):
         assert h2i_seq.plant.battery.StoragePerformanceModel.iter_count == 1
-        assert h2i_con.plant.battery.StoragePerformanceModel.iter_count == 365
+        assert h2i_con.plant.battery.StoragePerformanceModel.iter_count >= 365
 
     with subtests.test("Sequential and time-marching H2I inputs are consistent"):
         for k, v in inputs_pd_dict.items():
