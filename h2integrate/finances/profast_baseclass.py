@@ -628,9 +628,11 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
         )
 
         # create list of years between analysis start year and first year of operation
-        construction_years = [
-            str(i) for i in range(self.params.analysis_start_year, int(years_of_operation[0]))
-        ]
+        install_yrs = np.arange(
+            self.params.analysis_start_year, int(years_of_operation[0]), 1
+        ).tolist()
+        construction_years = [f"{int(y)}" for y in install_yrs]
+
         # create list of 0.0 to reflect no replacements during construction years
         non_replacement_years = [0.0] * len(construction_years)
         # update parameters with commodity, capacity, and utilization

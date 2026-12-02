@@ -54,12 +54,6 @@ def model_configs():
             "grid_connection": True,
             "ppa_price": 0.05,
         },
-        "policy_parameters": {
-            "electricity_itc": 0.3,
-            "h2_storage_itc": 0.3,
-            "electricity_ptc": 25,
-            "h2_ptc": 3,
-        },
     }
 
     tech_config = {
@@ -156,6 +150,50 @@ def test_electrolyzer_refurb_results(subtests, model_configs, temp_dir):
         assert all(
             pem_costs[c] > 0 for i, c in enumerate(replacement_year_cols) if refurb_schedule[i] > 0
         )
+
+
+@pytest.mark.regression
+def test_electrolyzer_refurb_results_18_months(subtests, model_configs, temp_dir):
+    plant_config, tech_config, driver_config = model_configs
+    prob = om.Problem()
+
+    # change name of tech to make sure that the refurb works with names
+    # that contain, not just match "electrolyzer"
+    edited_tech_config = {"electrolyzer1": copy.deepcopy(tech_config["electrolyzer"])}
+    # edited_tech_config["electrolyzer1"]["model_inputs"].pop("financial_parameters")
+    driver_config["general"]["folder_output"] = temp_dir
+    plant_config["finance_parameters"]["model_inputs"]["save_profast_results"] = True
+    plant_config["finance_parameters"]["model_inputs"]["params"]["installation_time"] = 18
+    plant_config["finance_parameters"]["model_inputs"]["params"]["analysis_start_year"] = 2020
+    comp = ProFastLCO(
+        plant_config=plant_config,
+        tech_config=edited_tech_config,
+        driver_config=driver_config,
+        commodity_type="hydrogen",
+    )
+    annual_h2 = 4.0e5
+    rated_h2_pr_hr = annual_h2 / 8760
+    capacity_factor = [1.0] * 30
+    ivc = om.IndepVarComp()
+    ivc.add_output("rated_hydrogen_production", rated_h2_pr_hr, units="kg/h")
+    ivc.add_output("capacity_factor", capacity_factor, units="unitless")
+    prob.model.add_subsystem("ivc", ivc, promotes=["*"])
+    prob.model.add_subsystem("comp", comp, promotes=["*"])
+
+    prob.setup()
+
+    prob.set_val("capex_adjusted_electrolyzer1", 1.0e7, units="USD")
+    prob.set_val("opex_adjusted_electrolyzer1", 1.0e4, units="USD/year")
+
+    refurb_schedule = np.zeros(30)
+    replacement_period = 4
+    refurb_schedule[replacement_period:30:replacement_period] = 1.0
+    prob.set_val("replacement_schedule_electrolyzer1", refurb_schedule, units="unitless")
+
+    prob.run_model()
+
+    with subtests.test("LCOH value"):
+        assert prob.get_val("LCOH", units="USD/kg")[0] == pytest.approx(2.184828298171065, abs=1e-7)
 
 
 @pytest.mark.regression

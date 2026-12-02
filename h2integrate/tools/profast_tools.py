@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 import pandas as pd
 import ProFAST
@@ -269,10 +271,21 @@ def make_price_breakdown(price_breakdown, pf_config):
     return full_price_breakdown, lco_check
 
 
+def old_create_years_of_operation(
+    plant_life_years, financial_analysis_start_year, installation_period_months
+):
+    operation_start_year = financial_analysis_start_year + (installation_period_months / 12)
+    years_of_operation = np.arange(
+        int(operation_start_year), int(operation_start_year + plant_life_years), 1
+    )
+    year_keys = [f"{y}" for y in years_of_operation]
+    return year_keys
+
+
 def create_years_of_operation(
     plant_life_years, financial_analysis_start_year, installation_period_months
 ):
-    """Create list of years of operation.
+    """Create list of years of operation. Limited to years with full operation.
 
     Args:
         plant_life_years (int): plant life duration in years
@@ -282,11 +295,22 @@ def create_years_of_operation(
     Returns:
         list[str]: list of years of operation.
     """
-    operation_start_year = financial_analysis_start_year + (installation_period_months / 12)
-    years_of_operation = np.arange(
-        int(operation_start_year), int(operation_start_year + plant_life_years), 1
+    # below logic is what profast does
+    financial_year = financial_analysis_start_year - 1
+    analysis_length = int(plant_life_years + math.ceil(installation_period_months / 12))
+    calendar_year = np.arange(financial_year, financial_year + analysis_length + 1)
+
+    analysis_year = np.arange(0, analysis_length + 1)
+    yrs_of_operation = np.minimum(
+        plant_life_years,
+        np.maximum(0, analysis_year - installation_period_months / 12),
     )
-    year_keys = [f"{y}" for y in years_of_operation]
+    fraction_of_year_operated = yrs_of_operation - np.concatenate(([0], yrs_of_operation[:-1]))
+
+    i_operating_start = int(np.argwhere(fraction_of_year_operated > 0.99).flatten()[0])
+    year_keys = list(map(str, calendar_year[i_operating_start:]))
+    assert len(year_keys) == plant_life_years, "year_keys is wrong length"
+
     return year_keys
 
 
@@ -315,9 +339,40 @@ def format_profast_price_breakdown_per_year(price_breakdown):
         )
     ]
 
-    n_years = len(price_breakdown.iloc[0]["Amount"])
-    year_cols = [f"Year {i} Amount" for i in range(n_years)]
+    n_years = len(price_breakdown.iloc[0]["Amount"])  # for sales
 
+    # check if any 'Amount' columns are a different length than number of years
+    # this happens if the installation period includes partial years (may be a profast bug)
+    if any(len(price_breakdown.iloc[i]["Amount"]) != n_years for i in range(len(price_breakdown))):
+        price_breakdown = price_breakdown.reset_index(drop=True)  # make sure indices are unique
+        pb_idx = price_breakdown.index.to_list()
+        idx_not_nyrs = [i for i in pb_idx if len(price_breakdown.iloc[i]["Amount"]) != n_years]
+        not_nyrs_len = [len(price_breakdown.iloc[i]["Amount"]) for i in idx_not_nyrs]
+        if min(not_nyrs_len) < n_years or max(not_nyrs_len) < n_years:
+            msg = (
+                f"Unexpected situation, some values have only {min(not_nyrs_len)} years of "
+                f"data but {n_years} is the minimum required."
+            )
+            raise ValueError(msg)
+
+        max_len = max(not_nyrs_len)
+        pb_amount = np.zeros((len(price_breakdown), max_len))
+        for i in pb_idx:
+            if len(price_breakdown.loc[i]["Amount"]) == max_len:
+                pb_amount[i, :] = price_breakdown.loc[i]["Amount"]
+                continue
+            # means price breakdown amount is shorter than max_len
+            n_zeros = max_len - len(price_breakdown.loc[i]["Amount"])
+            pb_amount[i, :] = np.concat([price_breakdown.loc[i]["Amount"], np.zeros(n_zeros)])
+
+        year_cols = [f"Year {i} Amount" for i in range(max_len)]
+        amount_df = pd.DataFrame(pb_amount, columns=year_cols)
+        formatted_df = pd.concat(
+            [price_breakdown[["Type", "Name"]], amount_df, price_breakdown["NPV"]], axis=1
+        )
+        return formatted_df
+
+    year_cols = [f"Year {i} Amount" for i in range(n_years)]
     amount_df = pd.DataFrame(np.array(price_breakdown["Amount"].to_list()), columns=year_cols)
     formatted_df = pd.concat(
         [price_breakdown[["Type", "Name"]], amount_df, price_breakdown["NPV"]], axis=1
