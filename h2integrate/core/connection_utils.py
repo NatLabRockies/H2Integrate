@@ -282,6 +282,8 @@ def _commodity_topology(technology_graph, classifiers):
     for source, destination, commodities in technology_graph.edges(data="commodity"):
         if not commodities:
             continue
+        if classifiers.get(destination) == "statistical":
+            continue
         in_degrees[destination] = in_degrees.get(destination, 0) + 1
         for commodity in commodities:
             inputs.setdefault(destination, {})[commodity] = (
@@ -296,6 +298,8 @@ def _commodity_topology(technology_graph, classifiers):
 
 def _resolves_to_real_consumer(node, commodity, technology_graph, classifiers, visited):
     """Follow a chain of demand-classified components to see if they lead to a real consumer."""
+    if classifiers.get(node) == "statistical":
+        return False
     if classifiers.get(node) != "demand":
         return True
     if node in visited:
