@@ -54,12 +54,6 @@ class H2IntegrateModel:
         self.slc = False
         if "system_level_control" in self.plant_config:
             self.slc = True
-            if "solver_options" in self.plant_config["system_level_control"]:
-                raise ValueError(
-                    "system_level_control.solver_options is no longer supported. "
-                    "Move solver options to plant.simulation.nl_solver_options; rename "
-                    "max_iter to maxiter and replace convergence_tolerance with atol and rtol."
-                )
 
         # create technology connection graph based on technology interconnections
         # defined in plant config
