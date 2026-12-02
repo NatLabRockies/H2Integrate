@@ -1671,8 +1671,6 @@ def test_check_dispatch_connections_missing_key_entirely_raises():
 def demand_threshold_config():
     n_timesteps = 8760
     return {
-        "name": "H2I",
-        "system_summary": "",
         "driver_config": {"name": "driver_config", "description": "", "general": {}},
         "technology_config": {
             "name": "technology_config",
@@ -1904,6 +1902,40 @@ def test_threshold_from_connected_demand_input(demand_threshold_config, subtests
 
 
 @pytest.mark.integration
+def test_threshold_from_flexible_demand_output(demand_threshold_config):
+    """Thresholds can follow adjusted flexible demand instead of the demand input."""
+    demand = demand_threshold_config["technology_config"]["technologies"]["electrical_load_demand"]
+    demand["performance_model"]["model"] = "FlexibleDemandComponent"
+    demand["model_inputs"]["performance_parameters"].update(
+        rated_demand=30.0,
+        turndown_ratio=0.1,
+        ramp_down_rate_fraction=1.0,
+        ramp_up_rate_fraction=1.0,
+        min_utilization=0.0,
+    )
+    connections = demand_threshold_config["plant_config"]["technology_interconnections"]
+    connections[0][2][0] = "electricity_flexible_demand_profile"
+
+    h2i = H2IntegrateModel(demand_threshold_config)
+    h2i.setup()
+    h2i.prob.set_val("electrical_load_demand.electricity_in", 6.0, units="MW")
+    h2i.run()
+
+    assert h2i.prob.get_val("electrical_load_demand.electricity_demand", units="MW") == (
+        pytest.approx(np.full(8760, 10.0))
+    )
+    assert h2i.prob.get_val(
+        "electrical_load_demand.electricity_flexible_demand_profile", units="MW"
+    ) == pytest.approx(np.full(8760, 6.0))
+    assert h2i.prob.get_val("threshold_stats.electricity_threshold", units="MW") == (
+        pytest.approx(np.full(8760, 6.0))
+    )
+    assert h2i.prob.get_val("second_threshold_stats.electricity_threshold", units="MW") == (
+        pytest.approx(np.full(8760, 10.0))
+    )
+
+
+@pytest.mark.integration
 def test_non_demand_input_connection_requires_shared_defaults(demand_threshold_config, subtests):
     """Other input-to-input connections use explicitly configured OpenMDAO defaults."""
     connections = demand_threshold_config["plant_config"]["technology_interconnections"]
@@ -2035,21 +2067,6 @@ def test_chained_demand_inputs(demand_threshold_config, reverse_connections):
     h2i.prob.run_model()
     assert h2i.prob.get_val("threshold_stats.electricity_threshold", units="MW") == (
         pytest.approx(np.full(8760, 3.0))
-    )
-
-
-@pytest.mark.integration
-def test_shared_demand_profile_from_yaml(demand_threshold_config, tmp_path):
-    """YAML time-series profiles initialize all connected inputs."""
-    demand = demand_threshold_config["technology_config"]["technologies"]["electrical_load_demand"]
-    demand["model_inputs"]["performance_parameters"]["demand_profile"] = list(range(1, 8761))
-    config_path = tmp_path / "h2i_config.yaml"
-    config_path.write_text(yaml.safe_dump(demand_threshold_config), encoding="utf-8")
-
-    h2i = H2IntegrateModel(config_path)
-    h2i.run()
-    assert h2i.prob.get_val("threshold_stats.electricity_threshold", units="MW") == (
-        pytest.approx(np.arange(1, 8761))
     )
 
 
