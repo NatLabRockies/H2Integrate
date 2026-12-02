@@ -1927,8 +1927,13 @@ class H2IntegrateModel:
 
         if self._is_time_marching:
             # Assign custom nonlinear solver to plant group to manage time-marching simulation
+            check_model_is_steppable(
+                self.control_strategies,
+                self.performance_models,
+                system_level_controller=getattr(self.plant, "system_level_controller", None),
+            )
             self.plant.nonlinear_solver = TimeMarchingPlantSolver(plant_config=self.plant_config)
-            check_model_is_steppable(self.control_strategies, self.performance_models)
+
             return
 
         if self.slc or self._has_cycles:
