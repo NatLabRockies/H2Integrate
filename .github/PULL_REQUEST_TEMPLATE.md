@@ -64,9 +64,9 @@ IMPORTANT NOTES
 <!-- Optional for draft and ready PRs -->
 ## Reviewer Guidance
 <!-- Include this for drafts or whenever specific review input would help. -->
-**Review focus** (design choices, risks, or non-mechanical changes):
+**Review focus**: Identify parts of the change to inspect closely, such as design choices or risks.
 
-**Feedback requested**:
+**Feedback requested**: List specific questions or decisions where you would like reviewer input.
 
 **Direct edits**: Please discuss with the PR author before pushing directly to this branch. Comments, suggestions, and PRs targeting this PR are welcome.
 
@@ -98,15 +98,18 @@ IMPORTANT NOTES
 - [ ] I have read and understood every line of the diff and can explain it without AI assistance.
 - [ ] I have reviewed all AI-generated code and outputs; they follow H2Integrate conventions. I take responsibility for the submitted changes.
 
-**Extent of AI use**: None / autocomplete / chat-assisted / agent-written; describe what AI did.
+**Extent of AI use**: None / autocomplete / chat-assisted / agent-written; describe how AI was (or wasn't) used.
 
-**Tools and models, and work areas** (code, tests, docs):
+**Tools and models, and work areas**: Identify the tools and models used and what they helped with (code, tests, or docs).
 
-**CRediT-style contribution statement**:
+**CRediT-style contribution statement**: Describe the human contributors' roles using relevant
+[CRediT roles](https://credit.niso.org/), such as Software, Validation, or Writing - original draft.
+For example: "Alex: Software, Validation; Sam: Writing - original draft." Describe AI-assisted
+work separately in the fields above.
 
 <!-- The author writes the entire PR body, issue text, and review replies without AI generation.
 AI may help draft changed-file paths in Impacted Areas only. Verify the list and write the rationale yourself.
-There is no requirement to modify generated code that has been reviewed and is correct. -->
+After reviewing AI-generated code, you may keep it unchanged if it is correct and follows project conventions. -->
 
 <!-- Required -->
 ## Related Issues

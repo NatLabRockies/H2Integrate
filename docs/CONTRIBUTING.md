@@ -32,14 +32,21 @@ in the repository directory. This will automatically run the pre-commit formatti
 git commit -am "<Your commit message here>"
 ```
 which will re-add the reformatted files to the commit.
+To run hooks on files changed by commits on your branch compared with `upstream/develop`, without
+making a commit, use:
+```bash
+pre-commit run --from-ref=upstream/develop --to-ref=HEAD
+```
+This selects files from committed differences, not files changed only in your working tree. To check
+specific uncommitted files, use `pre-commit run --files path/to/file`.
 * The H2Integrate copyright policy is detailed in the [`LICENSE`](https://github.com/NatLabRockies/H2Integrate/blob/main/LICENSE).
 
 ### AI-assisted contributions
 
 The use of AI tools is entirely optional. Authors are responsible for every change they submit, regardless of how it was produced.
-If AI was used, complete the PR template's **AI Contributions** section with the extent of use, tools and models, work areas, and a brief contribution statement.
+If AI was used, complete the PR template's **AI Contributions** section with the extent of use, tools and models, work areas, and a brief statement of human contributors' roles using [CRediT roles](https://credit.niso.org/).
 A contributor should review all AI-generated code and outputs, follow H2Integrate conventions, and be able to explain every line of the diff without AI assistance.
-You do not need to modify reviewed generated code just to show that it was reviewed.
+After reviewing AI-generated code, you may keep it unchanged if it is correct and follows project conventions. You do not need to make unnecessary edits just to show that you reviewed it.
 
 Write the entire PR body, issue text, and review replies yourself; do not use AI to generate them.
 AI may help draft changed-file paths in the **Impacted Areas of the Software** section, but the
