@@ -15,6 +15,7 @@ from h2integrate.converters.wind.wind_pysam import PYSAMWindPlantPerformanceMode
 def test_pysam_wind_short_horizon_retry(
     plant_config_wtk: dict, wind_plant_config: dict, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # Use deterministic PySAM outputs to test window behavior without a PySAM run
     sam_model = Mock(
         Farm=SimpleNamespace(system_capacity=0.0),
         Outputs=SimpleNamespace(gen=(1, 2, 3, 4, 5, 6), annual_energy=21.0),
@@ -28,6 +29,7 @@ def test_pysam_wind_short_horizon_retry(
         return None
 
     sam_model.value.side_effect = sam_value
+    # Monkeypatch restores the real factory after the test, avoiding effects on other tests
     monkeypatch.setattr(
         "h2integrate.converters.wind.wind_pysam.Windpower.default", lambda _: sam_model
     )
@@ -45,15 +47,17 @@ def test_pysam_wind_short_horizon_retry(
     prob.model.add_subsystem("comp", wind_plant, promotes=["*"])
     prob.setup()
 
-    prob.run_model()  # First window only; the final window has not run.
+    # Retry before the last window to catch stale results when the design changes
+    prob.run_model()
     initial_rating = prob.get_val("rated_electricity_production").copy()
     prob.set_val("num_turbines", 1)
-    prob.run_model()  # Retry the first window with a different design.
+    prob.run_model()
     np.testing.assert_allclose(
         prob.get_val("rated_electricity_production"),
         initial_rating / wind_plant_config["num_turbines"],
     )
 
+    # Later windows should reuse the refreshed run and exclude generation beyond the horizon
     prob.set_val("timestep_index", 2)
     prob.run_model()
     assert sam_model.execute.call_count == 2
