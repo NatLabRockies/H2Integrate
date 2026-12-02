@@ -82,7 +82,7 @@ system_level_control:
 ```
 
 Configure the plant solver separately under `plant.simulation.nl_solver_options`; see
-[Solver Options](plant-solver-options).
+[Solver Options](#plant-solver-options).
 
 ## Inputs and Outputs
 

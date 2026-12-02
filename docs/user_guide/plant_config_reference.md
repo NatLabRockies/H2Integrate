@@ -68,7 +68,7 @@ requested simulation period must be compatible with the connected resource data.
 `n_timesteps_window` is optional and enables a time-marching simulation that advances the plant
 a window of timesteps at a time; see [Time-Marching Simulation](time_marching_simulation.md).
 For SLC or cyclic technology connections, `nl_solver_options` configures the plant nonlinear
-solver; see [Solver Options](../control/system_level_control/system_level_control.md#plant-solver-options).
+solver; see [Solver Options](#plant-solver-options).
 
 ## Technology and site connections
 
@@ -137,7 +137,7 @@ plant:
       debug_print: false
 ```
 
-See [Solver Options](../control/system_level_control/system_level_control.md#plant-solver-options)
+See [Solver Options](#plant-solver-options)
 and {py:class}`~h2integrate.core.solver_options.NLSolverOptionsConfig` for the available settings.
 Time-marching simulations do not currently use these settings. Without SLC, cyclic connections, or
 time marching, the plant uses `NonlinearRunOnce` and does not apply `nl_solver_options`.
