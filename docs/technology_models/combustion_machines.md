@@ -1,8 +1,8 @@
 # Thermodynamically-driven power plant models
 
-In addition to heat-rate-based NG plant models, H2Integrate optionally provides fuel-generic, thermodynamic models of combustion machines.
+In addition to heat-rate-based natural gas plant models, H2Integrate provides thermodynamic models of combustion machines.
 
-Presently, only simple-cycle combustion turbine power plants are available.
+Currently, the only available model is a simple-cycle combustion turbine, and `natural_gas` is its only supported fuel.
 
 ## Simple-cycle combustion turbine models
 
@@ -16,8 +16,8 @@ In `examples/38_natural_gas_statistical`, users can find an example that highlig
 The OpenMDAO inputs are `num_turbines`, `turbine_capacity` (MW), `generator_oversize_ratio` (-), `electricity_command_value` (MW, defaults to capacity), `flowrate_max_fluid` (m^3/s), and `{fuel_source}_in` (kJ/s);
 the `solar_resource_data` discrete input is also required for surface level atmospheric conditions.
 Output is limited by the command, maximum volumetric flowrate, and available generator capacity.
-It reports `{fuel_source}_consumed` (kJ/s), `unmet_electricity_demand` (MW), `electricity_headroom` (MW), and `system_capacity` (MW), and the inherited production and lifetime outputs.
-The model supports one-hour timesteps, although analyses should be possible down to ramp rate-limited operation, and optional [reliability modeling](../reliability/reliability_guide.md).
+It reports `electricity_out` (MW), `{fuel_source}_consumed` (kJ/s), `unmet_electricity_demand` (MW), `electricity_headroom` (MW), and `system_capacity` (MW), as well as inherited production and lifetime outputs.
+The model supports timesteps from 5 minutes to 1 hour and optional [reliability modeling](../reliability/reliability_guide.md).
 
 ### Configuration
 

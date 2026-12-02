@@ -1,5 +1,5 @@
 name: brayton plant
-description: a NG brayton-cycle plant serving a datacenter located somewhere in Texas
+description: a natural gas Brayton-cycle plant serving a data center at the NLR Flatirons Campus
 sites:
   site:
     latitude: 39.9139  # deg N
@@ -17,7 +17,7 @@ technology_interconnections:
   - [electrical_load_demand, natural_gas_plant, [unmet_electricity_demand_out, electricity_set_point]]  # give remaining load demand to natural gas plant
     # do accounting for statistics and headroom
   - [natural_gas_plant, output_stats, electricity, cable]
-  - [electrical_load_demand, output_stats, [electricity_demand, electricity_threshold]]
+  - [electrical_load_demand, output_stats, [unmet_electricity_demand_out, electricity_threshold]]  # no upstream supply, so this is the full load
   - [natural_gas_plant, headroom_stats, [electricity_headroom, electricity_in]]
 site_to_tech_connections:
   - [site.solar_resource, natural_gas_plant, solar_resource_data]

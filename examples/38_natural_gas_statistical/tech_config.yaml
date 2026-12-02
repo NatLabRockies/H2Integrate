@@ -64,7 +64,7 @@ technologies:
       performance_parameters:
         commodity: electricity
         commodity_rate_units: kW
-        demand_profile: 200000.0  # 1000 MW = 1 GW
+        demand_profile: 200000.0  # 200 MW
   output_stats:
     performance_model:
       model: ThresholdStatisticsPerformanceModel
@@ -73,7 +73,7 @@ technologies:
         commodity: electricity
         commodity_rate_units: MW
         commodity_amount_units: MW*h
-        epsilon_comparison: 1.0e-6
+        epsilon_comparison: 1.0e-6  # treat roundoff at the dispatch set point as meeting demand
   headroom_stats:
     performance_model:
       model: SummaryStatisticsPerformanceModel

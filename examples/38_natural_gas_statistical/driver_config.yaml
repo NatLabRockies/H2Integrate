@@ -1,4 +1,4 @@
 name: driver_config
-description: this analysis runs a brayton-cycle NG power plant with a wind plant
+description: this analysis runs a Brayton-cycle natural gas plant against a fixed electrical load
 general:
   folder_output: outputs

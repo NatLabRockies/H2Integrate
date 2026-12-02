@@ -25,9 +25,10 @@ from h2integrate.core.file_utils import load_yaml
 do_plots = False  # flip to True to show the plots
 
 # import the configuration files and create an H2Integrate model
-driver_config = load_yaml(Path("driver_config.yaml"))
-tech_config = load_yaml(Path("tech_config.yaml"))
-plant_config = load_yaml(Path("plant_config.yaml"))
+example_dir = Path(__file__).resolve().parent
+driver_config = load_yaml(example_dir / "driver_config.yaml")
+tech_config = load_yaml(example_dir / "tech_config.yaml")
+plant_config = load_yaml(example_dir / "plant_config.yaml")
 h2i = h2integrate.H2IntegrateModel(
     {
         "name": "38_natural_gas_statistical",
@@ -35,24 +36,6 @@ h2i = h2integrate.H2IntegrateModel(
         "technology_config": tech_config,
         "plant_config": plant_config,
     }
-)
-
-# these are needed to ensure functional input-input connections
-h2i.model.connect(
-    "electrical_load_demand.electricity_demand",
-    "output_stats.electricity_threshold",
-)
-h2i.model.set_input_defaults(
-    "electrical_load_demand.electricity_demand",
-    val=[
-        tech_config["technologies"]["electrical_load_demand"]["model_inputs"][
-            "performance_parameters"
-        ]["demand_profile"]
-        for _ in range(plant_config["plant"]["simulation"]["n_timesteps"])
-    ],
-    units=tech_config["technologies"]["electrical_load_demand"]["model_inputs"][
-        "performance_parameters"
-    ]["commodity_rate_units"],
 )
 
 # run the model
@@ -69,11 +52,11 @@ print(
     f"{h2i.model.get_val('output_stats.net_electricity_deficit', units='MW*h')[0]:.2f} MWh"
 )
 print(
-    f"\tHOURS IN SURPLUS: "
+    f"\tHOURS MEETING DEMAND: "
     f"{h2i.model.get_val('output_stats.ratio_timestep_electricity_surplus')[0] * 100.0:.2f}%"
 )
 print(
-    f"\tHOURS IN DEFICIT: "
+    f"\tHOURS BELOW DEMAND: "
     f"{h2i.model.get_val('output_stats.ratio_timestep_electricity_deficit')[0] * 100.0:.2f}%"
 )
 

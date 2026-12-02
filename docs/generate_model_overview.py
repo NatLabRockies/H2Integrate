@@ -104,7 +104,7 @@ SUBCATEGORY_LABELS: dict[str, tuple[str, str]] = {
     ),
     "h2integrate.converters.combustion_machines": (
         "combustion_machines",
-        "thermodynamic models for combustion turbines and engines",
+        "thermodynamic models for combustion turbines",
     ),
     "h2integrate.converters.nuclear": ("nuclear", "nuclear power plants"),
     "h2integrate.converters.grid": ("grid", "electricity grid connection"),
