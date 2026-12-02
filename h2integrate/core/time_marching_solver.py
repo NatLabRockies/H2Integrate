@@ -22,6 +22,17 @@ class TimeMarchingNLSolverOptionsConfig(NLSolverOptionsConfig):
     solver_name: str = field(default="gauss_seidel", validator=validators.in_(["gauss_seidel"]))
     iprint: int = field(default=0, validator=validators.in_([0, 1, 2]))
     maxiter: int = field(default=10, converter=int, validator=validators.ge(1))
+    err_on_non_converge: bool = field(default=True)
+
+    def __attrs_post_init__(self):
+        super().__attrs_post_init__()
+
+        solver_options = self.get_solver_options()
+
+        if solver_options["err_on_non_converge"]:
+            return
+
+        raise AttributeError("Time marching requires err_on_non_converge=True.")
 
 
 class TimeMarchingPlantSolver(NonlinearBlockGS):
@@ -30,17 +41,19 @@ class TimeMarchingPlantSolver(NonlinearBlockGS):
     """
 
     def __init__(self, plant_config: dict):
+
+        self.plant_config = plant_config
+
         solver_opts = self.plant_config["plant"]["simulation"].get("nl_solver_options", {})
 
         solver_config = TimeMarchingNLSolverOptionsConfig.from_dict(solver_opts)
         solver_options = solver_config.get_solver_options()
-        for k, v in solver_options.items():
-            self.options[k] = v
+
+        super().__init__(**solver_options)
 
         if not self.options["err_on_non_converge"]:
+            # somewhat duplicated logic of the config class
             raise ValueError("Time marching requires err_on_non_converge=True.")
-
-        self.plant_config = plant_config
 
     def solve(self):
         # Should only be used when system is the plant group
