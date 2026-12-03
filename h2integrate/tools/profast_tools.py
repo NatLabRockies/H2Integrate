@@ -296,22 +296,37 @@ def create_years_of_operation(
         list[str]: list of years of operation.
     """
     # below logic is what profast does
-    financial_year = financial_analysis_start_year - 1
+    financial_year = financial_analysis_start_year - 1  # year before analysis starts
+
+    # analysis length is operating years + installation period (rounded up)
     analysis_length = int(plant_life_years + math.ceil(installation_period_months / 12))
+
+    # calendar_year are the years from financial_year to the end of the analysis
     calendar_year = np.arange(financial_year, financial_year + analysis_length + 1)
 
+    # analysis_year is basically calendar_year - financial_year
     analysis_year = np.arange(0, analysis_length + 1)
+
+    # yrs_of_operatin has 0 during the installation year and financial year,
+    # followed by values ranging from 1 to plant life
     yrs_of_operation = np.minimum(
         plant_life_years,
         np.maximum(0, analysis_year - installation_period_months / 12),
     )
+    # fraction_of_year_operated as values of 0 during financial year and installation year
+    # has values of 1 during full operation. Will include fractions if install period
+    # is not divisible by 12
     fraction_of_year_operated = yrs_of_operation - np.concatenate(([0], yrs_of_operation[:-1]))
 
-    i_operating_start = int(np.argwhere(fraction_of_year_operated > 0.99).flatten()[0])
-    year_keys = list(map(str, calendar_year[i_operating_start:]))
-    assert len(year_keys) == plant_life_years, "year_keys is wrong length"
+    # i_operating_start = int(np.argwhere(fraction_of_year_operated > 0.99).flatten()[0])
+    # i_operating_start is the first index where the plant is operating (even if partial operation)
+    i_operating_start = int(np.argwhere(fraction_of_year_operated > 0.0).flatten()[0])
 
-    return year_keys
+    # year_keys are the calendar years with at least partial operation
+    year_keys = list(map(str, calendar_year[i_operating_start:]))
+    # assert len(year_keys) == plant_life_years, "year_keys is wrong length"
+
+    return year_keys, fraction_of_year_operated[i_operating_start:]
 
 
 def format_profast_price_breakdown_per_year(price_breakdown):

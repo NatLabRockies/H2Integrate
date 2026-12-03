@@ -605,6 +605,40 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
         coproduct_cost_params.setdefault("unit", self.price_units.replace("USD", "$"))
         self.coproduct_cost_settings = ProFASTDefaultCoproduct.from_dict(coproduct_cost_params)
 
+    def weighted_array_adjustment(self, lifetime_arr, operating_ratio):
+        if len(operating_ratio) == len(lifetime_arr):
+            return lifetime_arr
+
+        if len(operating_ratio) > (len(lifetime_arr) + 1):
+            msg = (
+                f"Cannot do weighted array with when `operating_ratio`"
+                f"islength {len(operating_ratio)} (should be length {len(lifetime_arr)} "
+                f"or {len(lifetime_arr) + 1})"
+            )
+            raise ValueError(msg)
+
+        # below is one method
+        weighted_arr = np.zeros(len(operating_ratio))
+        weights = [operating_ratio[-1], operating_ratio[0]]
+        # year 0: operating_frac[0]*utilization
+        weighted_arr[0] = lifetime_arr[0] * operating_ratio[0]
+        # year -1: operation_frac[0]*utilization
+        weighted_arr[-1] = lifetime_arr[-1] * operating_ratio[-1]
+        n_midyrs = int(len(lifetime_arr) - 1)
+        mid_yr_utilization_weighted = [
+            np.average(lifetime_arr[i : i + 2], weights=weights) for i in range(n_midyrs)
+        ]
+        weighted_arr[1 : len(lifetime_arr)] = mid_yr_utilization_weighted
+
+        # below is an alternative method (more dependent on numpy)
+        v1 = np.concat([np.array(lifetime_arr), np.zeros(1)])
+        v2 = np.concat([np.zeros(1), np.array(lifetime_arr)])
+        offset_yrs = np.hstack([v1.reshape(len(v1), 1), v2.reshape(len(v2), 1)])
+        weighted_arr = np.average(offset_yrs, axis=1, weights=weights)
+
+        # should check that the sum of the original array and the weighted array are close
+        return weighted_arr
+
     def populate_profast(self, inputs):
         """Populate and configure the ProFAST financial model for analysis.
 
@@ -621,7 +655,7 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
         self.coproduct_cost_settings.__setattr__("unit", self.price_units.replace("USD", "$"))
 
         # create years of operation list
-        years_of_operation = create_years_of_operation(
+        years_of_operation, operating_ratio = create_years_of_operation(
             self.params.plant_life,
             self.params.analysis_start_year,
             self.params.installation_time,
@@ -642,11 +676,10 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
 
         # calculate capacity and total production based on commodity type
         capacity = inputs[f"rated_{self.options['commodity_type']}_production"][0] * 24
-        utilization = dict(zip(years_of_operation, inputs["capacity_factor"]))
+        capacity_factor = self.weighted_array_adjustment(inputs["capacity_factor"], operating_ratio)
+        utilization = dict(zip(years_of_operation, capacity_factor))
         total_production = (
-            inputs["capacity_factor"]
-            * inputs[f"rated_{self.options['commodity_type']}_production"]
-            * 8760
+            capacity_factor * inputs[f"rated_{self.options['commodity_type']}_production"] * 8760
         )
 
         # define profast parameters for capacity and utilization
@@ -700,6 +733,7 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
                         * tech_capex_info["replacement_cost_percent"]
                     )
 
+                refurb_schedule = self.weighted_array_adjustment(refurb_schedule, operating_ratio)
                 # refurbishment should be a dictionary to prevent replacements in construction years
                 refurb_dict_keys = construction_years + years_of_operation
                 refurb_dict_vals = non_replacement_years + list(refurb_schedule)
@@ -736,7 +770,10 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
             # add VarOpEx cost to tech-specific variable cost entry
 
             # if VarOpEx is positive, treat as a feedstock
-            varopex_adjusted_tech = inputs[f"varopex_adjusted_{tech}"]
+            # varopex_adjusted_tech = inputs[f"varopex_adjusted_{tech}"]
+            varopex_adjusted_tech = self.weighted_array_adjustment(
+                inputs[f"varopex_adjusted_{tech}"], operating_ratio
+            )
 
             if np.any(varopex_adjusted_tech >= 0):
                 varopex_cost_per_unit_commodity = varopex_adjusted_tech / total_production
