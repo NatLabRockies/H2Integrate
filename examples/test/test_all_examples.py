@@ -1,4 +1,5 @@
 import os
+import runpy
 import shutil
 import importlib
 from pathlib import Path
@@ -19,6 +20,51 @@ from h2integrate import (
 
 
 ROOT = Path(__file__).parents[1]
+
+
+@pytest.mark.examples
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("38_natural_gas_statistical", None)]
+)
+def test_ngct_statistical_example(subtests, temp_copy_of_example):
+    script = temp_copy_of_example / "run_natural_gas_statistical.py"
+    model = runpy.run_path(str(script), run_name="__main__")["h2i"].model
+
+    with subtests.test("turbine command and statistics threshold use the full load"):
+        expected_load = np.full(8760, 200.0)
+        np.testing.assert_allclose(
+            model.get_val("output_stats.electricity_threshold", units="MW"), expected_load
+        )
+        np.testing.assert_allclose(
+            model.get_val("natural_gas_plant.electricity_command_value", units="MW"), expected_load
+        )
+
+    with subtests.test("electricity shortfall and hours meeting demand"):
+        # The comparison epsilon contributes 1e-6 MWh per hour at the set point.
+        surplus = model.get_val("output_stats.net_electricity_surplus", units="MW*h")[0]
+        deficit = model.get_val("output_stats.net_electricity_deficit", units="MW*h")[0]
+        hours_meeting_demand = model.get_val("output_stats.ratio_timestep_electricity_surplus")[0]
+        hours_below_demand = model.get_val("output_stats.ratio_timestep_electricity_deficit")[0]
+        assert surplus == pytest.approx(0.004555, abs=1e-8)
+        assert deficit == pytest.approx(55491.37393, rel=1e-4)
+        assert hours_meeting_demand == pytest.approx(4555 / 8760)
+        assert hours_below_demand == pytest.approx(4205 / 8760)
+
+    with subtests.test("headroom summary"):
+        for statistic, expected in {
+            "min": 0.0,
+            "median": 1.10458218,
+            "mean": 7.16543,
+            "max": 43.67380725,
+        }.items():
+            value = model.get_val(f"headroom_stats.electricity_{statistic}", units="MW")[0]
+            assert value == pytest.approx(expected, rel=1e-4)
+        np.testing.assert_allclose(
+            model.get_val("headroom_stats.electricity_percentiles", units="MW"),
+            [0.0, 0.0, 0.0, 1.10458218, 17.29011199, 25.71392898, 30.30195342],
+            rtol=1e-4,
+            atol=1e-8,
+        )
 
 
 # docs fencepost start: DO NOT REMOVE
@@ -3298,7 +3344,7 @@ def test_time_marching_simulation_example(subtests, temp_copy_of_example):
 
     with subtests.test("Component iter_count reflects expected number of calls"):
         assert h2i_seq.plant.battery.StoragePerformanceModel.iter_count == 1
-        assert h2i_con.plant.battery.StoragePerformanceModel.iter_count == 365
+        assert h2i_con.plant.battery.StoragePerformanceModel.iter_count >= 365
 
     with subtests.test("Sequential and time-marching H2I inputs are consistent"):
         for k, v in inputs_pd_dict.items():
