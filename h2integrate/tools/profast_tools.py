@@ -271,17 +271,6 @@ def make_price_breakdown(price_breakdown, pf_config):
     return full_price_breakdown, lco_check
 
 
-def old_create_years_of_operation(
-    plant_life_years, financial_analysis_start_year, installation_period_months
-):
-    operation_start_year = financial_analysis_start_year + (installation_period_months / 12)
-    years_of_operation = np.arange(
-        int(operation_start_year), int(operation_start_year + plant_life_years), 1
-    )
-    year_keys = [f"{y}" for y in years_of_operation]
-    return year_keys
-
-
 def create_years_of_operation(
     plant_life_years, financial_analysis_start_year, installation_period_months
 ):
@@ -307,6 +296,7 @@ def create_years_of_operation(
     )
     fraction_of_year_operated = yrs_of_operation - np.concatenate(([0], yrs_of_operation[:-1]))
 
+    # for now, starting at year with full operation
     i_operating_start = int(np.argwhere(fraction_of_year_operated > 0.99).flatten()[0])
     year_keys = list(map(str, calendar_year[i_operating_start:]))
     assert len(year_keys) == plant_life_years, "year_keys is wrong length"
