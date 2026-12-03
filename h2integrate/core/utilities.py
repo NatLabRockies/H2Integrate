@@ -1,8 +1,10 @@
+from enum import IntEnum
 from typing import Any, TypeVar
 
 import attrs
 import numpy as np
 import pandas as pd
+import openmdao.api as om
 from attrs import Attribute, define
 
 
@@ -217,3 +219,37 @@ def build_time_series(
     freq = pd.to_timedelta(dt_seconds, unit="s")
 
     return pd.date_range(start=start_timestamp, periods=n_timesteps, freq=freq).to_pydatetime()
+
+
+class State(IntEnum):
+    INITIALIZED = 0
+    SETUP = 1
+    RUN = 2
+    POST_PROCESS = 3
+
+
+class _H2IntegrateRootGroup(om.Group):
+    """Root OpenMDAO group that guards execution until ``H2IntegrateModel.setup()`` succeeds."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.state = State.INITIALIZED
+
+    def setup(self):
+        self.state = State.INITIALIZED
+        super().setup()
+
+    def _check_h2i_setup(self):
+        if self.state < State.SETUP:
+            raise RuntimeError(
+                "H2IntegrateModel.setup() must complete successfully before executing the model "
+                "or driver. Call `h2i.setup()` instead of `h2i.prob.setup()`."
+            )
+
+    def _final_setup(self):
+        self._check_h2i_setup()
+        super()._final_setup()
+
+    def _solve_nonlinear(self):
+        self._check_h2i_setup()
+        super()._solve_nonlinear()

@@ -1,9 +1,9 @@
 import importlib.util
-from enum import IntEnum
 
 import networkx as nx
 import openmdao.api as om
 
+from h2integrate.core.utilities import State, _H2IntegrateRootGroup
 from h2integrate.core.dict_utils import check_inputs
 from h2integrate.core.file_utils import get_path, find_file, load_yaml, load_component_config
 from h2integrate.core.model_checks import (
@@ -40,13 +40,6 @@ from h2integrate.control.control_strategies.system_level.marginal_cost_tools imp
 )
 
 
-class State(IntEnum):
-    INITIALIZED = 0
-    SETUP = 1
-    RUN = 2
-    POST_PROCESS = 3
-
-
 class H2IntegrateModel:
     def __init__(self, config_input):
         # read in config file; it's a yaml dict that looks like this:
@@ -71,7 +64,7 @@ class H2IntegrateModel:
 
         # Check if create_om_reports is specified in driver config
         create_om_reports = self.driver_config.get("general", {}).get("create_om_reports", True)
-        self.prob = om.Problem(reports=create_om_reports)
+        self.prob = om.Problem(model=_H2IntegrateRootGroup(), reports=create_om_reports)
         self.model = self.prob.model
 
         # initialize recorder_path attribute
@@ -2007,12 +2000,24 @@ class H2IntegrateModel:
         if "recorder" in self.driver_config:
             self.recorder_path = myopt.set_recorders(self.prob)
 
+    @property
+    def state(self):
+        """Current lifecycle state of the model."""
+        if hasattr(self, "model"):
+            return self.model.state
+        return self._state
+
+    @state.setter
+    def state(self, value):
+        if hasattr(self, "model"):
+            self.model.state = value
+        else:
+            self._state = value
+
     def setup(self):
-        """
-        Extremely light wrapper to setup the OpenMDAO problem and track setup status.
-        """
+        """Set up the OpenMDAO problem, run H2Integrate validations, and mark setup complete."""
+        self.state = State.INITIALIZED
         self.prob.setup()
-        self.state = State.SETUP
 
         for tech, tech_info in self.technology_config["technologies"].items():
             check_inputs(self.prob, tech, tech_info, self.tech_config_path)
@@ -2027,6 +2032,8 @@ class H2IntegrateModel:
             self.technology_graph,
             self.plant_config_path,
         )
+
+        self.state = State.SETUP
 
     def run(self):
         # do model setup based on the driver config
