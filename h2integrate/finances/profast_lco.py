@@ -1,10 +1,12 @@
 import warnings
+from pathlib import Path
 
 import numpy as np
 from openmdao.utils.units import simplify_unit
 
 from h2integrate.finances.tools import _compute_price_units
 from h2integrate.core.dict_utils import dict_to_yaml_formatting
+from h2integrate.core.file_utils import make_unique_case_name
 from h2integrate.tools.profast_tools import (
     run_profast,
     convert_pf_to_dict,
@@ -71,8 +73,20 @@ class ProFastLCO(ProFastBase):
         desc = self.options["description"].strip().strip("_()-")
         base = f"LCO{self.options['commodity_type'][0].upper()}"
         self.LCO_str = f"{base}_{desc}" if desc else base
+        scale_control_variables = (
+            self.options["plant_config"]
+            .get("system_level_control", {})
+            .get("solver_options", {})
+            .get("scale_control_variables", False)
+        )
+        output_scale_kwargs = {"ref": 1e12, "res_ref": 1e12} if scale_control_variables else {}
 
-        self.add_output(self.LCO_str, val=0.0, compute_units=_compute_price_units)
+        self.add_output(
+            self.LCO_str,
+            val=0.0,
+            compute_units=_compute_price_units,
+            **output_scale_kwargs,
+        )
         self.add_output(f"price_{self.output_txt}", val=0.0, compute_units=_compute_price_units)
 
         self.outputs_to_units = {
@@ -120,7 +134,7 @@ class ProFastLCO(ProFastBase):
                 f"Commodity stream for finance group has a zero {bug_desc}. "
                 "If you receive this warning multiple times, there may be a problem "
                 "with your setup. ProFAST is not being run on this iteration and the "
-                f"{self.LCO_str} is being set to default value of 1e12 ({self.price_units})"
+                f"{self.LCO_str} is set to the default value of 1e12 ({self.price_units})."
             )
             warnings.warn(msg, UserWarning)
             return
@@ -148,12 +162,30 @@ class ProFastLCO(ProFastBase):
         lco_breakdown, _lco_check = make_price_breakdown(price_breakdown, pf_config_dict)
         discrete_outputs[f"{self.LCO_str}_breakdown"] = lco_breakdown
 
-        if self.save_profast_config:
-            self.write_profast_config(pf)
+        if self.profast_options.save_profast_config:
+            # Save LCO value as the initial price for record-keeping
+            pf.vals["commodity"]["initial price"] = sol["price"]
+            # Export profast object to .yaml file
+            self.export_profast_config_to_file(pf)
 
-        if self.save_profast_results:
-            basepath = self.get_profast_output_basepath()
+        if self.profast_options.save_profast_results:
+            # Save results (LCO breakdown and price breakdown)
+            output_dir, fbasename = self.get_output_folder_and_filename_description()
             price_breakdown_formatted = format_profast_price_breakdown_per_year(price_breakdown)
-            price_breakdown_formatted.to_csv(f"{basepath}_profast_price_breakdown.csv")
+            pf_breakdown_fpath = Path(output_dir) / f"{fbasename}_profast_price_breakdown.csv"
+            lco_breakdown_fpath = Path(output_dir) / f"{fbasename}_LCO_breakdown.yaml"
+
+            if not self.profast_options.overwrite_results:
+                # make unique filenames to not overwrite previously saved results
+                pf_breakdown_fname = make_unique_case_name(
+                    output_dir, pf_breakdown_fpath.name, pf_breakdown_fpath.suffix
+                )
+                lco_breakdown_fname = make_unique_case_name(
+                    output_dir, lco_breakdown_fpath.name, lco_breakdown_fpath.suffix
+                )
+                pf_breakdown_fpath = output_dir / pf_breakdown_fname
+                lco_breakdown_fpath = output_dir / lco_breakdown_fname
+
+            price_breakdown_formatted.to_csv(pf_breakdown_fpath)
             lco_breakdown = dict_to_yaml_formatting(lco_breakdown)
-            write_yaml(lco_breakdown, f"{basepath}_LCO_breakdown.yaml")
+            write_yaml(lco_breakdown, lco_breakdown_fpath)

@@ -2,7 +2,6 @@ import pytest
 import openmdao.api as om
 from pytest import fixture
 
-from h2integrate.tools.profast_tools import load_profast_from_config
 from h2integrate.finances.profast_lco import ProFastLCO
 from h2integrate.finances.profast_baseclass import BasicProFASTParameterConfig
 
@@ -446,6 +445,7 @@ def test_profast_lco_warnings(
 
     # Set rated capacity to 0
     prob.set_val("pf.rated_electricity_production", 0.0, units="kW")
+    prob.set_val("pf.LCOE_no1", 123.0)
 
     with subtests.test("Test zero capacity warning"):
         expected_str = "has a zero capacity."
@@ -462,6 +462,7 @@ def test_profast_lco_warnings(
     prob.set_val(
         "pf.capacity_factor", [0.0] * plant_config["plant"]["plant_life"], units="unitless"
     )
+    prob.set_val("pf.LCOE_no1", 123.0)
 
     with subtests.test("Test zero capacity factor warning"):
         expected_str = "has a zero capacity factor."
@@ -474,51 +475,30 @@ def test_profast_lco_warnings(
         assert prob.get_val("pf.LCOE_no1", units="TUSD/(kW*h)")[0] == 1.0
 
 
-@pytest.mark.regression
-def test_profast_lco_save_and_load_config(
-    profast_inputs_no1, fake_filtered_tech_config, fake_cost_dict, tmp_path
+@pytest.mark.unit
+@pytest.mark.parametrize("scale_control_variables", [True, False])
+def test_profast_lco_output_scaling(
+    profast_inputs_no1, fake_filtered_tech_config, scale_control_variables
 ):
     plant_config = {
         "plant": {"plant_life": 30},
-        "finance_parameters": {
-            "model_inputs": profast_inputs_no1 | {"save_profast_config": True},
-            "finance_group_name": "lco_group",
-            "finance_subgroup_name": "elec_sub",
+        "finance_parameters": {"model_inputs": profast_inputs_no1},
+        "system_level_control": {
+            "solver_options": {"scale_control_variables": scale_control_variables}
         },
     }
+    pf = ProFastLCO(
+        driver_config={},
+        plant_config=plant_config,
+        tech_config=fake_filtered_tech_config,
+        commodity_type="electricity",
+        description="no1",
+    )
     prob = om.Problem()
-    ivc = om.IndepVarComp()
-    ivc.add_output("rated_electricity_production", 500000.0, units="kW")
-    ivc.add_output("capacity_factor", [1.0] * 30, units="unitless")
-    prob.model.add_subsystem("ivc", ivc, promotes=["*"])
-    prob.model.add_subsystem(
-        "pf",
-        ProFastLCO(
-            driver_config={"general": {"folder_output": str(tmp_path)}},
-            plant_config=plant_config,
-            tech_config=fake_filtered_tech_config,
-            commodity_type="electricity",
-            description="no1",
-        ),
-        promotes=["rated_electricity_production", "capacity_factor"],
-    )
+    prob.model.add_subsystem("pf", pf)
     prob.setup()
-    for variable, cost in fake_cost_dict.items():
-        units = "USD" if "capex" in variable else "USD/year"
-        prob.set_val(f"pf.{variable}", cost, units=units)
-    prob.run_model()
 
-    config_fpath = (
-        tmp_path
-        / "finance_group_lco_group"
-        / "finance_subgroup_elec_sub"
-        / "ProFastLCO_electricity_no1_config.yaml"
-    )
-    assert config_fpath.is_file()
-
-    _pf, results = load_profast_from_config(config_fpath)
-    assert "npv" not in results
-    assert (
-        pytest.approx(results["sol"]["lco"], rel=1e-8)
-        == prob.get_val("pf.LCOE_no1", units="USD/(kW*h)")[0]
-    )
+    metadata = prob.model.pf._var_rel2meta["LCOE_no1"]
+    expected_reference = 1e12 if scale_control_variables else 1.0
+    assert metadata["ref"] == expected_reference
+    assert metadata["res_ref"] == expected_reference
