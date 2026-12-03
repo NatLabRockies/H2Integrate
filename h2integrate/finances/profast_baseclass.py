@@ -881,7 +881,8 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
             else:
                 # special handling for case if 'commodity_desc' includes '_finance' or the
                 # finance group name includes '_finance_' and multiple finance models are being
-                # run with this subgroup.
+                # run with this subgroup. This can result in a bit weird naming in unlikely
+                # edge-cases but does not cause errors.
                 output_txt_parts = self.output_txt.split("_")
                 # split the output text into pieces
                 for i_split in range(1, len(output_txt_parts)):

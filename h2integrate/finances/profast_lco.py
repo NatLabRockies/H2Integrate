@@ -163,6 +163,8 @@ class ProFastLCO(ProFastBase):
         discrete_outputs[f"{self.LCO_str}_breakdown"] = lco_breakdown
 
         if self.profast_options.save_profast_config:
+            # Save LCO value as the initial price for record-keeping
+            pf.vals["commodity"]["initial price"] = sol["price"]
             # Export profast object to .yaml file
             self.export_profast_config_to_file(pf)
 
