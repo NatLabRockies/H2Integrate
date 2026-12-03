@@ -114,7 +114,9 @@ def test_electrolyzer_refurb_results(subtests, model_configs, temp_dir):
     with subtests.test("LCOH value"):
         assert prob.get_val("LCOH", units="USD/kg")[0] == pytest.approx(3.9526169669, abs=1e-7)
 
-    yearly_prices_fpath = temp_dir / "ProFastLCO_hydrogen_profast_price_breakdown.csv"
+    yearly_prices_fpath = (
+        temp_dir / "ProFastLCO_finance_subgroup_comp-hydrogen_profast_price_breakdown.csv"
+    )
 
     pf_breakdown = pd.read_csv(yearly_prices_fpath, index_col=["Name", "Type"])
     pf_breakdown = pf_breakdown.drop(columns=["Unnamed: 0", "NPV"])
