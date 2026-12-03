@@ -2,6 +2,7 @@ from attrs import field, define, validators
 
 from h2integrate.core.utilities import BaseConfig, merge_shared_inputs
 from h2integrate.core.model_baseclass import CostModelBaseClass
+from h2integrate.core.supported_models import register
 
 
 @define(kw_only=True)
@@ -32,6 +33,7 @@ class ShellTubeHXCostModelConfig(BaseConfig):
     opex_percentage: float = field(default=0.04, converter=float, validator=validators.gt(0))
 
 
+@register
 class ShellTubeHXCostModel(CostModelBaseClass):
     """
     This is a cost model for a u-tube shell-and-tube heat exchanger (HX) based on
@@ -44,6 +46,11 @@ class ShellTubeHXCostModel(CostModelBaseClass):
         Sinnot, R. K., & Towler, G. (2021). Chemical Engineering Design: Principles,
             Practice and Economics of Plant and Process Design.
     """
+
+    _time_step_bounds = (
+            3600,
+            3600,
+    )  # (min, max) time step lengths (in seconds) compatible with this model
 
     def setup(self):
         self.config = ShellTubeHXCostModelConfig.from_dict(

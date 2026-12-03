@@ -9,6 +9,7 @@ from attrs import field, define, validators
 from CoolProp.CoolProp import PropsSI
 
 from h2integrate.core.utilities import BaseConfig, merge_shared_inputs
+from h2integrate.core.supported_models import register
 from h2integrate.core.commodity_stream_definitions import (
     multivariable_streams,
     add_multivariable_output,
@@ -88,7 +89,7 @@ class ShellTubeHXPerformanceModelConfig(BaseConfig):
         layout (str): Tube layout. Possible values are: "triangular", "square".
             Defaults to "triangular".
         shell_model (str): Shell-side heat transfer correlation. Possible values are:
-            "kern", "bell_delaware" (currently a placeholder equal to Kern).
+            "kern".
             Defaults to "kern".
         F_shell (float): Correction factor applied to the shell-side heat transfer coefficient.
             Defaults to 0.8.
@@ -148,7 +149,7 @@ class ShellTubeHXPerformanceModelConfig(BaseConfig):
     shell_model: str = field(
         default="kern",
         converter=str.lower,
-        validator=validators.in_(["kern", "bell_delaware"]),
+        validator=validators.in_(["kern"]),
     )
     F_shell: float = field(default=0.8, validator=validators.gt(0))
     use_SiederTate_tube: bool = field(default=True)
@@ -182,6 +183,7 @@ class ShellTubeHXPerformanceModelConfig(BaseConfig):
                 )
 
 
+@register
 class ShellTubeHXPerformanceModel(om.ExplicitComponent):
     """
     An OpenMDAO component that contains a steady state shell-and-tube heat exchanger model.
@@ -212,6 +214,11 @@ class ShellTubeHXPerformanceModel(om.ExplicitComponent):
     time-series of length ``n_timesteps``. The steady HX solver is evaluated
     independently at each timestep.
     """
+
+    _time_step_bounds = (
+            3600,
+            3600,
+    )  # (min, max) time step lengths (in seconds) compatible with this model
 
     def initialize(self):
         self.options.declare("driver_config", types=dict)
