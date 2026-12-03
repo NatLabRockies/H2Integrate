@@ -153,12 +153,14 @@ class ProFastNPV(ProFastBase):
             self.params.installation_time,
         )
 
+        # below is new
         non_op_Nyears = int(years_of_operation[0]) - self.params.analysis_start_year + 1
         sell_price = self.weighted_array_adjustment(
             inputs[f"sell_price_{self.output_txt}"], operating_ratio
         )
-        # Use first operating-year price for pre-operation padding.
-        # ProFAST needs the non-zero price padding when installation time is not divisible by 12.
+        # adjust because don't want ends weighted with zeros since this is a price
+        sell_price[0] = inputs[f"sell_price_{self.output_txt}"][0]
+        sell_price[-1] = inputs[f"sell_price_{self.output_txt}"][-1]
         sell_profile = np.concatenate([np.zeros(non_op_Nyears), sell_price])
 
         # ProFAST will apply the commodity escalation to the price
