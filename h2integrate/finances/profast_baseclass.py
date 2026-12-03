@@ -527,6 +527,8 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
         variable_cost_settings (ProFASTDefaultVariableCost): Default variable operating cost
             parameters.
         coproduct_cost_settings (ProFASTDefaultCoproduct): Default coproduct cost parameters.
+        save_profast_config (bool): Whether to save the ProFAST config.
+        save_profast_results (bool): Whether to save ProFAST results.
 
     Inputs:
         capex_adjusted_{tech} (float): Adjusted capital expenditure for each
@@ -569,6 +571,10 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
             else ""
         )
         self.output_txt = f"{self.options['commodity_type'].lower()}{self.description}"
+
+        model_inputs = self.options["plant_config"]["finance_parameters"]["model_inputs"]
+        self.save_profast_config = model_inputs.get("save_profast_config", False)
+        self.save_profast_results = model_inputs.get("save_profast_results", False)
 
         plant_life = int(self.options["plant_config"]["plant"]["plant_life"])
 
