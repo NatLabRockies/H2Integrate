@@ -150,6 +150,7 @@ The required performance parameters are the default inlet stream states and the 
 ```{eval-rst}
 .. autoclass:: h2integrate.converters.heat.shell_tube_hx_performance_model.ShellTubeHXPerformanceModelConfig
    :no-index:
+   :no-members:
 ```
 
 ## Cost model
