@@ -126,13 +126,19 @@ site_to_tech_connections: [
 ]
 ```
 
-Some examples that define a single site with a single resource are:
+Some examples whose plant configurations define a single site with a single resource:
+
 - `examples/03_methanol/co2_hydrogenation_doc/plant_config_co2h.yaml`
 - `examples/07_run_of_river_plant/plant_config.yaml`
-- `examples/08_wind_electrolyzer/plant_config.yaml`
 - `examples/10_electrolyzer_om/plant_config.yaml`
 - `examples/14_wind_hydrogen_dispatch/inputs/plant_config.yaml`
 - `examples/22_site_doe/plant_config.yaml`
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/getting_started/run_wind_electrolyzer.py
+```
 
 ### Single site with multiple resources
 If multiple technologies (named `"wind"` and `"solar"` in this example) require resource data from the same location, then the `sites` configuration and `site_to_tech_connections` may look like:

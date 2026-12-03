@@ -16,16 +16,16 @@ logger = sphinx_logging.getLogger(__name__)
 
 examples_dir_order = [
     "../../examples/getting_started",
-    "../../examples/hybrid_to_steel",
-    "../../examples/chemicals",
-    "../../examples/iron_and_steel",
-    "../../examples/studies",
-    "../../examples/custom_models",
-    "../../examples/storage_dispatch",
-    "../../examples/peak_load_management",
-    "../../examples/system_level_control",
-    "../../examples/grid_and_demand",
-    "../../examples/misc_tech",
+    # "../../examples/hybrid_to_steel",
+    # "../../examples/chemicals",
+    # "../../examples/iron_and_steel",
+    # "../../examples/studies",
+    # "../../examples/custom_models",
+    # "../../examples/storage_dispatch",
+    # "../../examples/peak_load_management",
+    # "../../examples/system_level_control",
+    # "../../examples/grid_and_demand",
+    # "../../examples/misc_tech",
     "*",
 ]
 
