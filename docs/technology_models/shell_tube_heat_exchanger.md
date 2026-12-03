@@ -22,7 +22,7 @@ The heat exchanger connects two [multivariable streams](../user_guide/connecting
 
 The model has inputs `process_fluid:<variable>_in` and `working_fluid:<variable>_in` and outputs `process_fluid:<variable>_out` and `working_fluid:<variable>_out`. Mass flow passes through unchanged, temperature changes due to heat transfer, and pressure drops by the respective side's hydraulic pressure loss. The inlet inputs default to the inlet values in the configuration as specified by the user, so the model can also run without upstream connections.
 
-The solver needs the hot stream on the tube side to preserve physical sense. If the working fluid enters hotter than the process fluid at a timestep, the model swaps the two streams for that timestep, so the tube-side geometry applies to the working fluid and the shell-side geometry applies to the process fluid. Results go back to the correct streams, and the `roles_swapped` output marks the timesteps where this happened. 
+The solver needs the hot stream on the tube side to preserve physical sense. If the working fluid enters hotter than the process fluid at a timestep, the model swaps the two streams for that timestep, so the tube-side geometry applies to the working fluid and the shell-side geometry applies to the process fluid. Results go back to the correct streams, and the `roles_swapped` output marks the timesteps where this happened.
 
 ## Performance model
 
