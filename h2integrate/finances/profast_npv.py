@@ -93,6 +93,13 @@ class ProFastNPV(ProFastBase):
             units=self.commodity_sell_price_units,
         )
 
+        if self.profast_options.save_profast_results:
+            msg = (
+                "The 'ProFastNPV' model does not have saving results enabled. "
+                "To save the ProFAST config, set 'save_profast_config' to True."
+            )
+            warnings.warn(msg, UserWarning, stacklevel=2)
+
     def compute(self, inputs, outputs):
         """Compute the NPV of the commodity using ProFAST cash flows.
 
@@ -153,7 +160,6 @@ class ProFastNPV(ProFastBase):
             self.params.installation_time,
         )
 
-        # below is new
         non_op_Nyears = int(years_of_operation[0]) - self.params.analysis_start_year + 1
         sell_price = self.weighted_array_adjustment(
             inputs[f"sell_price_{self.output_txt}"], operating_ratio
@@ -164,4 +170,9 @@ class ProFastNPV(ProFastBase):
         sell_profile = np.concatenate([np.zeros(non_op_Nyears), sell_price])
 
         # ProFAST will apply the commodity escalation to the price
+        pf.vals["commodity"]["initial price"] = sell_profile
+
         outputs[f"NPV_{self.output_txt}"] = pf.cash_flow(price=sell_profile)
+
+        if self.profast_options.save_profast_config:
+            self.export_profast_config_to_file(pf)
