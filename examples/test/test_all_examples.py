@@ -69,12 +69,14 @@ def test_ngct_statistical_example(subtests, temp_copy_of_example):
 
 # docs fencepost start: DO NOT REMOVE
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("01_onshore_steel_mn", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("hybrid_to_steel/data/mn_hydrogen_and_steel", None)]
+)
 def test_steel_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "01_onshore_steel_mn.yaml")
+    model = H2IntegrateModel(example_folder / "onshore_steel_mn.yaml")
     # docs fencepost end: DO NOT REMOVE
     # Set battery demand profile to electrolyzer capacity
     demand_profile = np.ones(8760) * 720.0
@@ -1310,13 +1312,13 @@ def test_natural_gas_example(subtests, temp_copy_of_example):
 @pytest.mark.examples
 @pytest.mark.parametrize(
     "example_folder,resource_example_folder",
-    [("15_wind_solar_electrolyzer", None)],
+    [("hybrid_to_steel/data/wind_solar_electrolyzer", None)],
 )
 def test_wind_solar_electrolyzer_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "15_wind_solar_electrolyzer.yaml")
+    model = H2IntegrateModel(example_folder / "wind_solar_electrolyzer.yaml")
     model.run()
 
     solar_fpath = model.model.get_val("solar_site.solar_resource.solar_resource_data")["filepath"]
@@ -1415,7 +1417,9 @@ def test_electrolyzer_om_example(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("08_wind_electrolyzer", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("getting_started/data/wind_electrolyzer", None)]
+)
 def test_wombat_electrolyzer_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
@@ -2077,7 +2081,6 @@ def test_sweeping_solar_sites_doe(subtests, temp_copy_of_example):
             for d in file_name_ends
         ]
         assert all(fname in saved_yaml_files for fname in expected_fnames)
-        pass
 
 
 @pytest.mark.examples
