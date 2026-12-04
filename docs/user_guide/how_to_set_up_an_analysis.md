@@ -179,13 +179,13 @@ with temp_chdir("../../examples/08_wind_electrolyzer/"):
     h2i_model = H2IntegrateModel("wind_plant_electrolyzer.yaml")
     h2i_model.setup()
 
-    # Write interactive N2 HTML diagram
-    om.n2(
-        h2i_model.prob,
-        outfile="h2i_n2.html",
-        display_in_notebook=False, # set to True to display in-line in a notebook
-        show_browser=False, # set to True to open in a browser at run time
-    )
+# Write interactive N2 HTML diagram
+om.n2(
+    h2i_model.prob,
+    outfile="h2i_n2.html",
+    display_in_notebook=False, # set to True to display in-line in a notebook
+    show_browser=False, # set to True to open in a browser at run time
+)
 ```
 
 Open `h2i_n2.html` in a browser to explore model groups, components, and variable connections.
