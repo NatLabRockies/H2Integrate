@@ -140,7 +140,7 @@ import os
 from h2integrate import H2IntegrateModel
 from h2integrate.core.file_utils import temp_chdir
 
-# Change to an example directory
+# Temporarily change to an example directory so inputs and outputs are co-located
 with temp_chdir("../../examples/getting_started/data/wind_electrolyzer/"):
 
     # Build the model from the top-level config file
@@ -171,7 +171,7 @@ from h2integrate import H2IntegrateModel
 from h2integrate.core.file_utils import temp_chdir
 
 
-# Change to an example directory
+# Temporarily change to an example directory so inputs and outputs are co-located
 with temp_chdir("../../examples/getting_started/data/wind_electrolyzer/"):
 
     # Build and set up the model
@@ -216,7 +216,7 @@ Once you have the config files defined, you can run the analysis using a simple 
 Here, we will show a script that runs one of the example analyses included in the H2Integrate package.
 
 ```{code-cell} ipython3
-# Change the current working directory
+# Temporarily change the current working directory
 with temp_chdir("../../examples/getting_started/data/wind_electrolyzer/"):
 
     # Create a H2Integrate model

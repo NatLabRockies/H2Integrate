@@ -46,10 +46,14 @@
 - Adds a context manager to temporarily change directories (`h2integrate.core.file_utils.temp_chdir`), such as when running H2I within a folder outside of the current working directory. [PR 1026](https://github.com/NatLabRockies/H2Integrate/pull/1026)
 - Configure nonlinear plant solvers for system-level control and cyclic connections under `plant.simulation.nl_solver_options`. [PR 1012](https://github.com/NatLabRockies/H2Integrate/pull/1012)
 - Updated ProFastBase so that refurbishment schedules are provided as a dictionary, preventing replacement occurring during non-operational years [PR 1014](https://github.com/NatLabRockies/H2Integrate/pull/1014)
+- Expanded automated checks with spelling and large-file hooks, bounded Ruff rules, documentation consistency tests, a required changelog update, and pull-request size and generated-artifact checks. [PR 997](https://github.com/NatLabRockies/H2Integrate/pull/997)
+- Updated ProFastBase so that refurbishment schedules are provided as a dictionary, preventing replacement occurring during non-operational years [PR 1014](https://github.com/NatLabRockies/H2Integrate/pull/1014)
+- Adds a context manager to temporarily change directories (`h2integrate.core.file_utils.temp_chdir`), such as when running H2I within a folder outside of the current working directory. [PR 1026](https://github.com/NatLabRockies/H2Integrate/pull/1026)
 
 ### Documentation Refactor
 
 - Converts the site from a Jupyter Book basis to the Pydata Sphinx Theme with a reorganization of the layout for easier site perusal. Additionally, the site now adopts the Sphinx-Gallery tool to utilize the examples folder with minimal modification and easily link examples to related user guides. [PR 985](https://github.com/NatLabRockies/H2Integrate/pull/985)
+- Configure nonlinear plant solvers for system-level control and cyclic connections under `plant.simulation.nl_solver_options`. [PR 1012](https://github.com/NatLabRockies/H2Integrate/pull/1012)
 
 ## 0.10.0 [October 12, 2026]
 
