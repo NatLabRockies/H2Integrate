@@ -53,7 +53,7 @@ class ShellTubeHXPerformanceModelConfig(BaseConfig):
     * ``working_fluid`` — shell-side fluid; the utility fluid that brings
       heat to (or removes heat from) the process fluid.
 
-    Args:
+    Attributes:
         process_fluid_temp_C (float): Default process (tube-side) inlet temperature in degC. Must be
             within the single-phase liquid range of ``process_fluid_name`` at
             ``process_fluid_pressure_bar`` (at or above the fluid's minimum temperature and
