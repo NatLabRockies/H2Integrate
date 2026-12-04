@@ -737,12 +737,18 @@ def test_profast_npv_warnings(
 
 @pytest.mark.regression
 def test_profast_npv_save_and_load_config(
-    profast_inputs_no1, fake_filtered_tech_config, fake_cost_dict, tmp_path
+    profast_inputs_no1, fake_filtered_tech_config, fake_cost_dict, tmp_path, subtests
 ):
+    model_inputs = profast_inputs_no1 | {
+        "save_profast_config": True,
+        "overwrite_config": True,
+        "profast_outputs_format": "file",
+        "profast_outputs_dir": str(tmp_path),
+    }
     plant_config = {
         "plant": {"plant_life": 30},
         "finance_parameters": {
-            "model_inputs": profast_inputs_no1 | {"save_profast_config": True},
+            "model_inputs": model_inputs,
             "finance_group_name": "npv_group",
             "finance_subgroup_name": None,
         },
@@ -769,12 +775,20 @@ def test_profast_npv_save_and_load_config(
         prob.set_val(f"pf.{variable}", cost, units=units)
     prob.run_model()
 
-    config_fpath = tmp_path / "finance_group_npv_group" / "ProFastNPV_electricity_no1_config.yaml"
-    assert config_fpath.is_file()
+    config_files = list(tmp_path.rglob("*_config.yaml"))
+    with subtests.test("saved config file exists"):
+        assert len(config_files) == 1
 
-    _pf, results = load_profast_from_config(config_fpath)
-    assert "sol" not in results
-    assert (
-        pytest.approx(results["npv"], rel=1e-8)
-        == prob.get_val("pf.NPV_electricity_no1", units="USD")[0]
-    )
+    if len(config_files) == 1:
+        saved_config = load_yaml(config_files[0])
+        with subtests.test("saved config contains NPV sell-price profile"):
+            assert "initial price" in saved_config["params"]["commodity"]
+
+        _pf, results = load_profast_from_config(config_files[0], solve=False)
+        with subtests.test("loaded config does not solve for a price"):
+            assert "sol" not in results
+        with subtests.test("loaded NPV matches H2Integrate NPV"):
+            assert (
+                pytest.approx(results["npv"], rel=1e-8)
+                == prob.get_val("pf.NPV_electricity_no1", units="USD")[0]
+            )

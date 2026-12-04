@@ -100,18 +100,20 @@ def run_profast(pf):
 def load_profast_from_config(config_fpath, solve=True):
     """Rebuild and run a ProFAST object from a config file saved with ``save_profast_config``.
 
-    If the config contains a ``sell_price`` profile (saved by ``ProFastNPV``), the cash flow is
-    evaluated at that price. Otherwise the price is solved for (as in ``ProFastLCO``).
+    Set ``solve`` to False for a saved ``ProFastNPV`` config. In that mode, the cash flow is
+    evaluated at the sell-price profile stored in ``pf.vals["commodity"]["initial price"]``.
+    If ``solve=True`` (default), then solve for the commodity price, as in ``ProFastLCO``.
 
     Args:
         config_fpath (str | Path): path to the ProFAST config .yaml file.
+        solve (bool): Whether to solve for the commodity price. Set False to evaluate NPV.
 
     Returns:
         2-element tuple containing
 
         - **pf** (ProFAST object): populated and evaluated ProFAST object
         - **results** (dict): ``"summary"`` and ``"price_breakdown"`` from ProFAST, plus
-          ``"npv"`` if a ``sell_price`` was saved, otherwise ``"sol"`` (the solved price).
+          ``"npv"`` when ``solve`` is False, otherwise ``"sol"`` (the solved price).
     """
     pf_config = load_yaml(config_fpath)
     pf = create_and_populate_profast(pf_config)
@@ -119,7 +121,7 @@ def load_profast_from_config(config_fpath, solve=True):
         sol, summary, price_breakdown = run_profast(pf)
         results = {"sol": sol, "summary": summary, "price_breakdown": price_breakdown}
     else:
-        results = {"npv": pf.cash_flow(price=np.array(pf_config["init_price"]))}
+        results = {"npv": pf.cash_flow(price=np.array(pf.vals["commodity"]["initial price"]))}
         results["summary"] = pf.get_summary_vals()
         results["price_breakdown"] = pf.get_cost_breakdown()
     return pf, results
