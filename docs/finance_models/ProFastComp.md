@@ -39,20 +39,26 @@ finance_parameters:
 ```
 
 ```{note}
-Saved files are named `[<finance_subgroup>_]<finance_group>_ProFastLCO_<commodity>[_<commodity_desc>][_<profast_output_description>]`, followed by `_config.yaml`, `_profast_price_breakdown.csv`, or `_LCO_breakdown.yaml`. `<finance_subgroup>` is only included if `finance_subgroups` are defined in the plant config, `<finance_group>` is the key under `finance_groups` (`default` if a single finance model is defined), and `profast_output_description` is optional.
+See [Saving Results to Files](profast:save_to_file) for saving options and output naming.
 ```
 
 (profastcomp:load_config)=
 ### Recreating the ProFAST object after a run
-With `save_profast_config: True`, the saved config file can be used to rebuild and solve the ProFAST object for native ProFAST plotting or post-processing. The file reflects the most recent model evaluation.
+With `save_profast_config: True`, a saved config file can be used to rebuild and solve the ProFAST
+object for native ProFAST plotting or post-processing. Each file reflects the evaluation that wrote
+it; by default, subsequent evaluations use numbers to create unique filenames rather than overwriting existing files.
 
 ```python
 from h2integrate.tools.profast_tools import load_profast_from_config
 
-pf, results = load_profast_from_config("outputs/default_ProFastLCO_electricity_config.yaml")
+pf, results = load_profast_from_config(
+    "outputs/profast_output_finance_subgroup_ammonia-ammonia_config.yaml"
+)
 # Primary results keys: results["sol"]["lco"], results["summary"], results["price_breakdown"]
 pf.plot_costs()
 ```
+
+This path corresponds to the first saved config from Example 2 using its default output settings.
 
 (profastcomp:outputs)=
 ## Output values and naming convention
