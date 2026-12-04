@@ -694,30 +694,16 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
             raise ValueError(msg)
 
         # sum(weights) is 1
-        # weights = [operating_ratio[-1], operating_ratio[0]]
         weights = [operating_ratio[0], operating_ratio[-1]]
 
-        # below is one method
-        # weighted_arr = np.zeros(len(operating_ratio))
-        # # year 0: operating_frac[0]*utilization
-        # weighted_arr[0] = lifetime_arr[0] * operating_ratio[0]
-        # # year -1: operation_frac[0]*utilization
-        # weighted_arr[-1] = lifetime_arr[-1] * operating_ratio[-1]
-        # n_midyrs = int(len(lifetime_arr) - 1)
-        # mid_yr_utilization_weighted = [
-        #     np.average(lifetime_arr[i : i + 2], weights=weights) for i in range(n_midyrs)
-        # ]
-        # weighted_arr[1 : len(lifetime_arr)] = mid_yr_utilization_weighted
-
         # NOTE: could update this function to take in a pad_value number for the start
-        # and end (useful for ProFastNPV model)
-        # below is an alternative method (more dependent on numpy)
+        # and end instead of using 0 (useful for ProFastNPV model)
         v1 = np.concat([np.array(lifetime_arr), np.zeros(1)])
         v2 = np.concat([np.zeros(1), np.array(lifetime_arr)])
         offset_yrs = np.hstack([v1.reshape(len(v1), 1), v2.reshape(len(v2), 1)])
         weighted_arr = np.average(offset_yrs, axis=1, weights=weights)
 
-        # could check that the sum of the original array and the weighted array are close
+        # could check that the sum of the original array and the weighted array are nearly equal
         return weighted_arr
 
     def populate_profast(self, inputs):
