@@ -97,7 +97,7 @@ def run_profast(pf):
     return sol, summary, price_breakdown
 
 
-def load_profast_from_config(config_fpath):
+def load_profast_from_config(config_fpath, solve=True):
     """Rebuild and run a ProFAST object from a config file saved with ``save_profast_config``.
 
     If the config contains a ``sell_price`` profile (saved by ``ProFastNPV``), the cash flow is
@@ -115,13 +115,13 @@ def load_profast_from_config(config_fpath):
     """
     pf_config = load_yaml(config_fpath)
     pf = create_and_populate_profast(pf_config)
-    if "sell_price" in pf_config:
-        results = {"npv": pf.cash_flow(price=np.array(pf_config["sell_price"]))}
-        results["summary"] = pf.get_summary_vals()
-        results["price_breakdown"] = pf.get_cost_breakdown()
-    else:
+    if solve:
         sol, summary, price_breakdown = run_profast(pf)
         results = {"sol": sol, "summary": summary, "price_breakdown": price_breakdown}
+    else:
+        results = {"npv": pf.cash_flow(price=np.array(pf_config["init_price"]))}
+        results["summary"] = pf.get_summary_vals()
+        results["price_breakdown"] = pf.get_cost_breakdown()
     return pf, results
 
 
