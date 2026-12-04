@@ -150,7 +150,7 @@ with temp_chdir("../../examples/getting_started/data/wind_electrolyzer/"):
     h2i_model.create_xdsm(outfile="connections_xdsm")
 ```
 
-This creates a PDF named `connections_xdsm.pdf` in your current working directory.
+This creates a PNG named `connections_xdsm.pdf` in your current working directory.
 
 ```{figure} figures/example_08_xdsm.png
 :width: 70%
