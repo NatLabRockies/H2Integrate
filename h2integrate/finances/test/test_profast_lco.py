@@ -186,7 +186,6 @@ def test_profast_comp(profast_inputs_no1, fake_filtered_tech_config, fake_cost_d
 def test_profast_comp_varying_install_period(
     profast_inputs_no1, fake_filtered_tech_config, fake_cost_dict, subtests
 ):
-    # TODO: make this into a fixture?
     plant_life = 30
 
     def _run_profast(install_period, refurb_period, refurb_cost_ratio):
@@ -195,9 +194,13 @@ def test_profast_comp_varying_install_period(
 
         if refurb_cost_ratio is not None:
             fake_filtered_tech_config["solar"]["model_inputs"].update(
-                {"financial_parameters": {"replacement_cost_percent": refurb_cost_ratio}}
+                {
+                    "financial_parameters": {
+                        "capital_items": {"replacement_cost_percent": refurb_cost_ratio}
+                    }
+                }
             )
-            pv_refurb_schedule[refurb_period:refurb_period:refurb_period] = 1.0
+            pv_refurb_schedule[refurb_period:plant_life:refurb_period] = 1.0
 
         else:
             if "financial_parameters" in fake_filtered_tech_config["solar"]["model_inputs"]:
@@ -242,6 +245,8 @@ def test_profast_comp_varying_install_period(
         lco_breakdown = prob.get_val("pf.LCOE_no1_breakdown")
         return lcoe, lco_breakdown
 
+    expected_lcoe_15month_no_refurb = 56.00525901301676
+    expected_lcoe_15month_with_refurb = 56.098091501723886
     install_periods = [6, 12, 15, 18, 21, 24, 36]
     previous_lco = 0.0
     with subtests.test("No refurbishment, LCO increases with install period"):
@@ -254,6 +259,11 @@ def test_profast_comp_varying_install_period(
                 f"Install period {prd} LCO breakdown mismatch"
             )
             previous_lco = float(lcoe)
+
+            if prd == 15:
+                with subtests.test("LCOE at 15 months (without replacements)"):
+                    assert pytest.approx(expected_lcoe_15month_no_refurb, rel=1e-6) == lcoe
+
     previous_lco = 0.0
     with subtests.test("With refurbishment, LCO increases with install period"):
         for prd in install_periods:
@@ -265,6 +275,9 @@ def test_profast_comp_varying_install_period(
                 f"Install period {prd} LCO breakdown mismatch"
             )
             previous_lco = float(lcoe)
+            if prd == 15:
+                with subtests.test("LCOE at 15 months (with replacements)"):
+                    assert pytest.approx(expected_lcoe_15month_with_refurb, rel=1e-6) == lcoe
 
 
 @pytest.mark.regression
