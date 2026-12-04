@@ -1,6 +1,4 @@
-# sphinx_gallery_tags = [
-#     "wind", "solar", "electrolyzer", "hydrogen", "battery", "steel", "profast", "pysam", "pyomo"
-# ]
+# sphinx_gallery_tags = ["wind", "solar", "electrolyzer", "hydrogen", "battery", "steel", "profast", "pysam", "pyomo"]  # noqa: E501
 """
 Reference Hybrid Plant Producing Hydrogen and Steel
 ===================================================

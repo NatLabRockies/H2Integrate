@@ -164,10 +164,15 @@ site_to_tech_connections: [
 ```
 
 Some examples that define a single site with multiple resources are:
-- `examples/01_onshore_steel_mn/plant_config.yaml`
 - `examples/02_texas_ammonia/plant_config.yaml`
 - `examples/03_methanol/co2_hydrogenation/plant_config_co2h.yaml`
 - `examples/23_solar_wind_ng_demand/plant_config.yaml`
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/hybrid_to_steel/run_onshore_steel.py
+```
 
 ### Multiple sites with resources
 If multiple technologies, named `"distributed_wind_plant"` and `"utility_wind_plant"` in this example (examples/26_floris), require resource data from different locations, then the `sites` configuration and `site_to_tech_connections` may look like:

@@ -24,15 +24,15 @@ The main input files are searched for in H2I in the following order (with exampl
     ```
 3. Relative to the H2Integrate root directory:
     ```yaml
-    plant_config: "examples/01_onshore_steel_mn/plant_config.yaml"
-    technology_config: "examples/01_onshore_steel_mn/tech_config.yaml"
-    driver_config: "examples/01_onshore_steel_mn/driver_config.yaml"
+    plant_config: "examples/hybrid_to_steel/data/mn_hydrogen_and_steel/plant_config.yaml"
+    technology_config: "examples/hybrid_to_steel/data/mn_hydrogen_and_steel/tech_config.yaml"
+    driver_config: "examples/hybrid_to_steel/data/mn_hydrogen_and_steel/driver_config.yaml"
     ```
 4. As an absolute filepath:
     ```yaml
-    plant_config: "/Users/myname/H2Integrate/examples/01_onshore_steel_mn/plant_config.yaml"
-    technology_config: "/Users/myname/H2Integrate/examples/01_onshore_steel_mn/tech_config.yaml"
-    driver_config: "/Users/myname/H2Integrate/examples/01_onshore_steel_mn/driver_config.yaml"
+    plant_config: "/Users/myname/H2Integrate/examples/hybrid_to_steel/data/mn_hydrogen_and_steel/plant_config.yaml"
+    technology_config: "/Users/myname/H2Integrate/examples/hybrid_to_steel/data/mn_hydrogen_and_steel/tech_config.yaml"
+    driver_config: "/Users/myname/H2Integrate/examples/hybrid_to_steel/data/mn_hydrogen_and_steel/driver_config.yaml"
     ```
 
 > **Note:** If none of the search methods find a single matching file (search methods find multiple files with matching names or no files with a matching name), H2I will raise an error. A filepath is only returned if exactly one matching file is found for a given search method.
@@ -40,14 +40,14 @@ The main input files are searched for in H2I in the following order (with exampl
 ## Recommendations
 1. Change your current working directory to the folder containing your input files. This is how most examples are setup.
     ```bash
-    cd examples/01_onshore_steel_mn
+    cd examples/hybrid_to_steel/
     python run_onshore_steel_mn.py
     ```
 2. Specify full filepaths instead of relative filepaths.
 3. Use unique filenames if specifying filepaths relative to the H2Integrate package root.
 4. Check the filepaths are correct:
     ```python
-    model = H2IntegrateModel(Path.cwd()/"01_onshore_steel_mn.yaml")
+    model = H2IntegrateModel(Path.cwd()/"data/mn_hydrogen_and_steel/onshore_steel_mn.yaml")
     print(f"Driver config file: {model.driver_config_path}")
     print(f"Tech config file: {model.tech_config_path}")
     print(f"Plant config file: {model.plant_config_path}")
