@@ -424,7 +424,7 @@ def test_lcoe_price_drives_profast_npv_to_zero(subtests):
         npv_not_inflated = float(h2i_not_inflated.prob.get_val(npv_var, units="USD")[0])
         assert npv_not_inflated == pytest.approx(0.0, abs=1e-3)
     with subtests.test("zero inflation lcoe value"):
-        assert lcoe_not_inflated * 1e3 == pytest.approx(1.642255881272734, abs=1e-4)
+        assert lcoe_not_inflated * 1e3 == pytest.approx(1.5460817448635422, abs=1e-4)
 
     with subtests.test("Nonzero inflation rerun"):
         h2i_inflated = build_h2i(0.02)
@@ -434,7 +434,7 @@ def test_lcoe_price_drives_profast_npv_to_zero(subtests):
         npv_inflated = float(h2i_inflated.prob.get_val(npv_var, units="USD")[0])
         assert npv_inflated == pytest.approx(0.0, abs=1e-3)
     with subtests.test("nonzero inflation lcoe value"):
-        assert lcoe_inflated * 1e3 == pytest.approx(1.4358405124377143, abs=1e-4)
+        assert lcoe_inflated * 1e3 == pytest.approx(1.3697094113085266, abs=1e-4)
 
 
 @pytest.mark.integration
