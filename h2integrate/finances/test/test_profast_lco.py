@@ -242,12 +242,23 @@ def test_profast_comp_varying_install_period(
 
     install_periods = [6, 12, 15, 18, 21, 24, 36]
     previous_lco = 0.0
-    for prd in install_periods:
-        lcoe = _run_profast(prd, 8, None)
-        with subtests.test(f"install period of {prd} should be higher than {previous_lco:.2f}"):
-            assert lcoe > previous_lco
-            previous_lco = float(lcoe)
-    # prob.get_val("pf.LCOE_no1", units="USD/(MW*h)")
+    with subtests.test("No refurbishment, LCO increases with install period"):
+        for prd in install_periods:
+            lcoe = _run_profast(prd, 8, None)
+            with subtests.test():
+                assert lcoe > previous_lco, (
+                    f"install period of {prd} should be higher than {previous_lco:.2f}"
+                )
+                previous_lco = float(lcoe)
+    previous_lco = 0.0
+    with subtests.test("With refurbishment, LCO increases with install period"):
+        for prd in install_periods:
+            lcoe = _run_profast(prd, 8, 0.75)
+            with subtests.test():
+                assert lcoe > previous_lco, (
+                    f"install period of {prd} should be higher than {previous_lco:.2f}"
+                )
+                previous_lco = float(lcoe)
 
 
 @pytest.mark.regression

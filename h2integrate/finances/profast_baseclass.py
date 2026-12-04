@@ -638,7 +638,8 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
             raise ValueError(msg)
 
         # sum(weights) is 1
-        weights = [operating_ratio[-1], operating_ratio[0]]
+        # weights = [operating_ratio[-1], operating_ratio[0]]
+        weights = [operating_ratio[0], operating_ratio[-1]]
 
         # below is one method
         # weighted_arr = np.zeros(len(operating_ratio))
