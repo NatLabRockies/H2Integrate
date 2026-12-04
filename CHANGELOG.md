@@ -42,7 +42,8 @@
 - Update iron updates the iron and steel modeling inputs used to align with the values used in the iron project and improve scenario flexibility. [PR 989](https://github.com/NatLabRockies/H2Integrate/pull/989)
 - Updated the GOES API solar resource models to have an upper-bound resource year validator of 2025 [PR 1006](https://github.com/NatLabRockies/H2Integrate/pull/1006)
 - Added combustion turbine documentation and a tested example that uses statistical models to quantify electricity shortfalls and turbine headroom. [PR 987](https://github.com/NatLabRockies/H2Integrate/pull/987)
-- Updated ProFastBase so that refurbishment schedules are provided as a dictionary, preventing replacement occuring during non-operational years [PR 1013](https://github.com/NatLabRockies/H2Integrate/pull/1013)
+- Configure nonlinear plant solvers for system-level control and cyclic connections under `plant.simulation.nl_solver_options`. [PR 1012](https://github.com/NatLabRockies/H2Integrate/pull/1012)
+- Updated ProFastBase so that refurbishment schedules are provided as a dictionary, preventing replacement occuring during non-operational years [PR 1014](https://github.com/NatLabRockies/H2Integrate/pull/1014)
 
 ## 0.10.0 [October 12, 2026]
 
