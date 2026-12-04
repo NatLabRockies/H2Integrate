@@ -198,6 +198,7 @@ def _build_problem(slc_cls, plant_config, slc_topology, demand=50000, tech_confi
 def test_time_marching_slc_feedback(maxiter: int) -> None:
     connections = [["gen", "demand", "electricity", "cable"]]
     plant_config = _build_plant_config(connections)
+    plant_config["plant"]["simulation"]["nl_solver_options"] = {"maxiter": maxiter}
     plant_config["plant"]["simulation"]["n_timesteps_window"] = 2
     topology = _build_slc_topology(
         _build_technology_graph(connections), _build_tech_control_classifiers(dispatchable=["gen"])
@@ -225,7 +226,7 @@ def test_time_marching_slc_feedback(maxiter: int) -> None:
     plant.connect("slc.gen_electricity_set_point", "gen.command")
     plant.connect("gen.production", "slc.gen_electricity_out")
     plant.connect("gen.rated", "slc.gen_rated_electricity_production")
-    plant.nonlinear_solver = TimeMarchingPlantSolver(plant_config, maxiter=maxiter)
+    plant.nonlinear_solver = TimeMarchingPlantSolver(plant_config)
     prob.setup()
 
     if maxiter == 1:

@@ -17,6 +17,8 @@ class TimeMarchingNLSolverOptionsConfig(NLSolverOptionsConfig):
         maxiter (int, optional): Maximum number of nonlinear iterations,
             must be greater than 1. Defaults to 10. Time marching requires at
             least one solver iteration per window.
+        err_on_non_converge (bool, optional): Whether to converge on errors.
+            Must be True for this solver.
     """
 
     solver_name: str = field(default="gauss_seidel", validator=validators.in_(["gauss_seidel"]))
