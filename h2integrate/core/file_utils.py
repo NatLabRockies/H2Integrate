@@ -566,11 +566,11 @@ from contextlib import contextmanager
 
 
 @contextmanager
-def temp_chdir(path: Path):
+def temp_chdir(path: str | Path):
     """Set :py:attr:`path` as the new working directory within a context.
 
     Args:
-        path (Path): Target directory for the new working directory.
+        path (str | Path): Target directory for the new working directory.
 
     Yields:
         None
