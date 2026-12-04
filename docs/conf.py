@@ -166,7 +166,7 @@ from docs.sphinxext.gallery_order import section_order, preserve_order, subsecti
 
 
 sphinx_gallery_conf = {
-    "examples_dirs": "../examples",
+    "examples_dirs": ["../examples"],
     "gallery_dirs": ["auto_examples"],
     "minigallery_sort_order": preserve_order,
     "subsection_order": section_order,

@@ -47,7 +47,7 @@ Driver Configuration
    recording_and_loading_data
 
 Advanced Setup
-***********
+**************
 
 .. toctree::
    :maxdepth: 1
