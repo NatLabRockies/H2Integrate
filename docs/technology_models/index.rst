@@ -63,6 +63,7 @@ Fuels
 
    ammonia_synloop_dynamics
    natural_gas
+   combustion_machines
    diesel.md
    SO_NG_fuel_cell.md
    methanol.md
