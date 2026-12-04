@@ -1,6 +1,7 @@
 import copy
 
 import numpy as np
+import pandas as pd
 import pytest
 import openmdao.api as om
 from pytest import approx
@@ -53,12 +54,6 @@ def model_configs():
             "grid_connection": True,
             "ppa_price": 0.05,
         },
-        "policy_parameters": {
-            "electricity_itc": 0.3,
-            "h2_storage_itc": 0.3,
-            "electricity_ptc": 25,
-            "h2_ptc": 3,
-        },
     }
 
     tech_config = {
@@ -79,13 +74,15 @@ def model_configs():
 
 
 @pytest.mark.regression
-def test_electrolyzer_refurb_results(model_configs):
+def test_electrolyzer_refurb_results(subtests, model_configs, temp_dir):
     plant_config, tech_config, driver_config = model_configs
     prob = om.Problem()
 
     # change name of tech to make sure that the refurb works with names
     # that contain, not just match "electrolyzer"
     edited_tech_config = {"electrolyzer1": copy.deepcopy(tech_config["electrolyzer"])}
+    driver_config["general"]["folder_output"] = temp_dir
+    plant_config["finance_parameters"]["model_inputs"]["save_profast_results"] = True
 
     comp = ProFastLCO(
         plant_config=plant_config,
@@ -114,7 +111,95 @@ def test_electrolyzer_refurb_results(model_configs):
 
     prob.run_model()
 
-    assert prob.get_val("LCOH", units="USD/kg")[0] == pytest.approx(4.27529137, abs=1e-7)
+    with subtests.test("LCOH value"):
+        assert prob.get_val("LCOH", units="USD/kg")[0] == pytest.approx(3.9526169669, abs=1e-7)
+
+    yearly_prices_fpath = (
+        temp_dir / "ProFastLCO_finance_subgroup_comp-hydrogen_profast_price_breakdown.csv"
+    )
+
+    pf_breakdown = pd.read_csv(yearly_prices_fpath, index_col=["Name", "Type"])
+    pf_breakdown = pf_breakdown.drop(columns=["Unnamed: 0", "NPV"])
+    # capital costs are of type "Financing cash outflow"
+    pem_costs = pf_breakdown.loc["electrolyzer1", "Financing cash outflow"]
+
+    # this is to maintain compatability with different pandas versions
+    if isinstance(pem_costs, pd.DataFrame):
+        pem_costs = pem_costs.to_dict(orient="list")
+    if isinstance(pem_costs, pd.Series):
+        pem_costs = pem_costs.to_dict()
+    if isinstance(pem_costs["Year 0 Amount"], list):
+        pem_costs = {k: v[0] for k, v in pem_costs.items()}
+
+    with subtests.test("pem_costs contains 33 years"):
+        assert len(pem_costs) == 33
+
+    with subtests.test("Electrolyzer CapEx applied in Year 0"):
+        # Year 0 is the full capex amount
+        assert (
+            pem_costs["Year 0 Amount"]
+            == prob.get_val("capex_adjusted_electrolyzer1", units="USD")[0]
+        )
+
+    with subtests.test("No replacement costs during installation"):
+        # Year 1 and 2 are construction years
+        construction_year_cols = ["Year 1 Amount", "Year 2 Amount"]
+        assert all(pem_costs[c] == 0 for c in construction_year_cols)
+
+    # Year 1, 2, 3 should have 0 costs
+    # Year 3 is first year of operation, which doesn't have a replacement
+    operational_start_year = 3
+    replacement_year_cols = [
+        f"Year {y} Amount" for y in range(operational_start_year, operational_start_year + 30, 1)
+    ]
+    with subtests.test("Replacement costs occur in operational years"):
+        assert all(
+            pem_costs[c] > 0 for i, c in enumerate(replacement_year_cols) if refurb_schedule[i] > 0
+        )
+
+
+@pytest.mark.regression
+def test_electrolyzer_refurb_results_18_months(subtests, model_configs, temp_dir):
+    plant_config, tech_config, driver_config = model_configs
+    prob = om.Problem()
+
+    # change name of tech to make sure that the refurb works with names
+    # that contain, not just match "electrolyzer"
+    edited_tech_config = {"electrolyzer1": copy.deepcopy(tech_config["electrolyzer"])}
+    # edited_tech_config["electrolyzer1"]["model_inputs"].pop("financial_parameters")
+    driver_config["general"]["folder_output"] = temp_dir
+    plant_config["finance_parameters"]["model_inputs"]["save_profast_results"] = True
+    plant_config["finance_parameters"]["model_inputs"]["params"]["installation_time"] = 18
+    plant_config["finance_parameters"]["model_inputs"]["params"]["analysis_start_year"] = 2020
+    comp = ProFastLCO(
+        plant_config=plant_config,
+        tech_config=edited_tech_config,
+        driver_config=driver_config,
+        commodity_type="hydrogen",
+    )
+    annual_h2 = 4.0e5
+    rated_h2_pr_hr = annual_h2 / 8760
+    capacity_factor = [1.0] * 30
+    ivc = om.IndepVarComp()
+    ivc.add_output("rated_hydrogen_production", rated_h2_pr_hr, units="kg/h")
+    ivc.add_output("capacity_factor", capacity_factor, units="unitless")
+    prob.model.add_subsystem("ivc", ivc, promotes=["*"])
+    prob.model.add_subsystem("comp", comp, promotes=["*"])
+
+    prob.setup()
+
+    prob.set_val("capex_adjusted_electrolyzer1", 1.0e7, units="USD")
+    prob.set_val("opex_adjusted_electrolyzer1", 1.0e4, units="USD/year")
+
+    refurb_schedule = np.zeros(30)
+    replacement_period = 4
+    refurb_schedule[replacement_period:30:replacement_period] = 1.0
+    prob.set_val("replacement_schedule_electrolyzer1", refurb_schedule, units="unitless")
+
+    prob.run_model()
+
+    with subtests.test("LCOH value"):
+        assert prob.get_val("LCOH", units="USD/kg")[0] == pytest.approx(2.184828298171065, abs=1e-7)
 
 
 @pytest.mark.regression
@@ -164,9 +249,7 @@ def test_modified_lcoe_calc():
 
     prob.run_model()
 
-    assert prob.get_val("LCOE", units="USD/(kW*h)")[0] == pytest.approx(
-        0.2116038814767319, abs=1e-7
-    )
+    assert prob.get_val("LCOE", units="USD/(MW*h)")[0] == pytest.approx(209.57888071, abs=1e-7)
 
 
 @pytest.mark.regression
@@ -222,9 +305,7 @@ def test_lcoe_with_selected_technologies():
 
     prob.run_model()
 
-    assert prob.get_val("LCOE", units="USD/(kW*h)")[0] == pytest.approx(
-        0.2116038814767319, abs=1e-6
-    )
+    assert prob.get_val("LCOE", units="USD/(MW*h)")[0] == pytest.approx(209.57888071, abs=1e-6)
 
 
 @pytest.mark.integration
@@ -491,7 +572,7 @@ def test_profast_config_provided():
 
     prob.run_model()
 
-    assert prob.get_val("LCOH", units="USD/kg") == approx(4.27529137)
+    assert prob.get_val("LCOH", units="USD/kg") == approx(3.9526169669)
 
 
 @pytest.mark.unit
