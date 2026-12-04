@@ -11,26 +11,6 @@ from sphinx_gallery.sorting import ExplicitOrder
 
 logger = sphinx_logging.getLogger(__name__)
 
-# Gallery sections shall be displayed in the following order.
-# Non-matching sections are inserted at the unsorted position
-
-examples_dir_order = [
-    "../../examples/getting_started",
-    # "../../examples/hybrid_to_steel",
-    # "../../examples/chemicals",
-    # "../../examples/iron_and_steel",
-    # "../../examples/studies",
-    # "../../examples/custom_models",
-    # "../../examples/storage_dispatch",
-    # "../../examples/peak_load_management",
-    # "../../examples/system_level_control",
-    # "../../examples/grid_and_demand",
-    # "../../examples/misc_tech",
-    "*",
-]
-
-folder_lists = [*examples_dir_order]  # placeholder in case we decide to add other structures
-
 
 class ExampleSorter(ExplicitOrder):
     """Explicit class ordering that reads the order of examples from a subfolder's
@@ -110,7 +90,6 @@ class ExampleSorter(ExplicitOrder):
 
 
 # Provide the above classes for use in conf.py
-section_order = folder_lists
 subsection_order = ExampleSorter
 
 _preserve_count = itertools.count()

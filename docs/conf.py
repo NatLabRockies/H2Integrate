@@ -162,14 +162,27 @@ autoclass_content = "both"
 
 # -- Options for Sphinx Gallery --------------------------------------------------------------------
 
-from docs.sphinxext.gallery_order import section_order, preserve_order, subsection_order
+from docs.sphinxext.gallery_order import preserve_order, subsection_order
 
 
 sphinx_gallery_conf = {
     "examples_dirs": ["../examples"],
     "gallery_dirs": ["auto_examples"],
+    "subsection_order": [
+        "../examples/getting_started",
+        "../examples/hybrid_to_steel",
+        # "../examples/chemicals",
+        # "../examples/iron_and_steel",
+        # "../examples/studies",
+        # "../examples/custom_models",
+        # "../examples/storage_dispatch",
+        # "../examples/peak_load_management",
+        # "../examples/system_level_control",
+        # "../examples/grid_and_demand",
+        # "../examples/misc_tech",
+        "*",
+    ],
     "minigallery_sort_order": preserve_order,
-    "subsection_order": section_order,
     "within_subsection_order": subsection_order,
     "parallel": True,
 }
