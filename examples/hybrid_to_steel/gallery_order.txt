@@ -1,1 +1,2 @@
-run_onshore_steel.py
+run_onshore_steel
+run_wind_solar_electrolyzer
