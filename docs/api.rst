@@ -1,6 +1,9 @@
-# API Documentation
+.. api-reference:
 
-```{eval-rst}
+#################
+API Documentation
+#################
+
 .. currentmodule:: h2integrate
 
 .. autosummary::
@@ -20,12 +23,11 @@
    postprocess
    demand
    reliability
-```
+
 
 System-level controllers are in a namespace package and are listed explicitly so their modules
 and classes are included in the API reference:
 
-```{eval-rst}
 .. currentmodule:: h2integrate.control.control_strategies.system_level
 
 .. autosummary::
@@ -35,4 +37,3 @@ and classes are included in the API reference:
    demand_following_control
    cost_minimization_control
    profit_maximization_control
-```

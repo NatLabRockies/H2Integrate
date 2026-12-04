@@ -45,6 +45,10 @@
 - Configure nonlinear plant solvers for system-level control and cyclic connections under `plant.simulation.nl_solver_options`. [PR 1012](https://github.com/NatLabRockies/H2Integrate/pull/1012)
 - Updated ProFastBase so that refurbishment schedules are provided as a dictionary, preventing replacement occuring during non-operational years [PR 1014](https://github.com/NatLabRockies/H2Integrate/pull/1014)
 
+### Documentation Refactor
+
+- Converts the site from a Jupyter Book basis to the Pydata Sphinx Theme with a reorganization of the layout for easier site perusal. Additionally, the site now adopts the Sphinx-Gallery tool to utilize the examples folder with minimal modification and easily link examples to related user guides. [PR 985](https://github.com/NatLabRockies/H2Integrate/pull/985)
+
 ## 0.10.0 [October 12, 2026]
 
 ### New Features
