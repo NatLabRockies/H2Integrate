@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased [TBD]
+
 - Add time-marching simulation capability to all rule-based system level controls, wind pysam model, and natural gas model [PR 983](https://github.com/NatLabRockies/H2Integrate/pull/983)
 - Corrected thermal nuclear variable O&M energy units and aligned example 36 O&M inputs with the cited INL estimates. [PR TBD](https://github.com/NatLabRockies/H2Integrate/pull/TBD)
 - Add time-marching simulation capability (`n_timesteps_window`) to the h2integrate framework, with steppable example component models. [PR 857](https://github.com/NatLabRockies/H2Integrate/pull/857)
@@ -42,6 +43,7 @@
 - Update iron updates the iron and steel modeling inputs used to align with the values used in the iron project and improve scenario flexibility. [PR 989](https://github.com/NatLabRockies/H2Integrate/pull/989)
 - Updated the GOES API solar resource models to have an upper-bound resource year validator of 2025 [PR 1006](https://github.com/NatLabRockies/H2Integrate/pull/1006)
 - Added combustion turbine documentation and a tested example that uses statistical models to quantify electricity shortfalls and turbine headroom. [PR 987](https://github.com/NatLabRockies/H2Integrate/pull/987)
+- Adds a context manager to temporarily change directories (`h2integrate.core.file_utils.temp_chdir`), such as when running H2I within a folder outside of the current working directory.
 
 ## 0.10.0 [October 12, 2026]
 
