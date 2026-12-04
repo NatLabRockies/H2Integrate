@@ -121,10 +121,14 @@ def test_electrolyzer_refurb_results(subtests, model_configs, temp_dir):
     pf_breakdown = pd.read_csv(yearly_prices_fpath, index_col=["Name", "Type"])
     pf_breakdown = pf_breakdown.drop(columns=["Unnamed: 0", "NPV"])
     # capital costs are of type "Financing cash outflow"
-    pem_costs = pf_breakdown.loc["electrolyzer1", "Financing cash outflow"].to_dict(orient="list")
+    pem_costs = pf_breakdown.loc["electrolyzer1", "Financing cash outflow"]
 
+    # this is to maintain compatability with different pandas versions
+    if isinstance(pem_costs, pd.DataFrame):
+        pem_costs = pem_costs.to_dict(orient="list")
+    if isinstance(pem_costs, pd.Series):
+        pem_costs = pem_costs.to_dict()
     if isinstance(pem_costs["Year 0 Amount"], list):
-        # this is to maintain compatability with different pandas versions
         pem_costs = {k: v[0] for k, v in pem_costs.items()}
 
     with subtests.test("pem_costs contains 33 years"):
