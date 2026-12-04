@@ -190,7 +190,7 @@ def test_profast_comp_varying_install_period(
     plant_life = 30
 
     def _run_profast(install_period, refurb_period, refurb_cost_ratio):
-        profast_inputs_no1["installation_time"] = install_period
+        profast_inputs_no1["params"]["installation_time"] = install_period
         pv_refurb_schedule = np.zeros(plant_life)
 
         if refurb_cost_ratio is not None:
@@ -200,7 +200,8 @@ def test_profast_comp_varying_install_period(
             pv_refurb_schedule[refurb_period:refurb_period:refurb_period] = 1.0
 
         else:
-            fake_filtered_tech_config["solar"]["model_inputs"].pop("financial_parameters")
+            if "financial_parameters" in fake_filtered_tech_config["solar"]["model_inputs"]:
+                fake_filtered_tech_config["solar"]["model_inputs"].pop("financial_parameters")
 
         mean_hourly_production = 500000.0
         prob = om.Problem()
@@ -237,9 +238,15 @@ def test_profast_comp_varying_install_period(
 
         prob.run_model()
 
-        return prob.get_val("pf.LCOE_no1", units="USD/(MW*h)")
+        return prob.get_val("pf.LCOE_no1", units="USD/(MW*h)")[0]
 
-    _run_profast(36, 8, 0.75)
+    install_periods = [6, 12, 15, 18, 21, 24, 36]
+    previous_lco = 0.0
+    for prd in install_periods:
+        lcoe = _run_profast(prd, 8, None)
+        with subtests.test(f"install period of {prd} should be higher than {previous_lco:.2f}"):
+            assert lcoe > previous_lco
+            previous_lco = float(lcoe)
     # prob.get_val("pf.LCOE_no1", units="USD/(MW*h)")
 
 
