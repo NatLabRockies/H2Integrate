@@ -30,16 +30,20 @@ SLC demand is set by connecting a demand component (for example, `GenericDemandC
 :align: center
 ```
 
-The SLC control strategy, demand technology, and solver options are set within `plant_config.yaml` under the `"system_level_control"` section.
+The SLC control strategy and demand technology are set within `plant_config.yaml` under the
+`system_level_control` section. Plant solver options are set under `plant.simulation`.
 
 ```yaml
+plant:
+  simulation:
+    nl_solver_options:
+      solver_name: gauss_seidel
+      maxiter: 20
+      atol: 1.0e-6
+      rtol: 1.0e-6
 system_level_control:
   control_strategy: DemandFollowingControl
   demand_component: electrical_load_demand
-  solver_options:
-    solver_name: gauss_seidel
-    max_iter: 20
-    convergence_tolerance: 1.0e-6
 ```
 
 To set the demand for SLC, define exactly the demand block/component in `tech_config.yaml`. For example:
@@ -71,21 +75,19 @@ All control strategies inherit [`SystemLevelControlBase`](#slc-base), which is a
 
 See additional information, which is more developer focused, about the [`SystemLevelControlBase`](#slc-base).
 
+(plant-solver-options)=
 ## Solver Options
-The system attempts to converge the system using a solver. The solver is defined in `solver_options`.
 
-Set `scale_control_variables: true` in `solver_options` to scale SLC set points, automatically inserted passthrough command values, and the ProFAST levelized-cost output. This can prevent variables with large magnitudes from dominating the nonlinear solver's convergence norm in cyclic systems. Scaling is off by default.
+The plant uses a nonlinear solver for SLC and cyclic technology connections. Configure it under
+`plant.simulation.nl_solver_options`; the default is `gauss_seidel` with `maxiter: 10` and
+`atol` and `rtol` both set to `1e-10`. The `newton` and `block_jacobi` solvers are also
+available. Additional OpenMDAO options can be supplied in `solver_option_kwargs`, without
+duplicating explicitly defined options. See
+{py:class}`~h2integrate.core.solver_options.NLSolverOptionsConfig` for the available settings.
 
-OpenMDAO uses `ref` to scale an output internally and `res_ref` to scale its residual, which the solver seeks to drive to 0 during convergence. For the default nonlinear block Gauss-Seidel solver, the residual is normally the change in outputs between iterations. The same characteristic value is used for both scales so that an output and a residual of that magnitude are each approximately one internally. These settings do not change the physical units or directly change reported output values, though scaling can affect solver convergence, and is used here to improve numerical stability.
+The former `system_level_control.solver_options` location is rejected. Move its settings to
+`plant.simulation.nl_solver_options`, rename `max_iter` to `maxiter`, and replace
+`convergence_tolerance` with `atol` and `rtol`.
 
-The rate references are coarse, fixed order-of-magnitude choices rather than values tuned to each plant: `1e5` for `kW` and `1e3` for `kg/h`.
-If units are unavailable or unrecognized, the fallback references are `1e5` for electricity, `1e3` for hydrogen, `4e3` for ammonia, and `1.0` for other commodities. In particular, units inherited from a connection may not be known when the scale is selected during setup; the commodity fallback then remains in use even after OpenMDAO resolves the units. These are numeric scales in the variable's units, not unit conversions, so the fallback may be a poor fit for different units or plant sizes.
-
-The ProFAST reference is `1e12`, matching its sentinel levelized cost when production is zero. This prevents that sentinel from overwhelming the residual norm, but also makes ordinary levelized-cost changes small in that norm. Scaling is a convergence aid, not a guarantee of convergence or accuracy; check the results and solver tolerances for the model.
-
-```yaml
-system_level_control:
-  solver_options:
-    solver_name: gauss_seidel
-    scale_control_variables: true
-```
+These nonlinear solver options are not applied to time-marching simulations or simulations
+without SLC or cyclic technology connections.
