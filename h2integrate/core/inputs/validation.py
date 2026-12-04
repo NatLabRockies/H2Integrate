@@ -164,6 +164,13 @@ def load_plant_yaml(finput):
         )
         raise ValueError(msg)
 
+    if "solver_options" in plant_config.get("system_level_control", {}):
+        raise ValueError(
+            "system_level_control.solver_options is no longer supported. "
+            "Move solver options to plant.simulation.nl_solver_options; rename "
+            "max_iter to maxiter and replace convergence_tolerance with atol and rtol."
+        )
+
     return plant_config
 
 

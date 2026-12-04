@@ -67,6 +67,7 @@ requested simulation period must be compatible with the connected resource data.
 
 `n_timesteps_window` is optional and enables a time-marching simulation that advances the plant
 a window of timesteps at a time; see [Time-Marching Simulation](time_marching_simulation.md).
+For a time-marching simulation, SLC, or cyclic technology connections, `nl_solver_options` configures the plant nonlinear solver; see [Solver Options](#plant-solver-options).
 
 ## Technology and site connections
 
@@ -108,10 +109,6 @@ guide. For example, a demand-following configuration identifies the strategy and
 system_level_control:
   control_strategy: DemandFollowingControl
   demand_component: electrical_load_demand
-  solver_options:
-    solver_name: gauss_seidel
-    max_iter: 20
-    convergence_tolerance: 1.0e-6
 ```
 
 ## Finance parameters
@@ -121,3 +118,23 @@ system_level_control:
 technologies, a commodity stream, and one or more groups for an analysis. Cost adjustment converts
 model costs to `target_dollar_year` using `cost_year_adjustment_inflation`. See
 [Specifying Finance Parameters](specifying_finance_parameters.md) for the finance-group structure.
+
+## Solver options
+
+For SLC, cyclic technology connections or time-marching simulations, the plant's nonlinear solver can be configured under `plant.simulation.nl_solver_options`:
+
+```yaml
+plant:
+  simulation:
+    nl_solver_options:
+      solver_name: gauss_seidel
+      maxiter: 50
+      atol: 1.0e-10
+      rtol: 1.0e-10
+      iprint: 2
+      debug_print: false
+```
+
+See [Solver Options](#plant-solver-options)
+and {py:class}`~h2integrate.core.solver_options.NLSolverOptionsConfig` for the available settings.
+Time-marching simulations require that the `solver_name` is `gauss_seidel`. Without SLC, cyclic connections, or time marching, the plant uses `NonlinearRunOnce` and does not apply `nl_solver_options`.
