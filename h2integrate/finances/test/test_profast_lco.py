@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 import openmdao.api as om
 from pytest import fixture
@@ -179,6 +180,67 @@ def test_profast_comp(profast_inputs_no1, fake_filtered_tech_config, fake_cost_d
             pytest.approx(lcoe_breakdown["LCOE: natural_gas OpEx ($/kW*h)"], rel=1e-6)
             == 0.0029186880319634705
         )
+
+
+@pytest.mark.regression
+def test_profast_comp_varying_install_period(
+    profast_inputs_no1, fake_filtered_tech_config, fake_cost_dict, subtests
+):
+    # TODO: make this into a fixture?
+    plant_life = 30
+
+    def _run_profast(install_period, refurb_period, refurb_cost_ratio):
+        profast_inputs_no1["installation_time"] = install_period
+        pv_refurb_schedule = np.zeros(plant_life)
+
+        if refurb_cost_ratio is not None:
+            fake_filtered_tech_config["solar"]["model_inputs"].update(
+                {"financial_parameters": {"replacement_cost_percent": refurb_cost_ratio}}
+            )
+            pv_refurb_schedule[refurb_period:refurb_period:refurb_period] = 1.0
+
+        else:
+            fake_filtered_tech_config["solar"]["model_inputs"].pop("financial_parameters")
+
+        mean_hourly_production = 500000.0
+        prob = om.Problem()
+        plant_config = {
+            "plant": {
+                "plant_life": plant_life,
+            },
+            "finance_parameters": {"model_inputs": profast_inputs_no1},
+        }
+        pf = ProFastLCO(
+            driver_config={},
+            plant_config=plant_config,
+            tech_config=fake_filtered_tech_config,
+            commodity_type="electricity",
+            description="no1",
+        )
+        ivc = om.IndepVarComp()
+
+        ivc.add_output("rated_electricity_production", mean_hourly_production, units="kW")
+        ivc.add_output(
+            "capacity_factor", [1.0] * plant_config["plant"]["plant_life"], units="unitless"
+        )
+
+        prob.model.add_subsystem("ivc", ivc, promotes=["*"])
+        prob.model.add_subsystem(
+            "pf", pf, promotes=["rated_electricity_production", "capacity_factor"]
+        )
+        prob.setup()
+        for variable, cost in fake_cost_dict.items():
+            units = "USD" if "capex" in variable else "USD/year"
+            prob.set_val(f"pf.{variable}", cost, units=units)
+
+        prob.set_val("pf.replacement_schedule_solar", pv_refurb_schedule, units="unitless")
+
+        prob.run_model()
+
+        return prob.get_val("pf.LCOE_no1", units="USD/(MW*h)")
+
+    _run_profast(36, 8, 0.75)
+    # prob.get_val("pf.LCOE_no1", units="USD/(MW*h)")
 
 
 @pytest.mark.regression

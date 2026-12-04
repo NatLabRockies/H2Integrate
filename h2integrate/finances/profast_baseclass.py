@@ -606,7 +606,27 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
         self.coproduct_cost_settings = ProFASTDefaultCoproduct.from_dict(coproduct_cost_params)
 
     def weighted_array_adjustment(self, lifetime_arr, operating_ratio):
+        """Extrapolate results over the plant life based on the fraction of the financial
+        year that it's operating. This takes a weighted average of values across years.
+        The sum of the returned value equals the sum of the ``lifetime_arr``
+
+        Args:
+            lifetime_arr (np.ndarray): array containing operational results per year of the
+                plant life
+            operating_ratio (np.ndarray): operating ratio of each year in the financial plant life,
+                must be either the same length as lifetime_arr or have a length of
+                ``len(lifetime_arr) + 1``
+
+        Raises:
+            ValueError: operating_ratio is incompatible length.
+
+        Returns:
+            np.ndarray: lifetime_arr results extrapolated to be the same length as the
+            operating_ratios.
+        """
+
         if len(operating_ratio) == len(lifetime_arr):
+            # no need to extrapolate values, return as-is
             return lifetime_arr
 
         if len(operating_ratio) > (len(lifetime_arr) + 1):
@@ -617,19 +637,23 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
             )
             raise ValueError(msg)
 
-        # below is one method
-        weighted_arr = np.zeros(len(operating_ratio))
+        # sum(weights) is 1
         weights = [operating_ratio[-1], operating_ratio[0]]
-        # year 0: operating_frac[0]*utilization
-        weighted_arr[0] = lifetime_arr[0] * operating_ratio[0]
-        # year -1: operation_frac[0]*utilization
-        weighted_arr[-1] = lifetime_arr[-1] * operating_ratio[-1]
-        n_midyrs = int(len(lifetime_arr) - 1)
-        mid_yr_utilization_weighted = [
-            np.average(lifetime_arr[i : i + 2], weights=weights) for i in range(n_midyrs)
-        ]
-        weighted_arr[1 : len(lifetime_arr)] = mid_yr_utilization_weighted
 
+        # below is one method
+        # weighted_arr = np.zeros(len(operating_ratio))
+        # # year 0: operating_frac[0]*utilization
+        # weighted_arr[0] = lifetime_arr[0] * operating_ratio[0]
+        # # year -1: operation_frac[0]*utilization
+        # weighted_arr[-1] = lifetime_arr[-1] * operating_ratio[-1]
+        # n_midyrs = int(len(lifetime_arr) - 1)
+        # mid_yr_utilization_weighted = [
+        #     np.average(lifetime_arr[i : i + 2], weights=weights) for i in range(n_midyrs)
+        # ]
+        # weighted_arr[1 : len(lifetime_arr)] = mid_yr_utilization_weighted
+
+        # NOTE: could update this function to take in a pad_value number for the start
+        # and end (useful for ProFastNPV model)
         # below is an alternative method (more dependent on numpy)
         v1 = np.concat([np.array(lifetime_arr), np.zeros(1)])
         v2 = np.concat([np.zeros(1), np.array(lifetime_arr)])
