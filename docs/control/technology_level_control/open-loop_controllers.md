@@ -54,7 +54,7 @@ For examples of how to use the `SimpleStorageOpenLoopController` open-loop contr
 ```{eval-rst}
 .. minigallery::
 
-   ../examples/hybrids_to_steel/run_onshore_steel.py
+   ../examples/hybrid_to_steel/run_onshore_steel.py
 ```
 
 (demand-open-loop-storage-controller)=
