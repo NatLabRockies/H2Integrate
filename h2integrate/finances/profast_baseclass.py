@@ -717,7 +717,7 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
         offset_yrs = np.hstack([v1.reshape(len(v1), 1), v2.reshape(len(v2), 1)])
         weighted_arr = np.average(offset_yrs, axis=1, weights=weights)
 
-        # should check that the sum of the original array and the weighted array are close
+        # could check that the sum of the original array and the weighted array are close
         return weighted_arr
 
     def populate_profast(self, inputs):
