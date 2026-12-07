@@ -20,4 +20,3 @@ build:
     pre_build:
       - cd docs && python generate_class_hierarchy.py
       - cd docs && python generate_model_overview.py
-    build: null
