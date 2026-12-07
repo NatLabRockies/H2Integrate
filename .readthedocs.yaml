@@ -14,8 +14,7 @@ build:
     - pip install --upgrade pip
     - pip install .[all]
     # Build the book exactly the way we do locally.
-    - cd docs
-    - python generate_class_hierarchy.py
-    - python generate_model_overview.py
+    - cd docs && python generate_class_hierarchy.py
+    - cd docs && python generate_model_overview.py
     # Read the Docs expects the built HTML under $READTHEDOCS_OUTPUT/html/.
-    - sphinx-build -M html . "$READTHEDOCS_OUTPUT"
+    - cd docs && sphinx-build -M html . "$READTHEDOCS_OUTPUT"
