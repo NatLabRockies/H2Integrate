@@ -1,7 +1,7 @@
 version: 2
 # https://docs.readthedocs.io/en/stable/config-file/v2.html
 sphinx:
-  build: docs/conf.py
+  configuration: docs/conf.py
 python:
   install:
     - method: pip
