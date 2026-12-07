@@ -1,6 +1,13 @@
 version: 2
 # https://docs.readthedocs.io/en/stable/config-file/v2.html
-#
+sphinx:
+  build: docs/conf.py
+python:
+  install:
+    - method: pip
+      path: .
+      extra_requirements:
+        - all
 # We use `build.commands` to fully take over the build so that Read the Docs
 # runs the same script developers use locally (docs/build_book.sh). This keeps
 # local and hosted builds consistent: any pre-build code generation, jupyter-
@@ -9,12 +16,8 @@ build:
   os: ubuntu-24.04
   tools:
     python: '3.13'
-  commands:
-    # Install the package and docs dependencies.
-    - pip install --upgrade pip
-    - pip install .[all]
-    # Build the book exactly the way we do locally.
-    - cd docs && python generate_class_hierarchy.py
-    - cd docs && python generate_model_overview.py
-    # Read the Docs expects the built HTML under $READTHEDOCS_OUTPUT/html/.
-    - cd docs && sphinx-build -M html . "$READTHEDOCS_OUTPUT"
+  jobs:
+    pre_build:
+      - cd docs && python generate_class_hierarchy.py
+      - cd docs && python generate_model_overview.py
+    build: null
