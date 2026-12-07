@@ -1,3 +1,5 @@
+import numpy as np
+import openmdao.api as om
 from attrs import field, define, validators
 
 from h2integrate.core.utilities import BaseConfig, merge_shared_inputs
@@ -42,6 +44,9 @@ class ShellTubeHXCostModel(CostModelBaseClass):
     - CapEx = (a + b * S^n) * CEPCI_index * install_factor * material_factor
     - OpEx = 4% of CapEx per year
 
+    Runtime area inputs must be in the range [10, 1000) m^2. The area and
+    cost factors must be finite, and both factors must be positive.
+
     Refs:
         Sinnot, R. K., & Towler, G. (2021). Chemical Engineering Design: Principles,
             Practice and Economics of Plant and Process Design.
@@ -79,6 +84,16 @@ class ShellTubeHXCostModel(CostModelBaseClass):
         )
 
     def compute(self, inputs, outputs, discrete_inputs, discrete_outputs):
+        area = inputs["hx_transfer_area"][0]
+        if not np.isfinite(area) or not 10 <= area < 1000:
+            raise om.AnalysisError(
+                "hx_transfer_area must be finite and in the range [10, 1000) m^2"
+            )
+        for name in ("install_factor", "material_factor"):
+            value = inputs[name][0]
+            if not np.isfinite(value) or value <= 0:
+                raise om.AnalysisError(f"{name} must be finite and greater than zero")
+
         # Coefficients for the cost model based on Sinnot and Towler (2021)
         a = 28000
         b = 54

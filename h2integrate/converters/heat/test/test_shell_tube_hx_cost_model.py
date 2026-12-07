@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 import openmdao.api as om
 from pytest import approx, fixture
@@ -92,3 +93,31 @@ class TestShellTubeHXCostModel:
             assert CapEx_USD[0] == approx(expected_CapEx_USD, rel=rel)
         with subtests.test("OpEx with overridden inputs"):
             assert OpEx_USD_per_year[0] == approx(0.04 * expected_CapEx_USD, rel=rel)
+
+    @pytest.mark.parametrize(
+        ("name", "value"),
+        [
+            ("hx_transfer_area", 9.99),
+            ("hx_transfer_area", 1000.0),
+            ("hx_transfer_area", np.nan),
+            ("install_factor", 0.0),
+            ("material_factor", -1.0),
+            ("material_factor", np.inf),
+        ],
+    )
+    def test_invalid_runtime_cost_inputs(self, shell_tube_hx_cost_model_config, name, value):
+        # Connected or overridden values must satisfy the same bounds as configuration. (AI)
+        prob = self._create_problem(shell_tube_hx_cost_model_config)
+        prob.set_val(name, value)
+        with pytest.raises(om.AnalysisError, match=name):
+            prob.run_model()
+
+    @pytest.mark.parametrize("area", [10.0, 999.999])
+    def test_cost_area_valid_boundaries(self, shell_tube_hx_cost_model_config, area):
+        # Valid connected areas include the lower bound but exclude the upper bound. (AI)
+        prob = self._create_problem(shell_tube_hx_cost_model_config)
+        prob.set_val("hx_transfer_area", area, units="m**2")
+        prob.run_model()
+        assert prob.get_val("CapEx", units="USD")[0] == approx(
+            self._expected_capex(area, 1.61, 1.0)
+        )

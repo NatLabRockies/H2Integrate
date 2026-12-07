@@ -4,7 +4,9 @@ import numpy as np
 import pytest
 import openmdao.api as om
 from pytest import approx, fixture
+from CoolProp.CoolProp import PropsSI
 
+from h2integrate import H2IntegrateModel
 from h2integrate.converters.heat.shell_tube_hx_performance_model import ShellTubeHXPerformanceModel
 
 
@@ -147,6 +149,21 @@ class TestShellTubeHXPerformanceModel:
             assert prob.get_val("shell_tube_hx.no_heat_transfer")[0] == 0.0
             assert prob.get_val("shell_tube_hx.solver_warning")[0] == 0.0
 
+        with subtests.test("standard heat production outputs"):
+            assert prob.get_val("heat_out", units="kW")[0] == approx(expected_Q_total_kW, rel=rel)
+            assert prob.get_val("total_heat_produced", units="kW*h")[0] == approx(
+                expected_Q_total_kW, rel=rel
+            )
+            assert prob.get_val("annual_heat_produced", units="kW*h/year") == approx(
+                np.full(30, expected_Q_total_kW * 8760), rel=rel
+            )
+            assert prob.get_val("rated_heat_production", units="kW")[0] == approx(
+                expected_Q_total_kW, rel=rel
+            )
+            assert prob.get_val("capacity_factor") == approx(np.ones(30))
+            assert prob.get_val("replacement_schedule") == approx(np.zeros(30))
+            assert prob.model.shell_tube_hx._control_classifier == "fixed"
+
     def test_hx_timeseries_shape(self, shell_tube_hx_config, subtests):
         """Confirm the model runs for n_timesteps > 1 and returns time-series outputs."""
         tech_config, plant_config, driver_config = shell_tube_hx_config
@@ -270,6 +287,46 @@ class TestShellTubeHXPerformanceModel:
             )
             assert prob.get_val("shell_tube_hx.process_fluid:temperature_in")[0] == 120.0
 
+    @pytest.mark.parametrize(
+        "fluid_name",
+        [
+            "Water",
+            "HEOS::Water",
+            "INCOMP::MEG-30%",
+            "INCOMP::MEG[0.3]",
+            "HEOS::R32[0.4]&R125[0.6]",
+        ],
+    )
+    @pytest.mark.parametrize("temperature", [30.0, np.array([30.0]), np.array([30.0, 40.0])])
+    def test_hx_fluid_properties(self, shell_tube_hx_config, fluid_name, temperature):
+        # Preserve the property mapping and input shape for scalar and vector temperatures. (AI)
+        prob = self._create_problem(shell_tube_hx_config)
+        fluid = prob.model.shell_tube_hx.make_coolprop_fluid(fluid_name, P_bar=1.0)
+        properties = fluid(temperature)
+        for name, coolprop_name in zip(
+            ("rho", "mu", "cp", "k", "Pr"), ("D", "V", "C", "L", "Prandtl"), strict=True
+        ):
+            expected = PropsSI(
+                coolprop_name, "T", np.asarray(temperature) + 273.15, "P", 1e5, fluid_name
+            )
+            assert np.shape(properties[name]) == np.shape(expected)
+            np.testing.assert_allclose(properties[name], expected, rtol=1e-12)
+
+    def test_hx_nonfinite_fluid_properties_raise(self, shell_tube_hx_config):
+        # CoolProp may return infinity for one invalid point in a vector. (AI)
+        prob = self._create_problem(shell_tube_hx_config)
+        fluid = prob.model.shell_tube_hx.make_coolprop_fluid("Water", P_bar=1.0)
+        with pytest.raises(ValueError, match="non-finite properties"):
+            fluid(np.array([30.0, -263.15]))
+
+    def test_hx_fluid_state_recovers_after_invalid_temperature(self, shell_tube_hx_config):
+        # A failed property lookup must not corrupt subsequent scalar lookups. (AI)
+        prob = self._create_problem(shell_tube_hx_config)
+        fluid = prob.model.shell_tube_hx.make_coolprop_fluid("Water", P_bar=1.0)
+        with pytest.raises(ValueError):
+            fluid(-263.15)
+        assert fluid(30.0)["rho"] == approx(PropsSI("D", "T", 303.15, "P", 1e5, "Water"))
+
     def test_hx_inlet_guardrails(self, shell_tube_hx_config, subtests):
         """Non-physical inlet values raise an AnalysisError naming the offending timestep."""
         invalid_cases = {
@@ -308,6 +365,31 @@ class TestShellTubeHXPerformanceModel:
         with pytest.raises(om.AnalysisError, match="steady solve failed at timestep 0"):
             prob.run_model()
 
+    def test_hx_nonconvergence_raises(self, shell_tube_hx_config):
+        # A failed shooting solve must not produce apparently valid outputs. (AI)
+        prob = self._create_problem(shell_tube_hx_config, fzero_maxit=1)
+        with pytest.raises(om.AnalysisError, match=r"shooting solver.*timestep 0"):
+            prob.run_model()
+
+    def test_hx_unbracketed_raises(self, shell_tube_hx_config, monkeypatch):
+        # An unbracketed solve must not use a fallback guess. (AI)
+        prob = self._create_problem(shell_tube_hx_config)
+        monkeypatch.setattr(
+            prob.model.shell_tube_hx, "residual_Tc_out", lambda *args, **kwargs: 1.0
+        )
+        with pytest.raises(om.AnalysisError, match=r"timestep 0.*different signs"):
+            prob.run_model()
+
+    @pytest.mark.parametrize("value", [np.nan, np.inf, -np.inf])
+    def test_hx_nonfinite_residual_raises(self, shell_tube_hx_config, monkeypatch, value):
+        # A non-finite residual cannot be accepted as a converged root. (AI)
+        prob = self._create_problem(shell_tube_hx_config)
+        monkeypatch.setattr(
+            prob.model.shell_tube_hx, "residual_Tc_out", lambda *args, **kwargs: value
+        )
+        with pytest.raises(om.AnalysisError, match=r"non-finite residual at timestep 0"):
+            prob.run_model()
+
     def test_hx_no_heat_transfer(self, shell_tube_hx_config, subtests):
         """Equal (or nearly equal) inlet temperatures pass through with no heat transfer.
 
@@ -331,6 +413,12 @@ class TestShellTubeHXPerformanceModel:
             assert get("total_heat_transfer_rate", units="kW")[0] == approx(
                 2462.235075109509, rel=1e-5
             )
+
+        with subtests.test("heat production and capacity factor reflect all timesteps"):
+            assert get("heat_out", units="kW") == approx(
+                get("total_heat_transfer_rate", units="kW")
+            )
+            assert get("capacity_factor") == approx(np.full(30, 1 / 3))
 
         with subtests.test("outlet temperatures equal inlet temperatures"):
             assert get("process_fluid:temperature_out", units="degC")[1:] == approx(
@@ -370,6 +458,13 @@ class TestShellTubeHXPerformanceModel:
                 1.0 - dp_working[1:] / 1e5, rel=1e-10
             )
 
+        with subtests.test("zero production has zero capacity factor"):
+            prob.set_val("process_fluid:temperature_in", [30.0, 30.0, 30.0], units="degC")
+            with pytest.warns(UserWarning, match="no heat transfer"):
+                prob.run_model()
+            assert get("rated_heat_production", units="kW")[0] == 0.0
+            assert get("capacity_factor") == approx(np.zeros(30))
+
     def test_hx_pinch_warning(self, shell_tube_hx_config, subtests):
         """A temperature approach below pinch_threshold_K is reported, not flagged unreliable."""
         prob = self._create_problem(shell_tube_hx_config, process_fluid_mass_flow_kg_s=2.0)
@@ -380,3 +475,38 @@ class TestShellTubeHXPerformanceModel:
             assert prob.get_val("shell_tube_hx.solver_warning")[0] == 0.0
         with subtests.test("results still computed"):
             assert prob.get_val("shell_tube_hx.total_heat_transfer_rate")[0] > 0.0
+
+    def test_hx_h2integrate_model(self, shell_tube_hx_config, tmp_path, monkeypatch):
+        # Check registry, promoted ports, and the performance/cost combination in H2Integrate. (AI)
+        monkeypatch.chdir(tmp_path)
+        tech_config, plant_config, _ = copy.deepcopy(shell_tube_hx_config)
+        tech_config["model_inputs"]["cost_parameters"] = {"hx_transfer_area": 56.3}
+        tech_config = {
+            "name": "technology_config",
+            "technologies": {
+                "hx": {
+                    "performance_model": {"model": "ShellTubeHXPerformanceModel"},
+                    "cost_model": {"model": "ShellTubeHXCostModel"},
+                    **tech_config,
+                }
+            },
+        }
+        plant_config["name"] = "plant_config"
+        plant_config["plant"]["simulation"]["n_timesteps"] = 8760
+        model = H2IntegrateModel(
+            {
+                "name": "shell_tube_hx",
+                "driver_config": {
+                    "name": "driver_config",
+                    "general": {"folder_output": "outputs", "create_om_reports": False},
+                },
+                "technology_config": tech_config,
+                "plant_config": plant_config,
+            }
+        )
+        model.setup()
+        assert model.tech_control_classifiers["hx"] == "fixed"
+        assert model.prob.get_val("hx.heat_out", units="kW").shape == (8760,)
+        assert model.prob.get_val("hx.replacement_schedule").shape == (30,)
+        assert model.prob.get_val("hx.hx_transfer_area", units="m**2")[0] == approx(56.3)
+        model.prob.cleanup()
