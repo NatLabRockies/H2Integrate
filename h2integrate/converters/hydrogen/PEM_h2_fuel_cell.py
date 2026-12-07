@@ -381,7 +381,13 @@ class PEMH2FuelCellPerformanceModel(PerformanceModelBaseClass):
         # 8. Calculate heat generation from fuel cell
         heat_generated = h2_consumed * self.config.hhv - power_out  # in kW
 
-        _time_until_replacement, _stack_life = self.calc_stack_replacement_info(V_cell)
+        # 9. Calculate stack replacement information based on voltage degradation
+        if include_degradation_penalty:
+            # If voltage degradation penalty is applied, calculate stack replacement info
+            _time_until_replacement, _stack_life = self.calc_stack_replacement_info(V_cell)
+
+        else:
+            _time_until_replacement = self.config.uptime_hours_until_eol
 
         # Set Outputs
         # clip the electricity output to the system capacity
@@ -412,10 +418,27 @@ class PEMH2FuelCellPerformanceModel(PerformanceModelBaseClass):
         )
 
         # Set replacement parameters
-        np.zeros(self.plant_life)
+        refurb_schedule = np.zeros(self.plant_life)
+        if include_degradation_penalty:
+            # replacement outputs based on uptime hours until EOL
+            refurb_period = round(_time_until_replacement / (24 * 365))
+            outputs["time_until_replacement"] = _time_until_replacement
+        else:
+            refurb_period = round(float(_time_until_replacement) / (24 * 365))
+            outputs["time_until_replacement"] = _time_until_replacement
 
-        # TODO: implement a hydrogen and oxygen conversion efficiency based on stack
-        #   temperature and other factors
+        refurb_schedule[refurb_period : self.plant_life : refurb_period] = 1
+
+        # The replacement_schedule is the fraction of the total capacity that is replaced per year
+        # The replacement_schedule may be used in the finance model if the replacement_cost_percent
+        # is specified in the tech_config under
+        # ['model_inputs']['finance_parameters']['capital_items']['replacement_cost_percent']
+        outputs["replacement_schedule"] = refurb_schedule
+        # NOTE: could replace above with line with below:
+        # outputs["replacement_schedule"] = (H2_Results["Performance Schedules"]
+        # ['Refurbishment Schedule [MW replaced/year]'].values
+        # /electrolyzer_actual_capacity_MW
+        # )
 
     def create_bol_curve(self, rated_h2_consumed, rated_I_stack, bol_curve, rated_power_production):
         # TODO: remove all other function calls to self.output_dict['BOL Efficiency Curve Info']
