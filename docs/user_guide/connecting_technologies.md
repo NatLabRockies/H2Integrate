@@ -8,6 +8,8 @@ This guide covers how to connect different technologies within H2Integrate, focu
 The `technology_interconnections` section in your plant configuration file defines how different technologies are connected within your system.
 This is how the H2I framework establishes the necessary OpenMDAO connections between your components based on these specifications.
 
+When technology connections contain feedback cycles, H2Integrate uses a nonlinear plant solver. See [Solver Options](#plant-solver-options) to configure it.
+
 ### Configuration format
 
 Technology interconnections are defined as an array of arrays in your `plant_config.yaml`:
