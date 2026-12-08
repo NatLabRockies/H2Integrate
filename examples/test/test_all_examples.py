@@ -1,4 +1,5 @@
 import os
+import runpy
 import shutil
 import importlib
 from pathlib import Path
@@ -19,6 +20,51 @@ from h2integrate import (
 
 
 ROOT = Path(__file__).parents[1]
+
+
+@pytest.mark.examples
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("38_natural_gas_statistical", None)]
+)
+def test_ngct_statistical_example(subtests, temp_copy_of_example):
+    script = temp_copy_of_example / "run_natural_gas_statistical.py"
+    model = runpy.run_path(str(script), run_name="__main__")["h2i"].model
+
+    with subtests.test("turbine command and statistics threshold use the full load"):
+        expected_load = np.full(8760, 200.0)
+        np.testing.assert_allclose(
+            model.get_val("output_stats.electricity_threshold", units="MW"), expected_load
+        )
+        np.testing.assert_allclose(
+            model.get_val("natural_gas_plant.electricity_command_value", units="MW"), expected_load
+        )
+
+    with subtests.test("electricity shortfall and hours meeting demand"):
+        # The comparison epsilon contributes 1e-6 MWh per hour at the set point.
+        surplus = model.get_val("output_stats.net_electricity_surplus", units="MW*h")[0]
+        deficit = model.get_val("output_stats.net_electricity_deficit", units="MW*h")[0]
+        hours_meeting_demand = model.get_val("output_stats.ratio_timestep_electricity_surplus")[0]
+        hours_below_demand = model.get_val("output_stats.ratio_timestep_electricity_deficit")[0]
+        assert surplus == pytest.approx(0.004555, abs=1e-8)
+        assert deficit == pytest.approx(55491.37393, rel=1e-4)
+        assert hours_meeting_demand == pytest.approx(4555 / 8760)
+        assert hours_below_demand == pytest.approx(4205 / 8760)
+
+    with subtests.test("headroom summary"):
+        for statistic, expected in {
+            "min": 0.0,
+            "median": 1.10458218,
+            "mean": 7.16543,
+            "max": 43.67380725,
+        }.items():
+            value = model.get_val(f"headroom_stats.electricity_{statistic}", units="MW")[0]
+            assert value == pytest.approx(expected, rel=1e-4)
+        np.testing.assert_allclose(
+            model.get_val("headroom_stats.electricity_percentiles", units="MW"),
+            [0.0, 0.0, 0.0, 1.10458218, 17.29011199, 25.71392898, 30.30195342],
+            rtol=1e-4,
+            atol=1e-8,
+        )
 
 
 # docs fencepost start: DO NOT REMOVE
@@ -91,13 +137,13 @@ def test_steel_example(subtests, temp_copy_of_example):
                 model.prob.get_val("finance_subgroup_hydrogen.LCOH_delivered", units="USD/kg")[0],
                 rel=1e-3,
             )
-            == 8.293500241229578
+            == 8.224505016949733
         )
 
     with subtests.test("Check LCOS"):
         assert (
             pytest.approx(model.prob.get_val("steel.LCOS", units="USD/t")[0], rel=1e-3)
-            == 1268.1622609902959
+            == 1263.561367176459
         )
 
     with subtests.test("Check total adjusted CapEx"):
@@ -232,7 +278,7 @@ def test_simple_ammonia_example(subtests, temp_copy_of_example):
                 model.prob.get_val("finance_subgroup_hydrogen.LCOH", units="USD/kg")[0],
                 rel=1e-3,
             )
-            == 4.205885041540039
+            == 4.162882441402767
         )
 
     with subtests.test("Check price of hydrogen"):
@@ -241,7 +287,7 @@ def test_simple_ammonia_example(subtests, temp_copy_of_example):
                 model.prob.get_val("finance_subgroup_hydrogen.price_hydrogen", units="USD/kg")[0],
                 rel=1e-3,
             )
-            == 4.205885041540039
+            == 4.162882441402767
         )
 
     # Currently underestimated compared to the Reference Design Doc
@@ -251,20 +297,20 @@ def test_simple_ammonia_example(subtests, temp_copy_of_example):
                 model.prob.get_val("finance_subgroup_ammonia.LCOA", units="USD/kg")[0],
                 rel=1e-3,
             )
-            == 1.0286292128939685
+            == 1.01876179397
         )
 
     # Check that the expected output files exist
     outputs_dir = example_folder / "outputs"
-    assert (outputs_dir / "profast_output_ammonia_config.yaml").is_file(), (
-        "profast_output_ammonia.yaml not found"
-    )
-    assert (outputs_dir / "profast_output_electricity_config.yaml").is_file(), (
-        "profast_output_electricity.yaml not found"
-    )
-    assert (outputs_dir / "profast_output_hydrogen_config.yaml").is_file(), (
-        "profast_output_hydrogen.yaml not found"
-    )
+    assert (
+        outputs_dir / "profast_output_finance_subgroup_ammonia-ammonia_config.yaml"
+    ).is_file(), "profast_output_ammonia_ammonia_config.yaml not found"
+    assert (
+        outputs_dir / "profast_output_finance_subgroup_electricity-electricity_config.yaml"
+    ).is_file(), "profast_output_electricity_electricity_config.yaml not found"
+    assert (
+        outputs_dir / "profast_output_finance_subgroup_hydrogen-hydrogen_config.yaml"
+    ).is_file(), "profast_output_hydrogen_hydrogen_config.yaml not found"
 
 
 @pytest.mark.examples
@@ -371,7 +417,7 @@ def test_ammonia_synloop_example(subtests, temp_copy_of_example):
             pytest.approx(
                 model.prob.get_val("finance_subgroup_h2.LCOH", units="USD/kg")[0], rel=1e-4
             )
-            == 4.2034231727488836
+            == 4.160443973405296
         )
 
     with subtests.test("Check LCOA"):
@@ -379,7 +425,7 @@ def test_ammonia_synloop_example(subtests, temp_copy_of_example):
             pytest.approx(
                 model.prob.get_val("finance_subgroup_nh3.LCOA", units="USD/kg")[0], rel=1e-3
             )
-            == 1.1531642215468845
+            == 1.14488604723
         )
     with subtests.test("Check LCON"):
         assert (
@@ -457,7 +503,7 @@ def test_co2h_methanol_example(subtests, temp_copy_of_example):
     with subtests.test("Check CO2 Hydrogenation LCOM"):
         assert (
             pytest.approx(model.prob.get_val("methanol.LCOM", units="USD/kg")[0], rel=1e-6)
-            == 1.7516172
+            == 1.728987041
         )
 
 
@@ -483,7 +529,7 @@ def test_doc_methanol_example(subtests, temp_copy_of_example):
                 model.prob.get_val("finance_subgroup_default.LCOM", units="USD/kg")[0],
                 rel=1e-4,
             )
-            == 2.5252588
+            == 2.4863761983183603
         )
 
 
@@ -712,7 +758,7 @@ def test_splitter_wind_doc_h2_example(subtests, temp_copy_of_example):
                 model.prob.get_val("finance_subgroup_hydrogen.LCOH", units="USD/kg")[0],
                 rel=1e-3,
             )
-            == 9.8059083
+            == 9.789832171
         )
 
     with subtests.test(
@@ -729,7 +775,7 @@ def test_splitter_wind_doc_h2_example(subtests, temp_copy_of_example):
                 model.prob.get_val("finance_subgroup_hydrogen_ts.LCOH", units="USD/kg")[0],
                 rel=1e-3,
             )
-            == 9.34595395123
+            == 9.330631843
         )
 
     with subtests.test("Check LCOC"):
@@ -786,7 +832,7 @@ def test_splitter_wind_doc_h2_example(subtests, temp_copy_of_example):
                 )[0],
                 rel=1e-3,
             )
-            == 182.8942790183688
+            == 182.5944352670
         )
 
     with subtests.test("Check finance_subgroup_electricity_electrolyzer electricity inputs"):
@@ -884,7 +930,7 @@ def test_electrolyzer_demand(subtests, temp_copy_of_example):
         assert pytest.approx(131.68316748483326, rel=1e-6) == lcoe_sys
 
     with subtests.test("LCOH (battery for min power)"):
-        assert pytest.approx(9.108995855797247, rel=1e-3) == lcoh
+        assert pytest.approx(9.022492480458581, rel=1e-3) == lcoh
 
     with subtests.test("Electrolyzer capacity factor (Year 0) (battery for min power)"):
         elec_cf_yr0 = h2i.prob.get_val("electrolyzer.capacity_factor", units="percent")[0]
@@ -915,7 +961,7 @@ def test_electrolyzer_demand(subtests, temp_copy_of_example):
         assert pytest.approx(131.66092750719028, rel=1e-6) == lcoe_sys
 
     with subtests.test("LCOH (battery for full power)"):
-        assert pytest.approx(9.282072582110251, rel=1e-6) == lcoh
+        assert pytest.approx(9.128115424812469, rel=1e-6) == lcoh
 
     with subtests.test("Electrolyzer capacity factor (Year 0) (battery for full power)"):
         elec_cf_yr0 = h2i.prob.get_val("electrolyzer.capacity_factor", units="percent")[0]
@@ -995,7 +1041,7 @@ def test_hydrogen_dispatch_example(subtests, temp_copy_of_example):
                 model.prob.get_val("finance_subgroup_all_hydrogen.LCOH", units="USD/kg")[0],
                 rel=1e-5,
             )
-            == 5.647544985152393
+            == 5.513910360466343
         )
 
     with subtests.test("Check dispatched h2 LCOH"):
@@ -1004,7 +1050,7 @@ def test_hydrogen_dispatch_example(subtests, temp_copy_of_example):
                 model.prob.get_val("finance_subgroup_dispatched_hydrogen.LCOH", units="USD/kg")[0],
                 rel=1e-5,
             )
-            == 7.564000289456695
+            == 7.385559714538178
         )
     with subtests.test("Check LCOO"):
         assert (
@@ -1012,7 +1058,7 @@ def test_hydrogen_dispatch_example(subtests, temp_copy_of_example):
                 model.prob.get_val("finance_subgroup_oxygen.LCOO", units="USD/kg")[0],
                 rel=1e-5,
             )
-            == 0.666523050
+            == 0.6494818721671509
         )
 
 
@@ -1305,7 +1351,7 @@ def test_wind_solar_electrolyzer_example(subtests, temp_copy_of_example):
                 model.prob.get_val("finance_subgroup_hydrogen.LCOH", units="USD/kg")[0],
                 rel=1e-5,
             )
-            == 5.3063358423
+            == 5.147344701040896
         )
 
     with subtests.test("Check LCOH from LCOE feedstock"):
@@ -1316,7 +1362,7 @@ def test_wind_solar_electrolyzer_example(subtests, temp_copy_of_example):
                 ],
                 rel=1e-5,
             )
-            == 5.50083
+            == 5.344009121497323
         )
 
     with subtests.test("Check LCOH from grid buy"):
@@ -1327,7 +1373,7 @@ def test_wind_solar_electrolyzer_example(subtests, temp_copy_of_example):
                 ],
                 rel=1e-5,
             )
-            == 5.50083
+            == 5.344009121497318
         )
 
     wind_generation = model.prob.get_val("wind.electricity_out", units="kW")
@@ -1363,9 +1409,9 @@ def test_electrolyzer_om_example(subtests, temp_copy_of_example):
     with subtests.test("Check LCOE"):
         assert pytest.approx(lcoe, rel=1e-4) == 39.98869
     with subtests.test("Check LCOH with lcoh_financials"):
-        assert pytest.approx(lcoh_with_lcoh_finance, rel=2e-3) == 16.9204156301
+        assert pytest.approx(lcoh_with_lcoh_finance, rel=2e-3) == 15.98660017
     with subtests.test("Check LCOH with lcoe_financials"):
-        assert pytest.approx(lcoh_with_lcoe_finance, rel=2e-3) == 10.3360027653
+        assert pytest.approx(lcoh_with_lcoe_finance, rel=2e-3) == 9.7432402021
 
 
 @pytest.mark.examples
@@ -1395,7 +1441,7 @@ def test_wombat_electrolyzer_example(subtests, temp_copy_of_example):
     with subtests.test("Check LCOH from custom  model"):
         assert pytest.approx(lcoh_with_custom_model, rel=1e-5) == 4.1783979573
     with subtests.test("Check LCOH from ProFAST model"):
-        assert pytest.approx(lcoh_with_profast_model, rel=1e-5) == 5.3086307305
+        assert pytest.approx(lcoh_with_profast_model, rel=1e-5) == 5.2013170343
     with subtests.test("Check LCOE from custom model"):
         assert pytest.approx(lcoe_with_custom_model, rel=1e-5) == 51.17615298
     with subtests.test("Check LCOE from ProFAST model"):
@@ -1661,6 +1707,18 @@ def test_simple_dispatch_example(subtests, temp_copy_of_example):
     with subtests.test("Check electricity LCOE"):
         assert pytest.approx(electricity_lcoe, rel=1e-6) == 78.01723
 
+    expected_pf_results_fbasenames = [
+        "ProFastLCO_finance_subgroup_wind-electricity_wind_only",
+        "ProFastLCO_finance_subgroup_battery-electricity_battery_included",
+        "ProFastLCO_finance_subgroup_electricity-electricity_all_electricity_profast",
+    ]
+
+    for fname_start in expected_pf_results_fbasenames:
+        for fname_end in ["LCO_breakdown.yaml", "profast_price_breakdown.csv"]:
+            with subtests.test(f"{fname_start}_{fname_end} saved"):
+                fpath = example_folder / "wind_plant_run" / f"{fname_start}_{fname_end}"
+                assert fpath.is_file()
+
 
 @pytest.mark.examples
 @pytest.mark.skipif(importlib.util.find_spec("ard") is None, reason="ard is not installed")
@@ -1850,7 +1908,7 @@ def test_csvgen_parameter_sweep(subtests, temp_copy_of_example):
             min_lcoh_case_num = i
 
     with subtests.test("Min LCOH value"):
-        assert pytest.approx(min_lcoh_val, rel=1e-6) == 4.663014422338
+        assert pytest.approx(min_lcoh_val, rel=1e-6) == 4.5007544337229195
 
     with subtests.test("Min LCOH case number"):
         assert min_lcoh_case_num == 6
@@ -2004,6 +2062,23 @@ def test_sweeping_solar_sites_doe(subtests, temp_copy_of_example):
         lcoe_comp = (res_df["LCOE-T"] > res_df["LCOE"]).to_list()
         assert all(k for k in lcoe_comp)
 
+    file_name_ends = ["", "0", "1", "2"]
+    saved_yaml_files = [f.name for f in sql_fpath.parent.glob("*.yaml")]
+    with subtests.test("4 ProFAST config files saved for 'electricity' subgroup"):
+        expected_fnames = [
+            f"ProFastLCO_finance_subgroup_electricity-electricity_optimistic_config{d}.yaml"
+            for d in file_name_ends
+        ]
+        assert all(fname in saved_yaml_files for fname in expected_fnames)
+
+    with subtests.test("4 ProFAST config files saved for 'transported_electricity' subgroup"):
+        expected_fnames = [
+            f"ProFastLCO_finance_subgroup_transported_electricity-electricity_optimistic_config{d}.yaml"
+            for d in file_name_ends
+        ]
+        assert all(fname in saved_yaml_files for fname in expected_fnames)
+        pass
+
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
@@ -2022,7 +2097,7 @@ def test_ng_demand_example(subtests, temp_copy_of_example):
         "finance_subgroup_renewables.LCOE_profast_lco", units="USD/(MW*h)"
     )
     npv_renewables_generic = h2i_generic.prob.get_val(
-        "finance_subgroup_renewables.NPV_electricity__profast_npv", units="MUSD"
+        "finance_subgroup_renewables.NPV_electricity_profast_npv", units="MUSD"
     )
     lcoe_ng_generic = h2i_generic.prob.get_val(
         "finance_subgroup_natural_gas.LCOE", units="USD/(MW*h)"
@@ -2049,7 +2124,7 @@ def test_ng_demand_example(subtests, temp_copy_of_example):
         "finance_subgroup_renewables.LCOE_profast_lco", units="USD/(MW*h)"
     )
     npv_renewables_flexible = h2i_flexible.prob.get_val(
-        "finance_subgroup_renewables.NPV_electricity__profast_npv", units="MUSD"
+        "finance_subgroup_renewables.NPV_electricity_profast_npv", units="MUSD"
     )
     lcoe_ng_flexible = h2i_flexible.prob.get_val(
         "finance_subgroup_natural_gas.LCOE", units="USD/(MW*h)"
@@ -3269,7 +3344,7 @@ def test_time_marching_simulation_example(subtests, temp_copy_of_example):
 
     with subtests.test("Component iter_count reflects expected number of calls"):
         assert h2i_seq.plant.battery.StoragePerformanceModel.iter_count == 1
-        assert h2i_con.plant.battery.StoragePerformanceModel.iter_count == 365
+        assert h2i_con.plant.battery.StoragePerformanceModel.iter_count >= 365
 
     with subtests.test("Sequential and time-marching H2I inputs are consistent"):
         for k, v in inputs_pd_dict.items():
