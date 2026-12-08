@@ -151,7 +151,7 @@ myst_enable_extensions = [
 
 # toggle this between auto/off to rerun full documentation build
 nb_execution_mode = "cache"  # Should be coming from the examples folder
-nb_execution_excludepatterns = ["examples/*"]
+nb_execution_excludepatterns = ["examples/*", "auto_examples/*"]
 nb_merge_streams = True
 nb_execution_cache_path = "_build/.jupyter_cache"
 nb_render_markdown_format = "myst"
