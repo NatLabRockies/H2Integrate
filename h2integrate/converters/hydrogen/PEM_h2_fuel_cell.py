@@ -387,6 +387,8 @@ class PEMH2FuelCellPerformanceModel(PerformanceModelBaseClass):
             refurb_period = round(float(_time_until_replacement) / (24 * 365))
             outputs["time_until_replacement"] = _time_until_replacement
 
+        # NOTE: Round up or down? This affects the refurb schedule significantly
+
         refurb_schedule[refurb_period : self.plant_life : refurb_period] = 1
 
         # The replacement_schedule is the fraction of the total capacity that is replaced per year

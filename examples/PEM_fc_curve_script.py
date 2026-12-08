@@ -100,6 +100,20 @@ v_check = stack_V - 0.04
 check_eff = v_check / stack_V
 i_check = stack_I / check_eff
 
+v_eol_curve = stack_V + v_d_eol
+check_eff_eol = v_eol_curve / stack_V
+i_eol_curve_approx = stack_I / check_eff_eol
+
+# print("v_check: ", v_check)
+# print("check_eff: ", check_eff)
+# print("i_check: ", i_check)
+# print("v_eol_curve: ", v_eol_curve)
+# print("check_eff_eol: ", check_eff_eol)
+# print("i_eol_curve_approx: ", i_eol_curve_approx)
+# print("Initial I: ", stack_I)
+# print("Initial V: ", stack_V)
+
+
 # calculate voltage drop value per hour
 total_voltage_drop = v_d_eol
 voltage_drop_per_hour = -0.07 / 20000
@@ -107,15 +121,27 @@ print("Voltage drop per hour: ", voltage_drop_per_hour)
 
 
 plt.figure(figsize=(8, 5))
-plt.plot(stack_I, stack_V)
-plt.plot(initial_I, voltage_curve, marker="o", linestyle="-", linewidth=2)
-plt.plot(new_I, new_V, marker="x", linestyle="--", linewidth=2)
-plt.plot(stack_I, v_check, marker="s", linestyle=":", linewidth=2)
+plt.plot(initial_I, voltage_curve, marker="o", linestyle="-", linewidth=2, label="Stack V-I, data")
+plt.plot(stack_I, stack_V, marker=".", linestyle="-", linewidth=2, label="Curve fit V-I")
+plt.plot(new_I, new_V, marker="x", linestyle="--", linewidth=2, label="New V-I from efficiency")
+plt.plot(i_check, v_check, marker="s", linestyle=":", linewidth=2, label="V Check, mid-drop approx")
+plt.plot(
+    i_eol_curve_approx,
+    v_eol_curve,
+    marker="d",
+    linestyle="--",
+    linewidth=2,
+    label="EOL V-I, approx",
+)
 plt.xlabel("Current ($A$)")
 plt.ylabel("Voltage (V)")
 plt.title("Polarization Curve")
 plt.grid(True, linestyle="--", alpha=0.6)
 plt.tight_layout()
+plt.ylim(0.5, 1.1)
+plt.xlim(0, 250)
+plt.legend()
+
 # plt.show()
 
 # run FC model to test
@@ -188,7 +214,9 @@ config = {
             "hhv": 39.4,  # kWh/kg
             "eol_eff_percent_loss": 10.0,  # percent
             "include_degradation_penalty": True,
-            "degradation_penalty": voltage_drop_per_hour * -1,  # example value, adjust as needed
+            "degradation_penalty": voltage_drop_per_hour
+            * -1
+            * 0.35,  # example value, adjust as needed
         }
     }
 }
@@ -225,14 +253,64 @@ print("Electricity Output: ", electricity_output_2)
 print("Time until replacement: ", prob.get_val("fuel_cell.time_until_replacement"))
 print("Replacement Schedule: ", prob.get_val("fuel_cell.replacement_schedule"))
 
-# plot the two electricity outputs and compare
-import matplotlib.pyplot as plt
 
+prob = om.Problem()
+
+config = {
+    "model_inputs": {
+        "performance_parameters": {
+            "system_capacity_kw": 1500.0,
+            "n_stacks": 60,
+            "stack_temperature_K": 278.0,
+            "hhv": 39.4,  # kWh/kg
+            "eol_eff_percent_loss": 10.0,  # percent
+            "include_degradation_penalty": True,
+            "degradation_penalty": voltage_drop_per_hour * -1,  # example value, adjust as needed
+        }
+    }
+}
+
+print("Tech Config: ", config)
+print("Plant Config: ", plant_config)
+
+fuel_cell = PEMH2FuelCellPerformanceModel(
+    plant_config=plant_config, tech_config=config, driver_config={}
+)
+
+prob.model.add_subsystem("fuel_cell", fuel_cell, promotes=["*"])
+
+prob.setup()
+
+# Provide ample hydrogen and oxygen to run at the default command (rated capacity)
+hydrogen_input = np.ones(n_timesteps) * 200.0  # kg/h
+oxygen_input = np.ones(n_timesteps) * 2000.0  # kg/h
+
+prob.set_val("fuel_cell.hydrogen_in", hydrogen_input, units="kg/h")
+prob.set_val("fuel_cell.oxygen_in", oxygen_input, units="kg/h")
+prob.set_val("fuel_cell.electricity_command_value", np.ones(n_timesteps) * 1000.0, units="kW")
+
+prob.run_model()
+
+electricity_output_3 = prob.get_val("fuel_cell.electricity_out", units="kW")
+hydrogen_consumed = prob.get_val("fuel_cell.hydrogen_consumed", units="kg/h")
+oxygen_consumed = prob.get_val("fuel_cell.oxygen_consumed", units="kg/h")
+water_out = prob.get_val("fuel_cell.water_out", units="kg/h")
+print("Electricity Output: ", electricity_output_3)
+# print("Hydrogen Consumed: ", hydrogen_consumed)
+# print("Oxygen Consumed: ", oxygen_consumed)
+# print("Water Out: ", water_out)
+print("Time until replacement: ", prob.get_val("fuel_cell.time_until_replacement"))
+print("Replacement Schedule: ", prob.get_val("fuel_cell.replacement_schedule"))
+
+# plot the two electricity outputs and compare
 
 plt.figure()
 plt.plot(electricity_output_1, label="Electricity without degradation")
-plt.plot(electricity_output_2, label="Electricity with degradation - 20000 hour life")
+plt.plot(electricity_output_2, label="Electricity with degradation - 60000 hour life")
+plt.plot(electricity_output_3, label="Electricity with degradation - 20000 hour life")
 plt.xlabel("Time Step")
 plt.ylabel("Electricity Output (kW)")
+plt.ylim(910, 1090)
+plt.grid(True)
 plt.legend()
 plt.show()
