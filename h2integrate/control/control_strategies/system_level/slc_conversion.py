@@ -9,9 +9,9 @@ from h2integrate.control.control_strategies.system_level.slc_topology import Con
 
 
 def capacity_ratio(
-    supplier_rated_capacities: Iterable[ArrayLike],
+    supplier_rated_capacities: Iterable[float],
     feedstock_supplies: Iterable[ArrayLike],
-    rated_output: ArrayLike,
+    rated_output: float,
 ) -> float | None:
     """Calculate an input-per-output sizing ratio from rated capacities.
 
@@ -20,27 +20,24 @@ def capacity_ratio(
     conversion ratio, not a measured efficiency.
 
     Args:
-        supplier_rated_capacities: Rated input capacities for controlled
-            suppliers.
-        feedstock_supplies: Feedstock input supply profiles.
-        rated_output: Rated output capacity of the converter.
+        supplier_rated_capacities (Iterable[float]): Scalar rated capacities of
+            controlled suppliers, in the input commodity's rate units.
+        feedstock_supplies (Iterable[ArrayLike]): One input commodity supply profile
+            per feedstock, each with shape ``(n_timesteps,)``. Empty profiles are ignored.
+        rated_output (float): Scalar rated production capacity in the output
+            commodity's rate units.
 
     Returns:
-        The total rated input divided by rated output, or ``None`` when either
+        float | None: Input rate per unit of output rate, or ``None`` when either
         side has no usable capacity.
     """
-    total_input_capacity = sum(
-        float(np.sum(np.asarray(capacity, dtype=float))) for capacity in supplier_rated_capacities
-    )
+    total_input_capacity = sum(float(capacity) for capacity in supplier_rated_capacities)
     for supply in feedstock_supplies:
         supply_array = np.asarray(supply, dtype=float)
         if supply_array.size:
             total_input_capacity += float(np.mean(supply_array))
 
-    rated_output_array = np.asarray(rated_output, dtype=float).reshape(-1)
-    if rated_output_array.size == 0:
-        return None
-    rated_output_value = float(rated_output_array[0])
+    rated_output_value = float(rated_output)
 
     if (
         not np.isfinite(total_input_capacity)
@@ -62,16 +59,17 @@ def measured_ratio(
     supplied fallback.
 
     Args:
-        consumed: Measured input consumption by timestep.
-        produced: Measured output production by timestep.
-        fallback: Ratio used where a measurement cannot be calculated.
+        consumed (ArrayLike): Input commodity consumption, shape ``(n_timesteps,)``.
+        produced (ArrayLike): Output commodity production, same shape as ``consumed``.
+        fallback (float): Scalar input-per-output ratio used where a measurement
+            cannot be calculated.
 
     Returns:
-        The measured ratio at valid timesteps and ``fallback`` elsewhere.
+        NDArray[np.float64]: Input-per-output ratios, shape ``(n_timesteps,)``,
+        with ``fallback`` at invalid timesteps.
     """
-    consumed_array, produced_array = np.broadcast_arrays(
-        np.asarray(consumed, dtype=float), np.asarray(produced, dtype=float)
-    )
+    consumed_array = np.asarray(consumed, dtype=float)
+    produced_array = np.asarray(produced, dtype=float)
     valid = np.isfinite(consumed_array) & np.isfinite(produced_array) & (produced_array != 0.0)
     ratio = np.full(consumed_array.shape, float(fallback), dtype=float)
     np.divide(consumed_array, produced_array, out=ratio, where=valid)
@@ -104,19 +102,21 @@ def conversion_ratio(
     the converter's overall efficiency, at the cost of part-load detail.
 
     Args:
-        consumed: Measured input consumption by timestep; NaN marks an
-            unconnected signal.
-        produced: Measured output production by timestep.
-        fallback: Capacity-based sizing ratio, or ``None`` when unavailable.
-        method: ``"aggregate"`` or ``"timestep"``. Defaults to ``"aggregate"``.
+        consumed (ArrayLike): Input commodity consumption, shape ``(n_timesteps,)``;
+            NaN marks an unconnected signal.
+        produced (ArrayLike): Output commodity production, same shape as ``consumed``.
+        fallback (float | None): Scalar capacity-based input-per-output ratio, or
+            ``None`` when unavailable.
+        method (str): ``"aggregate"`` or ``"timestep"``. Defaults to ``"aggregate"``.
 
     Returns:
-        A pair containing the ratio array and a same-shaped source array whose
-        entries are ``"measured"``, ``"aggregate"``, or ``"capacity"``.
+        tuple[NDArray[np.float64], NDArray[np.str_]]: Input-per-output ratios and
+        their sources, both of shape ``(n_timesteps,)``. Sources are ``"measured"``,
+        ``"aggregate"``, or ``"capacity"``.
 
     Raises:
-        ValueError: If ``method`` is unknown, or if no valid measured ratio or
-            fallback is available.
+        ValueError: If ``method`` is unknown, no valid measured ratio or fallback
+            is available, or valid production sums to zero for the aggregate method.
 
     Examples:
         >>> ratio, source = conversion_ratio([50.0, 70.0, 0.0], [1.0, 1.0, 0.0], None)
@@ -128,13 +128,15 @@ def conversion_ratio(
             f"Unknown conversion ratio method '{method}'. "
             f"Expected one of {CONVERSION_RATIO_METHODS}."
         )
-    consumed_array, produced_array = np.broadcast_arrays(
-        np.asarray(consumed, dtype=float), np.asarray(produced, dtype=float)
-    )
+    consumed_array = np.asarray(consumed, dtype=float)
+    produced_array = np.asarray(produced, dtype=float)
     valid = np.isfinite(consumed_array) & np.isfinite(produced_array) & (produced_array != 0.0)
 
     if method == "aggregate" and np.any(valid):
-        aggregate = float(np.sum(consumed_array[valid]) / np.sum(produced_array[valid]))
+        total_produced = np.sum(produced_array[valid])
+        if total_produced == 0.0:
+            raise ValueError("Valid production must not sum to zero for an aggregate ratio.")
+        aggregate = float(np.sum(consumed_array[valid]) / total_produced)
         return np.full(consumed_array.shape, aggregate), np.full(consumed_array.shape, "aggregate")
 
     if np.any(valid):
@@ -164,15 +166,24 @@ def accumulate_derived_demand(
     through the bus's ``derived_demand`` profile.
 
     Args:
-        derived_demand: Current demand profile for each supply bus.
-        contributions: Per-bus demand contributions, keyed by converter.
-        link: Conversion link whose output demand is being propagated.
-        set_point: Converter output set point.
-        ratio: Per-timestep input-per-output conversion ratio.
+        derived_demand (Mapping[str, ArrayLike]): Demand on each input or output
+            bus, keyed by ``"{commodity}:{sorted_consumers}"``. Each profile has
+            shape ``(n_timesteps,)``.
+        contributions (Mapping[str, Mapping[str, ArrayLike]]): Input-side demand,
+            keyed first by input bus name, then by converter technology name.
+            Each profile has shape ``(n_timesteps,)``.
+        link (ConversionLink): Link from a converter's input commodity and bus to
+            its output commodity and bus. For hydrogen-to-steel, the contribution
+            is hydrogen demand on ``link.in_bus``, not steel demand on ``link.out_bus``.
+        set_point (ArrayLike): Converter output commodity set point on ``link.out_bus``,
+            shape ``(n_timesteps,)``. Negative values are clipped to zero.
+        ratio (ArrayLike): Input commodity rate per output commodity rate, shape
+            ``(n_timesteps,)``.
 
     Returns:
-        New ``(derived_demand, contributions)`` dictionaries. Input mappings
-        and arrays are left unchanged.
+        tuple[dict[str, NDArray[np.float64]], dict[str, dict[str, NDArray[np.float64]]]]:
+        New demand and input-side contribution dictionaries. All profiles have shape
+        ``(n_timesteps,)``; input mappings and arrays are left unchanged.
     """
     new_demand = {
         bus_name: np.asarray(demand, dtype=float).copy()
@@ -209,7 +220,6 @@ def accumulate_derived_demand(
 
 def demand_ratios(
     bus_demand: Mapping[str, ArrayLike],
-    bus_commodities: Mapping[str, str],
     demand_bus: str | None,
 ) -> dict[str, NDArray[np.float64]]:
     """Return the plant-wide upstream requirement per unit of delivered demand.
@@ -223,12 +233,15 @@ def demand_ratios(
     positive demand report zero.
 
     Args:
-        bus_demand: Demand entering each dispatched bus.
-        bus_commodities: Commodity carried by each bus name.
-        demand_bus: Name of the bus that delivers the demand, or ``None``.
+        bus_demand (Mapping[str, ArrayLike]): Demand entering each dispatched bus,
+            keyed by ``"{commodity}:{sorted_consumers}"``, with consumer names joined
+            by ``"+"``. Every profile has shape ``(n_timesteps,)``.
+        demand_bus (str | None): Name of the bus that delivers the demand, or ``None``.
 
     Returns:
-        Per-timestep ratios keyed by upstream commodity, sorted by commodity.
+        dict[str, NDArray[np.float64]]: Input commodity rate per demand commodity
+        rate, keyed and sorted by input commodity. Each array has shape
+        ``(n_timesteps,)``.
 
     Examples:
         >>> ratios = demand_ratios(
@@ -237,12 +250,6 @@ def demand_ratios(
         ...         "electricity:haber_bosch": [50.0],
         ...         "hydrogen:haber_bosch": [18.0],
         ...         "electricity:electrolyzer": [990.0],
-        ...     },
-        ...     {
-        ...         "ammonia:demand": "ammonia",
-        ...         "electricity:haber_bosch": "electricity",
-        ...         "hydrogen:haber_bosch": "hydrogen",
-        ...         "electricity:electrolyzer": "electricity",
         ...     },
         ...     "ammonia:demand",
         ... )
@@ -257,12 +264,16 @@ def demand_ratios(
     for bus_name, profile in bus_demand.items():
         if bus_name == demand_bus:
             continue
-        commodity = bus_commodities[bus_name]
-        totals[commodity] = totals.get(commodity, 0.0) + np.asarray(profile, dtype=float)
+        commodity = bus_name.split(":", 1)[0]
+        bus_profile = np.asarray(profile, dtype=float)
+        if commodity in totals:
+            totals[commodity] = totals[commodity] + bus_profile
+        else:
+            totals[commodity] = bus_profile.copy()
 
     ratios = {}
     for commodity, total in sorted(totals.items()):
-        ratio = np.zeros(np.broadcast_shapes(total.shape, demand.shape))
+        ratio = np.zeros(demand.shape)
         np.divide(total, demand, out=ratio, where=demand > 0.0)
         ratios[commodity] = ratio
     return ratios

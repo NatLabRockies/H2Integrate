@@ -3,7 +3,11 @@
 import numpy as np
 import pytest
 
-from h2integrate.control.control_strategies.system_level.slc_topology import ConversionLink
+from h2integrate.core.connection_utils import create_technology_graph
+from h2integrate.control.control_strategies.system_level.slc_topology import (
+    ConversionLink,
+    build_dispatch_topology,
+)
 from h2integrate.control.control_strategies.system_level.slc_conversion import (
     demand_ratios,
     capacity_ratio,
@@ -136,6 +140,88 @@ def test_accumulate_derived_demand_does_not_mutate_inputs():
 
 
 @pytest.mark.unit
+def test_accumulate_derived_demand_hybrid_ammonia(hetero_example, subtests):
+    # Trace two timesteps backward through the shared-electricity ammonia system. (AI)
+    graph = create_technology_graph(hetero_example["connections"])
+    topology = build_dispatch_topology(
+        graph,
+        hetero_example["classifiers"],
+        [
+            ("wind", "electricity"),
+            ("solar", "electricity"),
+            ("battery", "electricity"),
+            ("electrolyzer", "hydrogen"),
+            ("haber_bosch", "ammonia"),
+            ("n2_feedstock", "nitrogen"),
+        ],
+        hetero_example["demand_tech"],
+        hetero_example["demand_commodity"],
+    )
+    links = {(link.tech, link.in_commodity): link for link in topology.dispatch_links}
+    demand = {topology.demand_bus: np.array([100.0, 200.0])}
+    contributions = {}
+    electricity_bus = "electricity:electrolyzer+haber_bosch"
+    hydrogen_bus = "hydrogen:haber_bosch"
+
+    demand, contributions = accumulate_derived_demand(
+        demand,
+        contributions,
+        links["haber_bosch", "electricity"],
+        [100.0, 200.0],
+        [0.5, 0.5],
+    )
+    with subtests.test("Haber-Bosch draws electricity directly"):
+        np.testing.assert_array_equal(demand[electricity_bus], [50.0, 100.0])
+        np.testing.assert_array_equal(contributions[electricity_bus]["haber_bosch"], [50.0, 100.0])
+
+    demand, contributions = accumulate_derived_demand(
+        demand,
+        contributions,
+        links["haber_bosch", "hydrogen"],
+        [100.0, 200.0],
+        [0.2, 0.2],
+    )
+    with subtests.test("Haber-Bosch draws hydrogen for the same ammonia output"):
+        np.testing.assert_array_equal(demand[hydrogen_bus], [20.0, 40.0])
+        np.testing.assert_array_equal(contributions[hydrogen_bus]["haber_bosch"], [20.0, 40.0])
+
+    demand, contributions = accumulate_derived_demand(
+        demand,
+        contributions,
+        links["electrolyzer", "electricity"],
+        demand[hydrogen_bus],
+        [3.0, 3.0],
+    )
+    with subtests.test("electrolyzer and Haber-Bosch contributions sum on the electricity bus"):
+        np.testing.assert_array_equal(contributions[electricity_bus]["electrolyzer"], [60.0, 120.0])
+        np.testing.assert_array_equal(demand[electricity_bus], [110.0, 220.0])
+        ratios = demand_ratios(demand, topology.demand_bus)
+        np.testing.assert_allclose(ratios["electricity"], [1.1, 1.1])
+        np.testing.assert_allclose(ratios["hydrogen"], [0.2, 0.2])
+
+
+@pytest.mark.unit
+def test_accumulate_derived_demand_multiple_outputs(subtests):
+    # Repeated output links for one converter contribute the maximum input draw. (AI)
+    link = ConversionLink("hydrogen", "steel", "steel", "hydrogen:steel", "steel:demand")
+    byproduct_link = ConversionLink("hydrogen", "steel", "heat", "hydrogen:steel", "heat:demand")
+    demand, contributions = accumulate_derived_demand({}, {}, link, [2.0, 4.0], [3.0, 3.0])
+    demand, contributions = accumulate_derived_demand(
+        demand, contributions, byproduct_link, [4.0, 2.0], [3.0, 3.0]
+    )
+    with subtests.test("the input side is combined element-wise without double counting"):
+        np.testing.assert_array_equal(demand["hydrogen:steel"], [12.0, 12.0])
+        np.testing.assert_array_equal(contributions["hydrogen:steel"]["steel"], [12.0, 12.0])
+
+
+@pytest.mark.unit
+def test_aggregate_conversion_ratio_rejects_zero_total_production():
+    # Avoid an undefined aggregate ratio when valid production cancels out. (AI)
+    with pytest.raises(ValueError, match="production must not sum to zero"):
+        conversion_ratio([1.0, 1.0], [1.0, -1.0], None)
+
+
+@pytest.mark.unit
 def test_demand_ratios(subtests):
     with subtests.test("Appendix A: (50 + 990) / 100 kW per kg/h and 18 / 100 kg/kg"):
         ratios = demand_ratios(
@@ -144,12 +230,6 @@ def test_demand_ratios(subtests):
                 "electricity:haber_bosch": [50.0, 0.0],
                 "hydrogen:haber_bosch": [18.0, 0.0],
                 "electricity:electrolyzer": [990.0, 0.0],
-            },
-            {
-                "ammonia:demand": "ammonia",
-                "electricity:haber_bosch": "electricity",
-                "hydrogen:haber_bosch": "hydrogen",
-                "electricity:electrolyzer": "electricity",
             },
             "ammonia:demand",
         )
@@ -165,15 +245,10 @@ def test_demand_ratios(subtests):
                 "hydrogen:fuel_cell": [2.5],
                 "electricity:electrolyzer": [137.5],
             },
-            {
-                "electricity:demand": "electricity",
-                "hydrogen:fuel_cell": "hydrogen",
-                "electricity:electrolyzer": "electricity",
-            },
             "electricity:demand",
         )
         np.testing.assert_allclose(ratios["electricity"], [1.375])
         np.testing.assert_allclose(ratios["hydrogen"], [0.025])
 
     with subtests.test("no demand bus gives no ratios"):
-        assert demand_ratios({}, {}, None) == {}
+        assert demand_ratios({}, None) == {}

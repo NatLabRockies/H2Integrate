@@ -29,14 +29,14 @@ def find_commodity_suppliers(
     intermediate technologies outside that set are excluded from the result.
 
     Args:
-        technology_graph: Directed technology graph with commodity lists on
-            its edges.
-        tech_name: Technology whose upstream suppliers are sought.
-        commodity: Commodity to trace upstream.
-        supplier_techs: Optional technology names to retain in the result.
+        technology_graph (nx.DiGraph): Directed technology graph; each edge's
+            ``"commodity"`` attribute is a list of commodity names.
+        tech_name (str): Technology whose upstream suppliers are sought.
+        commodity (str): Commodity to trace upstream.
+        supplier_techs (Iterable[str] | None): Optional technology names to retain.
 
     Returns:
-        Sorted tuple of upstream technology names that supply ``commodity``.
+        tuple[str, ...]: Sorted upstream technology names that supply ``commodity``.
 
     Examples:
         >>> graph = nx.DiGraph()
@@ -48,12 +48,25 @@ def find_commodity_suppliers(
     visited = {tech_name}
 
     def _receives_commodity(node: str) -> bool:
+        """Check whether a technology receives the traced commodity.
+
+        Args:
+            node (str): Technology name.
+
+        Returns:
+            bool: Whether an incoming edge carries the commodity.
+        """
         return any(
             commodity in (edge_commodities or [])
             for _, _, edge_commodities in technology_graph.in_edges(node, data="commodity")
         )
 
     def _trace_back(current_tech: str) -> None:
+        """Visit upstream suppliers of ``commodity`` starting at ``current_tech``.
+
+        Args:
+            current_tech (str): Technology whose predecessors are visited.
+        """
         for predecessor in sorted(technology_graph.predecessors(current_tech)):
             if predecessor in visited:
                 continue
@@ -88,15 +101,14 @@ def detect_commodity_converters(
     commodities are taken from direct graph edges and ``produced_by_tech``.
 
     Args:
-        technology_graph: Directed technology graph with commodity lists on
-            its edges.
-        input_techs: Technologies managed by the controller that may produce
+        technology_graph (nx.DiGraph): Directed graph with a ``"commodity"`` list on each edge.
+        input_techs (Iterable[str]): Technologies managed by the controller that may produce
             commodities.
-        produced_by_tech: Mapping from technology names to their output
+        produced_by_tech (Mapping[str, Iterable[str]]): Technology names mapped to their output
             commodities.
 
     Returns:
-        Set of ``(input_commodity, technology, output_commodity)`` conversions.
+        set[tuple[str, str, str]]: ``(input_commodity, technology, output_commodity)`` conversions.
     """
     converters = set()
     for tech_name in sorted(input_techs):
@@ -126,14 +138,14 @@ class SupplyBus:
     electrolyzer) end up on different buses.
 
     Attributes:
-        name: ``"{commodity}:{consumer1}+{consumer2}"``. Consumers are sorted, so the
+        name (str): ``"{commodity}:{consumer1}+{consumer2}"``. Consumers are sorted, so the
             name does not depend on the order of the technology interconnections.
-        commodity: Commodity carried by the bus.
-        producers: Sorted technologies that produce ``commodity`` onto the bus
+        commodity (str): Commodity carried by the bus.
+        producers (tuple[str, ...]): Sorted technologies that produce ``commodity`` onto the bus
             (controlled technologies and feedstocks).
-        consumers: Sorted converters that consume ``commodity`` from the bus, plus the
-            demand technology when ``commodity`` is the demand commodity.
-        members: Sorted names of every technology on the bus, including combiners
+        consumers (tuple[str, ...]): Sorted converters that consume ``commodity`` from the
+            bus, plus the demand technology when ``commodity`` is the demand commodity.
+        members (tuple[str, ...]): Sorted names of every technology on the bus, including combiners
             and splitters.
     """
 
@@ -149,12 +161,12 @@ class ConversionLink:
     """A converter translating demand on its output bus into demand on its input bus.
 
     Attributes:
-        in_commodity: Commodity the converter consumes.
-        tech: Converter technology name.
-        out_commodity: Commodity the converter produces.
-        in_bus: Name of the bus that supplies ``in_commodity`` to ``tech``.
-        out_bus: Name of the bus that ``tech`` supplies with ``out_commodity``.
-        suppliers: Sorted controlled and feedstock technologies that supply
+        in_commodity (str): Commodity the converter consumes.
+        tech (str): Converter technology name.
+        out_commodity (str): Commodity the converter produces.
+        in_bus (str): Name of the bus that supplies ``in_commodity`` to ``tech``.
+        out_bus (str): Name of the bus that ``tech`` supplies with ``out_commodity``.
+        suppliers (tuple[str, ...]): Sorted controlled and feedstock technologies that supply
             ``in_commodity`` to ``tech`` along edges carrying that commodity.
     """
 
@@ -171,10 +183,10 @@ class SplitterNode:
     """A splitter on a dispatched bus whose priority allocation the controller sets.
 
     Attributes:
-        name: Splitter technology name.
-        commodity: Commodity the splitter divides.
-        bus: Name of the bus the splitter sits on.
-        priority_consumers: Sorted consumers on the bus that are reachable from the
+        name (str): Splitter technology name.
+        commodity (str): Commodity the splitter divides.
+        bus (str): Name of the bus the splitter sits on.
+        priority_consumers (tuple[str, ...]): Sorted consumers on the bus reachable from the
             splitter's first output (out1), tracing through combiners, splitters,
             and storage.
     """
@@ -194,15 +206,15 @@ class DispatchTopology:
     the controller computes.
 
     Attributes:
-        demand_bus: Name of the bus that carries the demand technology's commodity, or
+        demand_bus (str | None): Name of the bus that carries the demand technology's commodity, or
             ``None`` when the demand technology has no incoming edge for that commodity.
-        buses: Every supply bus, keyed by name.
-        links: Sorted conversion links with both buses present.
-        dispatch_order: Names of the buses that receive set points, demand bus first.
-            A bus is dispatched when demand reaches it and at least one controlled
+        buses (dict[str, SupplyBus]): Every supply bus, keyed by ``"{commodity}:{consumers}"``.
+        links (tuple[ConversionLink, ...]): Sorted conversion links with both buses present.
+        dispatch_order (tuple[str, ...]): Names of the buses that receive set points,
+            demand bus first. A bus is dispatched when demand reaches it and at least one controlled
             technology produces onto it. Buses supplied only by feedstocks never
             receive set points.
-        splitters: Splitters on dispatched buses, sorted by name.
+        splitters (tuple[SplitterNode, ...]): Splitters on dispatched buses, sorted by name.
     """
 
     demand_bus: str | None
@@ -213,7 +225,11 @@ class DispatchTopology:
 
     @property
     def dispatch_links(self) -> tuple[ConversionLink, ...]:
-        """Links whose input and output buses are both dispatched."""
+        """Return links whose input and output buses are both dispatched.
+
+        Returns:
+            tuple[ConversionLink, ...]: Links in their existing sorted order.
+        """
         dispatched = set(self.dispatch_order)
         return tuple(
             link for link in self.links if link.in_bus in dispatched and link.out_bus in dispatched
@@ -224,11 +240,18 @@ class DispatchTopology:
         """Sorted unique ``(converter, input commodity)`` pairs that need a measured draw.
 
         A converter with several outputs appears once per input commodity.
+
+        Returns:
+            tuple[tuple[str, str], ...]: ``(converter, input commodity)`` pairs.
         """
         return tuple(sorted({(link.tech, link.in_commodity) for link in self.dispatch_links}))
 
     def describe(self) -> str:
-        """Return a readable multi-line summary for debugging, docs, and tests."""
+        """Return a readable multi-line summary for debugging, docs, and tests.
+
+        Returns:
+            str: Demand bus, dispatch order, links, and splitter priorities.
+        """
         lines = [f"Demand bus: {self.demand_bus}", "Dispatch order:"]
         for index, bus_name in enumerate(self.dispatch_order, start=1):
             bus = self.buses[bus_name]
@@ -259,7 +282,15 @@ class DispatchTopology:
 
 
 def _commodity_subgraph(technology_graph: nx.DiGraph, commodity: str) -> nx.DiGraph:
-    """Return the view of ``technology_graph`` with only the edges carrying ``commodity``."""
+    """Select the edges that carry one commodity.
+
+    Args:
+        technology_graph (nx.DiGraph): Technology graph with commodity lists on edges.
+        commodity (str): Commodity to retain.
+
+    Returns:
+        nx.DiGraph: A view of the graph containing only matching edges.
+    """
     edges = [
         (source, destination)
         for source, destination, edge_commodities in technology_graph.edges(data="commodity")
@@ -283,16 +314,18 @@ def build_supply_buses(
     consumer are dropped because nothing draws from them.
 
     Args:
-        technology_graph: Directed technology graph with commodity lists on its edges.
-        produced_by_tech: Mapping from supplier technology names to the commodities they
+        technology_graph (nx.DiGraph): Directed graph with commodity lists on its edges.
+        produced_by_tech (Mapping[str, Iterable[str]]): Supplier names mapped to commodities they
             produce.
-        converters: ``(input_commodity, technology, output_commodity)`` conversions, as
+        converters (Iterable[tuple[str, str, str]]): Conversions in
+            ``(input_commodity, technology, output_commodity)`` order, as
             returned by ``detect_commodity_converters``.
-        demand_tech: Name of the demand technology.
-        demand_commodity: Commodity the demand technology consumes.
+        demand_tech (str): Name of the demand technology.
+        demand_commodity (str): Commodity the demand technology consumes.
 
     Returns:
-        Supply buses keyed by name and sorted by name.
+        dict[str, SupplyBus]: Buses keyed by ``"{commodity}:{consumer1}+{consumer2}"``
+        and sorted by name. Consumer names in each key are sorted.
 
     Examples:
         >>> graph = nx.DiGraph()
@@ -343,7 +376,16 @@ def build_supply_buses(
 def _warn_if_partial_overlap(
     technology_graph: nx.DiGraph, bus: SupplyBus, controlled_techs: set[str]
 ) -> None:
-    """Warn when a controlled producer cannot reach every consumer on ``bus``."""
+    """Warn when a controlled producer cannot reach every consumer on ``bus``.
+
+    Args:
+        technology_graph (nx.DiGraph): Directed graph with commodity lists on edges.
+        bus (SupplyBus): Bus whose producer-to-consumer paths are checked.
+        controlled_techs (set[str]): Names of controller-managed technologies.
+
+    Warns:
+        UserWarning: If a controlled producer cannot reach a bus consumer.
+    """
     commodity_graph = _commodity_subgraph(technology_graph, bus.commodity)
     unreachable = [
         f"{producer} -> {consumer}"
@@ -370,7 +412,18 @@ def _find_splitters(
     bus_of: Mapping[tuple[str, str], str],
     dispatched: set[str],
 ) -> tuple[SplitterNode, ...]:
-    """Find splitters on dispatched buses and the consumers behind their first output."""
+    """Find splitters on dispatched buses and consumers behind their first output.
+
+    Args:
+        technology_graph (nx.DiGraph): Directed graph with commodity lists on edges.
+        tech_control_classifiers (Mapping[str, str]): Classifier keyed by technology name.
+        buses (Mapping[str, SupplyBus]): Supply buses keyed by bus name.
+        bus_of (Mapping[tuple[str, str], str]): ``(commodity, member)`` mapped to bus name.
+        dispatched (set[str]): Names of buses receiving set points.
+
+    Returns:
+        tuple[SplitterNode, ...]: Splitters sorted by technology name.
+    """
     splitters = []
     for tech_name in sorted(technology_graph.nodes):
         if tech_control_classifiers.get(tech_name) != "splitter":
@@ -421,15 +474,16 @@ def build_dispatch_topology(
     order independent of the order of the technology interconnections.
 
     Args:
-        technology_graph: Directed technology graph with commodity lists on its edges.
-        tech_control_classifiers: Mapping from technology name to control classifier.
-        tech_to_commodity: ``(technology, commodity)`` pairs for the technologies the
+        technology_graph (nx.DiGraph): Directed graph with commodity lists on its edges.
+        tech_control_classifiers (Mapping[str, str]): Technology name mapped to control classifier.
+        tech_to_commodity (Iterable[tuple[str, str]]): ``(technology, output commodity)`` pairs
+            for technologies the
             controller manages or reads (fixed, flexible, dispatchable, storage, feedstock).
-        demand_tech: Name of the demand technology.
-        demand_commodity: Commodity the demand technology consumes.
+        demand_tech (str): Name of the demand technology.
+        demand_commodity (str): Commodity the demand technology consumes.
 
     Returns:
-        The dispatch topology.
+        DispatchTopology: The buses, links, dispatch order, and splitters.
 
     Raises:
         ValueError: If the conversions that connect to the demand bus form a cycle, for
