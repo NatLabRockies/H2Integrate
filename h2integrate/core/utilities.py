@@ -1,13 +1,10 @@
-from typing import Any, TypeVar
+from typing import Any, Self
 
 import attrs
 import numpy as np
 import pandas as pd
 import openmdao.api as om
 from attrs import Attribute, define
-
-
-BaseConfigType = TypeVar("BaseConfigType", bound="BaseConfig")
 
 
 class _PostPlantCostGroup(om.Group):
@@ -75,11 +72,11 @@ class BaseConfig:
 
     @classmethod
     def from_dict(
-        cls: type[BaseConfigType],
-        data: dict | type[BaseConfigType],
+        cls,
+        data: dict | Self,
         strict=True,
         additional_cls_name: str | None = None,
-    ) -> BaseConfigType:
+    ) -> Self:
         """Maps a data dictionary to an ``attrs``-defined class.
 
         Args:
