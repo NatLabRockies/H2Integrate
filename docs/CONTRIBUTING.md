@@ -23,24 +23,30 @@ GitHub repo. Feel free to tackle any existing bugs or enhancement ideas by submi
 * Contributions are generally made against the `develop` branch. New models use the
    [`@register` decorator](https://github.com/NatLabRockies/H2Integrate/blob/develop/h2integrate/core/supported_models.py);
    see [Adding a New Technology](developer_guide/adding_a_new_technology.md) for the model requirements.
-* Code formatting is enforced using pre-commit hooks and is required for any code pushed up to the repository. The pre-commit package is included in the developer install of the repository. The pre-commit hooks can be installed by running
-```bash
-pre-commit install
-```
-in the repository directory. This will automatically run the pre-commit formatting hooks when code changes are committed. If you are having difficulty committing code after it has been reformatted by these hooks, try using the commit command
-```bash
-git commit -am "<Your commit message here>"
-```
-which will re-add the reformatted files to the commit.
-To run hooks on files changed by commits on your branch compared with `upstream/develop`, including
-their current uncommitted changes, use the following command. This is useful if you made commits
-before installing the hooks:
-```bash
-pre-commit run --from-ref=upstream/develop --to-ref=HEAD --all-files
-```
-The refs select files changed in the branch's committed history, so files changed only in your
-working tree are not selected. To check any specified files, including uncommitted changes, use
-`pre-commit run --files path/to/file`; to check all tracked files, use `pre-commit run --all-files`.
+* Automated formatting and lint checks run in CI and are available through pre-commit. The
+  pre-commit package is included in the developer install. Install the hooks from the repository
+  directory:
+
+  ```bash
+  pre-commit install
+  ```
+
+  Run checks on changed files before opening a pull request:
+
+  ```bash
+  pre-commit run --files path/to/file.py path/to/other-file.md
+  ```
+
+  To run hooks on files changed by commits on your branch compared with `upstream/develop`, including
+  their current uncommitted changes, use the following command. This is useful if you made commits
+  before installing the hooks:
+  ```bash
+  pre-commit run --from-ref=upstream/develop --to-ref=HEAD --all-files
+  ```
+  The refs select files changed in the branch's committed history, so files changed only in your
+  working tree are not selected. To check any specified files, including uncommitted changes, use
+  `pre-commit run --files path/to/file`; to check all tracked files, use `pre-commit run --all-files`.
+
 * The H2Integrate copyright policy is detailed in the [`LICENSE`](https://github.com/NatLabRockies/H2Integrate/blob/main/LICENSE).
 
 ### AI-assisted contributions
