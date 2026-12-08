@@ -1,8 +1,9 @@
+# sphinx_gallery_tags = ["wind", "solar", "battery", "electrolyzer", "hydrogen", "salt-cavern", "ammonia", "profast", "pysam", "pyomo"]
 """
 Creating Ammonia, in Texas
 ==========================
 
-Thumbnail Alt Text.
+Reference hybrid plant in Texas producing ammonia.
 
 Longer Description.
 """
@@ -10,20 +11,24 @@ Longer Description.
 import numpy as np
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
+from h2integrate.core.file_utils import temp_chdir
 from h2integrate.postprocess.sql_timeseries_to_csv import save_case_timeseries_as_csv
 
 
-# Create a H2Integrate model
-model = H2IntegrateModel(EXAMPLE_DIR / "02_texas_ammonia/02_texas_ammonia.yaml")
+data_path = EXAMPLE_DIR / "chemicals/data/texas_ammonia"
 
-# Set battery demand profile to electrolyzer capacity
-# TODO: Update with demand module once it is developed
-demand_profile = np.ones(8760) * 640.0
-model.setup()
-model.prob.set_val("battery.electricity_set_point", demand_profile, units="MW")
+with temp_chdir(data_path):
+    # Create a H2Integrate model
+    model = H2IntegrateModel(data_path / "texas_ammonia.yaml")
 
-# Run the model
-model.run()
+    # Set battery demand profile to electrolyzer capacity
+    # TODO: Update with demand module once it is developed
+    demand_profile = np.ones(8760) * 640.0
+    model.setup()
+    model.prob.set_val("battery.electricity_set_point", demand_profile, units="MW")
+
+    # Run the model
+    model.run()
 
 model.post_process()
 

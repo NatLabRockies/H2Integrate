@@ -178,7 +178,7 @@ sphinx_gallery_conf = {
     "subsection_order": [
         "../examples/getting_started",
         "../examples/hybrid_to_steel",
-        # "../examples/chemicals",
+        "../examples/chemicals",
         # "../examples/iron_and_steel",
         # "../examples/studies",
         # "../examples/custom_models",

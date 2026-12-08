@@ -164,7 +164,7 @@ site_to_tech_connections: [
 ```
 
 Some examples that define a single site with multiple resources are:
-- `examples/02_texas_ammonia/plant_config.yaml`
+
 - `examples/03_methanol/co2_hydrogenation/plant_config_co2h.yaml`
 - `examples/23_solar_wind_ng_demand/plant_config.yaml`
 
@@ -172,6 +172,7 @@ Some examples that define a single site with multiple resources are:
 .. minigallery::
 
    ../examples/hybrid_to_steel/run_onshore_steel.py
+   ../examples/chemicals/run_texas_ammonia.py
 ```
 
 ### Multiple sites with resources

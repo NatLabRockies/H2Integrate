@@ -9,7 +9,7 @@ Ammonia is a common fertilizer, and also has the potential to serve as a lower-c
    modeling performed at Argonne National Lab (ANL) by [Lee et al.](https://doi.org/10.1039/d2gc00843b),
    and was originally developed for H2I by [Reznicek et al.](https://doi.org/10.1016/j.crsus.2025.100338).
    The cost modeling follows these studies. One of the plants included in the Reznicek et al.
-   study is shown in `examples/02_texas_ammonia/`.
+   study is shown in `examples/chemicals/run_texas_ammonia.py`.
 
 2. The synloop ammonia model accepts stream-table measurements (or modeled values) from an ammonia synthesis loop as performance parameters. Its registered models are `AmmoniaSynLoopPerformanceModel` in `h2integrate/converters/ammonia/ammonia_synloop_performance.py` and `AmmoniaSynLoopCostModel` in `h2integrate/converters/ammonia/ammonia_synloop_cost.py`. The example in `examples/12_ammonia_synloop/` uses mostly the same parameters as those used by Reznicek et al., but with updated capital costs for the air separator and synthesis loop derived from an NETL baseline study of ammonia production by [Brasington et al.](https://doi.org/10.2172/1515254).
 
@@ -36,7 +36,7 @@ calculations use the configuration values instead. The startup costs and credits
 separately, rather than included in `VarOpEx`.
 
 Both models use one-hour time steps and are demonstrated in
-[Example 02: Texas Ammonia](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/02_texas_ammonia).
+[the Texas ammonia example](../auto_examples/chemicals/run_texas_ammonia.py).
 
 ```{eval-rst}
 .. autoclass:: h2integrate.converters.ammonia.simple_ammonia_model.SimpleAmmoniaPerformanceModelConfig
