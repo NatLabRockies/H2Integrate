@@ -306,13 +306,16 @@ def test_post_plant_cost_cannot_feed_plant_operations(coupled_model):
             {"solver_option_kwargs": {"err_on_non_converge": False}},
             "err_on_non_converge cannot be disabled",
         ),
-        ({"max_iter": 0, "atol": 2.0}, "max_iter must be positive"),
+        ({"maxiter": 0, "atol": 2.0}, "maxiter must be positive"),
     ],
 )
-def test_coupled_finance_requires_converging_slc_solver(coupled_model, solver_options, message):
+@pytest.mark.parametrize("has_slc", [True, False], ids=["slc", "technology-cycle"])
+def test_coupled_finance_requires_converging_solver(
+    coupled_model, solver_options, message, has_slc
+):
     h2i = coupled_model()
-    h2i.slc = True
-    h2i.plant_config["system_level_control"] = {"solver_options": solver_options}
+    h2i.slc = has_slc
+    h2i.plant_config["plant"]["simulation"]["nl_solver_options"] = solver_options
     with pytest.raises(ValueError, match=message):
         h2i.set_plant_solver()
 
