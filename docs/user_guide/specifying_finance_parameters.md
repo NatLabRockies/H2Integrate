@@ -113,7 +113,6 @@ finance_subgroup_<subgroup_name>.<finance_model_output>
 
 Examples:
 
-- [Example 03 - CO2H](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/03_methanol/co2_hydrogenation/plant_config_co2h.yaml)
 - [Example 09 - DOC](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/09_co2/direct_ocean_capture/plant_config.yaml)
   <!-- - [Example 05](/examples/)
   - 11, 12, 13, 14, 15, 17 -->
@@ -122,6 +121,7 @@ Examples:
 .. minigallery::
 
    ../examples/chemicals/run_texas_ammonia.py
+   ../examples/chemicals/run_co2h_methanol.py
 ```
 
 ```{note}

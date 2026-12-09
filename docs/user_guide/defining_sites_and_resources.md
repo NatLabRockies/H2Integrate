@@ -106,7 +106,12 @@ sites:
 ```
 
 Some examples that define a single site without resource data are:
-- `examples/03_methanol/smr/plant_config_smr.yaml`
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/chemicals/run_smr_methanol.py
+```
 
 ### Single site with a single resource
 If a single technology (named `"wind"` in this example) requires resource data, then the `sites` configuration and `site_to_tech_connections` may look like:
@@ -128,7 +133,6 @@ site_to_tech_connections: [
 
 Some examples whose plant configurations define a single site with a single resource:
 
-- `examples/03_methanol/co2_hydrogenation_doc/plant_config_co2h.yaml`
 - `examples/07_run_of_river_plant/plant_config.yaml`
 - `examples/10_electrolyzer_om/plant_config.yaml`
 - `examples/14_wind_hydrogen_dispatch/inputs/plant_config.yaml`
@@ -138,6 +142,7 @@ Some examples whose plant configurations define a single site with a single reso
 .. minigallery::
 
    ../examples/getting_started/run_wind_electrolyzer.py
+   ../examples/chemicals/run_co2h_methanol_doc.py
 ```
 
 ### Single site with multiple resources
@@ -165,7 +170,6 @@ site_to_tech_connections: [
 
 Some examples that define a single site with multiple resources are:
 
-- `examples/03_methanol/co2_hydrogenation/plant_config_co2h.yaml`
 - `examples/23_solar_wind_ng_demand/plant_config.yaml`
 
 ```{eval-rst}
@@ -173,6 +177,7 @@ Some examples that define a single site with multiple resources are:
 
    ../examples/hybrid_to_steel/run_onshore_steel.py
    ../examples/chemicals/run_texas_ammonia.py
+   ../examples/chemicals/run_co2h_methanol.py
 ```
 
 ### Multiple sites with resources

@@ -443,12 +443,12 @@ def test_ammonia_synloop_example(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("03_methanol/smr", None)])
+@pytest.mark.parametrize("example_folder,resource_example_folder", [("chemicals/smr", None)])
 def test_smr_methanol_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "03_smr_methanol.yaml")
+    model = H2IntegrateModel(example_folder / "smr_methanol.yaml")
 
     # Run the model
     model.run()
@@ -465,13 +465,13 @@ def test_smr_methanol_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("03_methanol/co2_hydrogenation", None)]
+    "example_folder,resource_example_folder", [("chemicals/co2_hydrogenation", None)]
 )
 def test_co2h_methanol_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "03_co2h_methanol.yaml")
+    model = H2IntegrateModel(example_folder / "co2h_methanol.yaml")
 
     # Run the model
     model.run()
@@ -515,13 +515,13 @@ def test_co2h_methanol_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("03_methanol/co2_hydrogenation_doc", None)]
+    "example_folder,resource_example_folder", [("chemicals/co2_hydrogenation_doc", None)]
 )
 def test_doc_methanol_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "03_co2h_methanol.yaml")
+    model = H2IntegrateModel(example_folder / "co2h_methanol.yaml")
 
     # Run the model
     model.run()
