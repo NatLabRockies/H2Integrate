@@ -25,7 +25,7 @@ finance_parameters:
   model_inputs: #inputs for the finance_model
     save_profast_results: True #optional, will save ProFAST results to .yaml file in the folder specified in the driver_config (`driver_config["general"]["folder_output"]`)
     save_profast_config: True #optional, will save ProFAST the profast config to .yaml file in the folder specified in the driver_config (`driver_config["general"]["folder_output"]`)
-    profast_output_description: "profast_config" #optional, appended to the output file names.
+    profast_output_description: "profast_config" #used to name the output file.
     params: #Financial parameters section
     capital_items: #Required: section for default parameters for capital items
       depr_type: "MACRS" #Required: depreciation method for capital items, can be "MACRS" or "Straight line"
