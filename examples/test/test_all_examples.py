@@ -183,12 +183,14 @@ def test_steel_example(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("02_texas_ammonia", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("chemicals/data/texas_ammonia", None)]
+)
 def test_simple_ammonia_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "02_texas_ammonia.yaml")
+    model = H2IntegrateModel(example_folder / "texas_ammonia.yaml")
 
     # Set battery demand profile to electrolyzer capacity
     demand_profile = np.ones(8760) * 640.0
