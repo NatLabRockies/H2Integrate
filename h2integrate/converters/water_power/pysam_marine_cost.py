@@ -1,3 +1,5 @@
+import math
+
 import PySAM.MhkCosts as MhkCost
 from attrs import field, define, validators
 
@@ -120,25 +122,55 @@ class PySAMMarineCostConfig(CostModelBaseConfig):
             "eng_and_mgmt_cost",
             "assembly_and_install_cost",
             "other_infrastructure_cost",
-            "array_cable_system_cost",
-            "export_cable_system_cost",
-            "onshore_substation_cost",
-            "offshore_substation_cost",
-            "other_elec_infra_cost",
         ]
 
         for key in cost_keys_map:
             design_dict["MHKCosts"][f"{key}_method"] = 2  # used modeled values
             design_dict["MHKCosts"][f"{key}_input"] = 0
-            if self.pysam_cost_options.get("MHKCosts", {}).get(f"{key}_input", None) is not None:
-                design_dict["MHKCosts"][f"{key}_method"] = self.pysam_cost_options.get(
-                    "MHKCosts"
-                ).get(f"{key}_input")
-                design_dict["MHKCosts"][f"{key}_input"] = self.pysam_cost_options.get(
-                    "MHKCosts"
-                ).get(f"{key}_method")
+        design_dict["MHKCosts"]["elec_infras_cost_method"] = 2
 
         return design_dict
+
+
+def _calculate_default_electrical_infrastructure_cost(
+    config: PySAMMarineCostConfig, device_rating_kw: float, num_devices: float
+) -> float:
+    """Estimate electrical infrastructure cost using the previous MHK cost relationships.
+
+    Args:
+        config: Cost-model configuration.
+        device_rating_kw: Rated power per device in kW.
+        num_devices: Number of devices in the system.
+
+    Returns:
+        Estimated electrical infrastructure cost in dollars.
+    """
+    devices_per_row = num_devices / config.number_rows
+    inter_array_length = (devices_per_row - 1) * (
+        config.device_spacing * config.number_rows
+    ) + config.row_spacing * (config.number_rows - 1)
+    export_length = (config.water_depth + config.distance_to_shore) * (
+        1 + config.cable_system_overbuild / 100
+    )
+    riser_length = (
+        1.5 * config.water_depth * num_devices * (1 + config.cable_system_overbuild / 100)
+    )
+    system_capacity_mw = device_rating_kw * num_devices / 1000
+    array_cable_cost = (
+        4.40 * (device_rating_kw * devices_per_row / 1000) + 162.81
+    ) * inter_array_length + (4.40 * (device_rating_kw / 1000) + 162.81) * riser_length
+    export_cable_cost = (4.40 * system_capacity_mw + 162.81) * export_length
+    onshore_substation_cost = 75000.0 * system_capacity_mw
+    offshore_substation_cost = 100000.0 * system_capacity_mw
+    other_electrical_infrastructure_cost = 47966.16 * system_capacity_mw + 665841.0
+
+    return (
+        array_cable_cost
+        + export_cable_cost
+        + onshore_substation_cost
+        + offshore_substation_cost
+        + other_electrical_infrastructure_cost
+    )
 
 
 @register
@@ -202,6 +234,54 @@ class PySAMMarineCostModel(CostModelBaseClass):
                     design_dict.update({group: group_parameters})
         self.cost_model.assign(design_dict)
 
+    def _get_electrical_infrastructure_cost(
+        self, device_rating_kw: float, num_devices: float
+    ) -> float:
+        """Resolve the electrical infrastructure cost and assign its PySAM 8 input.
+
+        Args:
+            device_rating_kw: Rated power per device in kW.
+            num_devices: Number of devices in the system.
+
+        Returns:
+            Electrical infrastructure cost in dollars.
+        """
+        cost_options = self.config.pysam_cost_options.get("MHKCosts", {})
+        modeled_cost = cost_options.get("elec_infras_cost_modeled")
+        if modeled_cost is None:
+            modeled_cost = _calculate_default_electrical_infrastructure_cost(
+                self.config, device_rating_kw, num_devices
+            )
+        self.cost_model.value("elec_infras_cost_modeled", modeled_cost)
+
+        method = cost_options.get("elec_infras_cost_method", 2)
+        cost_input = cost_options.get("elec_infras_cost_input")
+        system_capacity_kw = device_rating_kw * num_devices
+        if method == 0:
+            if cost_input is None:
+                raise ValueError("elec_infras_cost_input is required when the method is 0.")
+            return cost_input * system_capacity_kw
+        if method == 1:
+            if cost_input is None:
+                raise ValueError("elec_infras_cost_input is required when the method is 1.")
+            return cost_input
+        if method == 2:
+            return modeled_cost
+        if method == 3:
+            cost_total = cost_options.get("elec_infras_cost_total")
+            if cost_total is None:
+                raise ValueError("elec_infras_cost_total is required when the method is 3.")
+            return cost_total
+        if method == 4:
+            if cost_input is None:
+                raise ValueError("elec_infras_cost_input is required when the method is 4.")
+            r_value = cost_options.get("elec_infras_cost_rvalue")
+            if r_value is None or not 0 <= r_value < 1:
+                raise ValueError("elec_infras_cost_rvalue must be in the range [0, 1).")
+            return cost_input * -math.log1p(-r_value) / math.log(2)
+
+        raise ValueError(f"Unsupported elec_infras_cost_method: {method}")
+
     def compute(self, inputs, outputs, discrete_inputs, discrete_outputs):
         # Assign
         number_devices = inputs["num_devices"][0]
@@ -219,6 +299,10 @@ class PySAMMarineCostModel(CostModelBaseClass):
                     "Layout must be square or rectangular. Modify 'number_rows' or 'num_devices'."
                 )
 
+        electrical_infrastructure_cost = self._get_electrical_infrastructure_cost(
+            device_rating, number_devices
+        )
+
         # Assign type of MHK device
         ref_model_num = f"RM{self.config.reference_model_number}"
         self.cost_model.value("lib_wave_device", ref_model_num)
@@ -231,32 +315,6 @@ class PySAMMarineCostModel(CostModelBaseClass):
         else:
             self.cost_model.value("marine_energy_tech", 0)  # Generic
         self.cost_model.value("library_or_input_wec", 0)
-
-        # Inter-array cable length, m
-        # The total length of cable used within the array of devices
-        array_cable_length = (self.cost_model.value("devices_per_row") - 1) * (
-            self.config.device_spacing * self.config.number_rows
-        ) + self.config.row_spacing * (self.config.number_rows - 1)
-        self.cost_model.value("inter_array_cable_length", array_cable_length)
-
-        # Export cable length, m
-        # The length of cable between the array and onshore grid connection point
-        export_cable_length = (self.config.water_depth + self.config.distance_to_shore) * (
-            1 + self.config.cable_system_overbuild / 100
-        )
-        self.cost_model.value("export_cable_length", export_cable_length)
-
-        # Riser cable length, m
-        # The length of cable from the seabed to the water surface that
-        # connects the floating device to the seabed cabling.
-        # Applies only to floating array
-        riser_cable_length = (
-            1.5
-            * self.config.water_depth
-            * number_devices
-            * (1 + self.config.cable_system_overbuild / 100)
-        )
-        self.cost_model.value("riser_cable_length", riser_cable_length)
 
         self.cost_model.execute(1)
 
@@ -275,17 +333,11 @@ class PySAMMarineCostModel(CostModelBaseClass):
             + cost_dict["assembly_and_install_cost_modeled"]
             + cost_dict["other_infrastructure_cost_modeled"]
         )
-        elec_infrastruc_costs = (
-            cost_dict["array_cable_system_cost_modeled"]
-            + cost_dict["export_cable_system_cost_modeled"]
-            + cost_dict["onshore_substation_cost_modeled"]
-            + cost_dict["offshore_substation_cost_modeled"]
-            + cost_dict["other_elec_infra_cost_modeled"]
-        )
+        elec_infrastruc_costs = electrical_infrastructure_cost
         financial = (
-            cost_dict["project_contingency"]
-            + cost_dict["insurance_during_construction"]
-            + cost_dict["reserve_accounts"]
+            cost_dict["project_contingency_cost"]
+            + cost_dict["insurance_during_construction_cost"]
+            + cost_dict["reserve_accounts_cost"]
         )
 
         total_installed_cost = capex + bos + elec_infrastruc_costs + financial

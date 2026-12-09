@@ -2,6 +2,7 @@
 
 ## Unreleased [TBD]
 
+- Updated H2Integrate's PySAM integration for NREL-PySAM 8.0 and newer. [PR TBD](https://github.com/NatLabRockies/H2Integrate/pull/TBD)
 - Updated the pull request template and contribution guide with AI-use disclosure, author accountability, reviewer guidance, and branch-specific pre-commit instructions. [PR 996](https://github.com/NatLabRockies/H2Integrate/pull/996)
 - Added registered shell-and-tube heat exchanger performance and cost models with multivariable fluid-stream connections. [PR 418](https://github.com/NatLabRockies/H2Integrate/pull/418)
 - Add time-marching simulation capability to all rule-based system level controls, wind pysam model, and natural gas model [PR 983](https://github.com/NatLabRockies/H2Integrate/pull/983)
