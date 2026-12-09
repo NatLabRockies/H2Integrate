@@ -1,4 +1,3 @@
-# sphinx_gallery_tags = ["wind", "solar", "electrolyzer", "hydrogen", "battery", "steel", "profast", "pysam", "pyomo"]  # noqa: E501
 """
 Reference Hybrid Plant Producing Hydrogen and Steel
 ===================================================
@@ -9,6 +8,9 @@ Using a reference hybrid plant located in Minnesota consisting of wind and solar
 battery storage, this example demonstrates the production of hydrogen using an electrolyzer and
 steel through a grid-connected plant.
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["wind", "solar", "electrolyzer", "hydrogen", "battery", "steel", "profast", "pysam", "pyomo"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 import numpy as np
 

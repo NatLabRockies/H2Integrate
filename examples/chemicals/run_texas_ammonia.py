@@ -1,4 +1,3 @@
-# sphinx_gallery_tags = ["wind", "solar", "battery", "electrolyzer", "hydrogen", "salt-cavern", "ammonia", "profast", "pysam", "pyomo"]
 """
 Creating Ammonia, in Texas
 ==========================
@@ -7,6 +6,9 @@ Reference hybrid plant in Texas producing ammonia.
 
 Longer Description.
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["wind", "solar", "battery", "electrolyzer", "hydrogen", "salt-cavern", "ammonia", "profast", "pysam", "pyomo"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 import numpy as np
 

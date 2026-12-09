@@ -1,10 +1,12 @@
-# sphinx_gallery_tags = ["wind", "electrolyzer", "hydrogen", "profast", "pysam"]
 """
 Wind Electrolysis Financing
 ===========================
 
 This is some text I don't have to think about, but someone else will.
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["wind", "electrolyzer", "hydrogen", "profast", "pysam"]
+# sphinx_gallery_end_ignore
 
 import openmdao.api as om
 
