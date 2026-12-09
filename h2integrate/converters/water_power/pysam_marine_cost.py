@@ -122,6 +122,14 @@ class PySAMMarineCostConfig(CostModelBaseConfig):
             "eng_and_mgmt_cost",
             "assembly_and_install_cost",
             "other_infrastructure_cost",
+            "plant_commissioning_cost",
+            "site_access_port_staging_cost",
+            "project_contingency_cost",
+            "insurance_during_construction_cost",
+            "reserve_accounts_cost",
+            "other_financial_cost",
+            "operations_cost",
+            "maintenance_cost",
         ]
 
         for key in cost_keys_map:
