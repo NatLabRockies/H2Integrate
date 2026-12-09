@@ -138,16 +138,17 @@ Use the built-in `create_xdsm()` method to generate a static system diagram from
 import os
 
 from h2integrate import H2IntegrateModel
+from h2integrate.core.file_utils import temp_chdir
 
 
-# Change to an example directory
-os.chdir("../../examples/08_wind_electrolyzer/")
+# Temporarily change to an example directory so inputs and outputs are co-located
+with temp_chdir("../../examples/08_wind_electrolyzer/"):
 
-# Build the model from the top-level config file
-h2i_model = H2IntegrateModel("wind_plant_electrolyzer.yaml")
+    # Build the model from the top-level config file
+    h2i_model = H2IntegrateModel("wind_plant_electrolyzer.yaml")
 
-# Write XDSM output to connections_xdsm.pdf
-h2i_model.create_xdsm(outfile="connections_xdsm")
+    # Write XDSM output to connections_xdsm.pdf
+    h2i_model.create_xdsm(outfile="connections_xdsm")
 ```
 
 This creates a PDF named `connections_xdsm.pdf` in your current working directory.
@@ -168,22 +169,23 @@ import os
 import openmdao.api as om
 
 from h2integrate import H2IntegrateModel
+from h2integrate.core.file_utils import temp_chdir
 
 
-# Change to an example directory
-os.chdir("../../examples/08_wind_electrolyzer/")
+# Temporarily change to an example directory so inputs and outputs are co-located
+with temp_chdir("../../examples/08_wind_electrolyzer/"):
 
-# Build and set up the model
-h2i_model = H2IntegrateModel("wind_plant_electrolyzer.yaml")
-h2i_model.setup()
+    # Build and set up the model
+    h2i_model = H2IntegrateModel("wind_plant_electrolyzer.yaml")
+    h2i_model.setup()
 
-# Write interactive N2 HTML diagram
-om.n2(
-    h2i_model.prob,
-    outfile="h2i_n2.html",
-    display_in_notebook=False, # set to True to display in-line in a notebook
-    show_browser=False, # set to True to open in a browser at run time
-)
+    # Write interactive N2 HTML diagram
+    om.n2(
+        h2i_model.prob,
+        outfile="h2i_n2.html",
+        display_in_notebook=False, # set to True to display in-line in a notebook
+        show_browser=False, # set to True to open in a browser at run time
+    )
 ```
 
 Open `h2i_n2.html` in a browser to explore model groups, components, and variable connections.
@@ -195,7 +197,8 @@ from pathlib import Path
 from IPython.display import HTML, display
 
 n2_html = "h2i_n2.html"
-n2_srcdoc = html.escape(Path(n2_html).read_text(encoding="utf-8"))
+with temp_chdir("../../examples/08_wind_electrolyzer/"):
+    n2_srcdoc = html.escape(Path(n2_html).read_text(encoding="utf-8"))
 display(
     HTML(
         f'<div style="width:100%; height:600px; overflow:auto; margin:0; padding:0; border:0;">'
@@ -215,15 +218,16 @@ Once you have the config files defined, you can run the analysis using a simple 
 Here, we will show a script that runs one of the example analyses included in the H2Integrate package.
 
 ```{code-cell} ipython3
-# Change the current working directory
-os.chdir("../../examples/08_wind_electrolyzer/")
+# Temporarily change the current working directory
+with temp_chdir("../../examples/08_wind_electrolyzer/"):
 
-# Create a H2Integrate model
-h2i_model = H2IntegrateModel("wind_plant_electrolyzer.yaml")
+    # Create a H2Integrate model
+    h2i_model = H2IntegrateModel("wind_plant_electrolyzer.yaml")
 
-# Run the model
-h2i_model.run()
+    # Run the model
+    h2i_model.run()
 
+# Optionally, write all inputs and outputs to screen as a table
 # h2i_model.post_process()
 
 # Print the average annual hydrogen produced by the electrolyzer in kg/year
