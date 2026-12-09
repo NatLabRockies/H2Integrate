@@ -143,7 +143,7 @@ from h2integrate.core.file_utils import temp_chdir
 # Temporarily change to an example directory so inputs and outputs are co-located
 with temp_chdir("../../examples/getting_started/data/wind_electrolyzer/"):
 
-    # Build the model from the top-level config file
+s    # Build the model from the top-level config file
     h2i_model = H2IntegrateModel("wind_plant_electrolyzer.yaml")
 
     # Write XDSM output to connections_xdsm.pdf
@@ -178,13 +178,13 @@ with temp_chdir("../../examples/getting_started/data/wind_electrolyzer/"):
     h2i_model = H2IntegrateModel("wind_plant_electrolyzer.yaml")
     h2i_model.setup()
 
-# Write interactive N2 HTML diagram
-om.n2(
-    h2i_model.prob,
-    outfile="h2i_n2.html",
-    display_in_notebook=False, # set to True to display in-line in a notebook
-    show_browser=False, # set to True to open in a browser at run time
-)
+    # Write interactive N2 HTML diagram
+    om.n2(
+        h2i_model.prob,
+        outfile="h2i_n2.html",
+        display_in_notebook=False, # set to True to display in-line in a notebook
+        show_browser=False, # set to True to open in a browser at run time
+    )
 ```
 
 Open `h2i_n2.html` in a browser to explore model groups, components, and variable connections.
@@ -196,7 +196,8 @@ from pathlib import Path
 from IPython.display import HTML, display
 
 n2_html = "h2i_n2.html"
-n2_srcdoc = html.escape(Path(n2_html).read_text(encoding="utf-8"))
+with temp_chdir("../../examples/08_wind_electrolyzer/"):
+    n2_srcdoc = html.escape(Path(n2_html).read_text(encoding="utf-8"))
 display(
     HTML(
         f'<div style="width:100%; height:600px; overflow:auto; margin:0; padding:0; border:0;">'
