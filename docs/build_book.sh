@@ -17,6 +17,7 @@ cd "$SCRIPT_DIR"
 if [[ "${1:-}" == "--clean" ]]; then
     rm -rf _build
     rm -rf auto_examples
+    rm -rf sg_execution_times.rst
     shift
 fi
 
