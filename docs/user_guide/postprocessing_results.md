@@ -260,7 +260,7 @@ solution, summary, price_breakdown = run_profast(profast_model)
 
 Setting `save_profast_config: true` in the finance `model_inputs` of the plant config saves the
 ProFAST configuration of each finance subgroup to the driver's `folder_output` after a run.
-[Example 2](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/02_texas_ammonia)
+[The Texas Ammonia example](../auto_examples/chemicals/run_texas_ammonia.py)
 does this, so running it writes `outputs/profast_output_finance_subgroup_ammonia-ammonia_config.yaml` for the ammonia
 subgroup. First, run Example 2:
 
