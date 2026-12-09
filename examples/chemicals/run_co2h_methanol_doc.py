@@ -6,6 +6,9 @@ Thumbnail Alt Text.
 
 Longer Description.
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["wind", "solar", "electrolyzer", "hydrogen", "co2-hydrogenation", "direct-ocean-capture", "methanol", "pysam"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 from examples.chemicals.data.co2_hydrogenation_doc.plot_co2h_methanol_doc import plot_methanol
 
