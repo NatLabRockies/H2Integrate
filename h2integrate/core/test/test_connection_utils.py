@@ -1,6 +1,30 @@
 import pytest
 
-from h2integrate.core.connection_utils import check_resource_models_are_connected
+from h2integrate.core.connection_utils import (
+    create_technology_graph,
+    check_resource_models_are_connected,
+    validate_technology_interconnections,
+)
+
+
+@pytest.mark.unit
+def test_statistical_connections_do_not_count_as_consumers():
+    connections = [
+        ["source", "consumer", "electricity", "cable"],
+        ["source", "statistics", "electricity", "cable"],
+        ["source", "demand", "electricity", "cable"],
+        ["demand", "statistics", "electricity", "cable"],
+    ]
+    classifiers = {"statistics": "statistical", "demand": "demand"}
+    validate_technology_interconnections(
+        connections, create_technology_graph(connections), classifiers
+    )
+
+    connections.append(["source", "other_consumer", "electricity", "cable"])
+    with pytest.raises(ValueError, match="Consider using a splitter component"):
+        validate_technology_interconnections(
+            connections, create_technology_graph(connections), classifiers
+        )
 
 
 @pytest.mark.unit
