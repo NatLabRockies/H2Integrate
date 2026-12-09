@@ -2,33 +2,36 @@
 Ammonia Synloop
 ===============
 
-Thumbnail Alt Text.
-
-Longer Description.
+Reference hybrid plant with an ammonia synthesis loop drawing from a hydrogen electrolyzer and
+storage.
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["wind", "solar", "battery", "electrolyzer", "hydrogen", "salt-cavern", "ammonia", "profast", "pysam", "pyomo"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 import numpy as np
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
+from h2integrate.core.file_utils import temp_chdir
 from h2integrate.tools.run_cases import modify_tech_config, load_tech_config_cases
 
 
-example_path = EXAMPLE_DIR / "12_ammonia_synloop"
+data_path = EXAMPLE_DIR / "chemicals/data/ammonia_synloop"
 
-# Create a H2Integrate model
-model = H2IntegrateModel(example_path / "12_ammonia_synloop.yaml")
+with temp_chdir(data_path):
+    # Create a H2Integrate model
+    model = H2IntegrateModel("ammonia_synloop.yaml")
 
-# Load cases
-case_file = example_path / "hb_inputs.csv"
-cases = load_tech_config_cases(case_file)
+    # Load cases
+    cases = load_tech_config_cases("hb_inputs.csv")
 
 # Modify and run the model for different cases
-caselist = [
+case_list = [
     "Haber Bosch Big",
     "Haber Bosch Small",
 ]
-for casename in caselist:
-    case = cases[casename]
+for case_name in case_list:
+    case = cases[case_name]
     model = modify_tech_config(model, case)
     # Set battery demand profile to electrolyzer capacity
     # TODO: Update with demand module once it is developed

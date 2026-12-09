@@ -318,12 +318,14 @@ def test_simple_ammonia_example(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("12_ammonia_synloop", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("chemicals/data/ammonia_synloop", None)]
+)
 def test_ammonia_synloop_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "12_ammonia_synloop.yaml")
+    model = H2IntegrateModel(example_folder / "ammonia_synloop.yaml")
 
     # Set battery demand profile to electrolyzer capacity
     demand_profile = np.ones(8760) * 640.0
