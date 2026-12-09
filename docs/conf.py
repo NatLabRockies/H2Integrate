@@ -62,8 +62,6 @@ exclude_patterns = [
     "Thumbs.db",
     ".DS_Store",
     "jupyter_execute",
-    "auto_examples/**/*.ipynb",
-    "auto_examples/**/*.py",
 ]
 
 # The name of the Pygments (syntax highlighting) style to use.
