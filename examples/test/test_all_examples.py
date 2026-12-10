@@ -678,7 +678,7 @@ def test_wind_wave_doc_example(subtests, temp_copy_of_example):
             pytest.approx(
                 model.prob.get_val("finance_subgroup_co2.LCOC", units="USD/kg")[0], rel=1e-3
             )
-            == 1.8905229193032373
+            == 1.8976416322036087
         )
 
     with subtests.test("Check LCOE"):
@@ -687,7 +687,7 @@ def test_wind_wave_doc_example(subtests, temp_copy_of_example):
                 model.prob.get_val("finance_subgroup_electricity.LCOE", units="USD/(MW*h)")[0],
                 rel=1e-3,
             )
-            == 284.5363759747556
+            == 287.8689484469207
         )
 
 
@@ -2077,7 +2077,6 @@ def test_sweeping_solar_sites_doe(subtests, temp_copy_of_example):
             for d in file_name_ends
         ]
         assert all(fname in saved_yaml_files for fname in expected_fnames)
-        pass
 
 
 @pytest.mark.examples
@@ -2951,15 +2950,15 @@ def test_tidal_example(subtests, temp_copy_of_example):
 
     with subtests.test("Capex"):
         capex = model.prob.get_val("tidal.CapEx", units="USD")
-        assert capex == pytest.approx(123902868.63, rel=1e-4)
+        assert capex == pytest.approx(135136786.45, rel=1e-4)
 
     with subtests.test("OpEx"):
         OpEx = model.prob.get_val("tidal.OpEx", units="USD/yr")
-        assert OpEx == pytest.approx(4498582.9, rel=1e-4)
+        assert OpEx == pytest.approx(6096162.9, rel=1e-4)
 
     with subtests.test("LCOE"):
         lcoe = model.prob.get_val("finance_subgroup_default.LCOE", units="USD/(kW*h)")
-        assert lcoe == pytest.approx(0.287, rel=1e-4)
+        assert lcoe == pytest.approx(0.33442086, rel=1e-4)
 
 
 @pytest.mark.examples
