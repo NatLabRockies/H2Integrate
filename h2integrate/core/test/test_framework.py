@@ -14,6 +14,7 @@ from h2integrate import (
     ROOT_DIR,
     EXAMPLE_DIR,
     H2IntegrateModel,
+    load_yaml,
     load_tech_yaml,
     load_plant_yaml,
     load_driver_yaml,
@@ -2073,3 +2074,55 @@ def test_invalid_shared_demand_profile_shape(demand_threshold_config):
     demand["model_inputs"]["performance_parameters"]["demand_profile"] = [1.0, 2.0]
     with pytest.raises(ValueError, match="broadcast"):
         H2IntegrateModel(demand_threshold_config)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("36_nuclear_reactor_htse", None)]
+)
+def test_nonlinear_solver_options(subtests, temp_copy_of_example):
+    example_folder = temp_copy_of_example
+    plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
+    plant_config["plant"]["simulation"]["nl_solver_options"]["iprint"] = 0
+    plant_config["plant"]["simulation"]["nl_solver_options"]["rtol"] = 1e-12
+    plant_config["plant"]["simulation"]["nl_solver_options"].update({"debug_print": True})
+    config = {
+        "technology_config": example_folder / "tech_config.yaml",
+        "driver_config": example_folder / "driver_config.yaml",
+        "plant_config": plant_config,
+    }
+
+    h2i = H2IntegrateModel(config)
+    with subtests.test("cyclic connections"):
+        assert h2i._has_cycles
+
+    with subtests.test("solver options are updated"):
+        assert h2i.plant.nonlinear_solver.options["iprint"] == 0, "iprint"
+        assert h2i.plant.nonlinear_solver.options["rtol"] == 1e-12, "rtol"
+        assert h2i.plant.nonlinear_solver.options["debug_print"] is True, "debug_print"
+        assert h2i.plant.nonlinear_solver.options["atol"] == 1e-10, "atol default"
+        assert h2i.plant.nonlinear_solver.options["maxiter"] == 10, "maxiter default"
+
+    plant_config["plant"]["simulation"]["nl_solver_options"].update(
+        {"solver_option_kwargs": {"rtol": 1e-12}}
+    )
+    with pytest.raises(AttributeError) as excinfo:
+        h2i = H2IntegrateModel(config)
+    err = str(excinfo.value)
+    assert "Duplicated definition of solver option(s): ['rtol']" in err
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("35_system_level_control/yes_hydrogen", None)]
+)
+@pytest.mark.parametrize("old_options", [{}, {"max_iter": 47, "convergence_tolerance": 0.001}])
+def test_legacy_slc_solver_options_rejected(temp_copy_of_example, old_options):
+    example_folder = temp_copy_of_example
+    plant_config = load_yaml(example_folder / "plant_config.yaml")
+    plant_config["system_level_control"]["solver_options"] = old_options
+
+    with pytest.raises(
+        ValueError, match=r"system_level_control\.solver_options.*nl_solver_options"
+    ):
+        plant_config = load_plant_yaml(plant_config)
