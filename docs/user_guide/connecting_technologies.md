@@ -33,6 +33,13 @@ There are two connection formats:
 - **variable_name**: The type of variable being transported (e.g., "electricity", "hydrogen", "ammonia")
 - **transport_type**: The transport component to use (e.g., "cable", "pipe")
 
+For commodity transport connections, a technology normally sends each commodity to at most one
+non-demand destination and receives it from at most one source. Use a splitter to supply multiple
+destinations or a combiner to receive from multiple sources. Different commodities are counted
+separately. A source feeding storage may have up to two output connections for that commodity.
+Demand-classified reporting components do not count as destinations, but routing a commodity both
+directly to a consumer and through a demand component to another consumer would double-count it.
+
 ```{note}
 "cable" and "pipe" are transport components that are internal to H2I and do not need to be defined in the technology configuration file. The "cable" can only transport electricity, and the "pipe" can transport a handful of commodities that are commonly used in H2I models (such as hydrogen, co2, methanol, ammonia, water, etc). To transport a commodity that is *not* supported with by "cable" or "pipe" transporters, the `GenericTransporterPerformanceModel` can be used instead. Example usage of the generic transporter is available in Example 21.
 ```
@@ -96,21 +103,15 @@ For example, a threshold statistics model (`ThresholdStatisticsPerformanceModel`
 ```yaml
 technology_interconnections: [
   ["electrical_load_demand", "threshold_stats", ["electricity_demand", "electricity_threshold"]],
+  ["electrical_load_demand", "other_stats", ["electricity_demand", "electricity_threshold"]],
 ]
 ```
 
-No additional `connect` or `set_input_defaults` call is needed for this connection.
-The default is registered on the source demand input at the top-level model as metadata for the shared Auto-IVC output.
-When no explicit output drives the demand, OpenMDAO connects that Auto-IVC output to the demand and every connected destination.
-`set_input_defaults` declares the default value and units; it does not directly assign values to each component input.
-Those inputs receive the shared source value when the model runs, so listing inputs before running may still show component defaults.
-H2Integrate does not call `set_input_defaults` on each destination input; their configured defaults
-do not need to match the demand input's default.
-Each source default is registered once, even when it feeds multiple destinations, avoiding duplicate-default warnings.
+Unlike commodity transport connections, these input-to-input connections can share one demand
+input with multiple destinations without a splitter. No additional `connect` or
+`set_input_defaults` call is needed for this connection.
 When the demand input is not connected to the output of an upstream component, it can still be updated after setup using `h2i.prob.set_val("electrical_load_demand.electricity_demand", values, units="MW")`; the connected `threshold_stats.electricity_threshold` receives the updated value.
 Setting `threshold_stats.electricity_threshold` with `set_val` also updates the shared source, including the demand and other connected inputs; it does not create an independent threshold.
-Unlike `set_input_defaults`, `set_val` changes the source value rather than declaring default metadata.
-See OpenMDAO's [comparison of `set_input_defaults` and `set_val`](https://openmdao.org/newdocs/versions/latest/features/core_features/running_your_models/set_input_defaults.html#how-the-set-input-defaults-function-differs-from-the-set-val-function).
 If the output of an upstream technology is connected to the demand input, that output supplies the shared value instead of the configured default.
 Connected inputs may use compatible but different units; OpenMDAO converts between them.
 
@@ -123,6 +124,21 @@ technology_interconnections: [
   ["electrical_load_demand", "threshold_stats", ["electricity_flexible_demand_profile", "electricity_threshold"]],
 ]
 ```
+
+##### Shared input defaults
+
+For demand inputs, H2Integrate registers the configured default on the source input at the top-level
+model as metadata for the shared Auto-IVC output. When no explicit output drives the demand,
+OpenMDAO connects that Auto-IVC output to the demand and every connected destination.
+`set_input_defaults` declares the default value and units; it does not directly assign values to each
+component input. Those inputs receive the shared source value when the model runs, so listing inputs
+before running may still show component defaults.
+H2Integrate does not call `set_input_defaults` on each destination input; their configured defaults
+do not need to match the demand input's default.
+Each source default is registered once, even when it feeds multiple destinations, avoiding
+duplicate-default warnings. Unlike `set_input_defaults`, `set_val` changes the source value rather
+than declaring default metadata.
+See OpenMDAO's [comparison of `set_input_defaults` and `set_val`](https://openmdao.org/newdocs/versions/latest/features/core_features/running_your_models/set_input_defaults.html#how-the-set-input-defaults-function-differs-from-the-set-val-function).
 
 ```{note}
 OpenMDAO needs one unambiguous default for an input shared by two connected inputs.

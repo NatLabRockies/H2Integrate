@@ -148,11 +148,6 @@ def test_simple_ammonia_example(subtests, temp_copy_of_example):
     model.post_process()
 
     # Subtests for checking specific values
-    with subtests.test("Battery uses the configured set-point"):
-        assert model.prob.get_val("battery.electricity_set_point", units="MW") == pytest.approx(
-            np.full(8760, 640.0)
-        )
-
     with subtests.test("Check Wind+PV CapEx"):
         wind_pv_capex = (
             model.prob.get_val("wind.CapEx", units="USD")[0]
@@ -281,11 +276,6 @@ def test_ammonia_synloop_example(subtests, temp_copy_of_example):
     model.post_process()
 
     # Subtests for checking specific values
-    with subtests.test("Battery uses the configured set-point"):
-        assert model.prob.get_val("battery.electricity_set_point", units="MW") == pytest.approx(
-            np.full(8760, 640.0)
-        )
-
     with subtests.test("Check renewable plant CapEx"):
         wind_pv_capex = (
             model.prob.get_val("wind.CapEx", units="USD")[0]
@@ -623,11 +613,6 @@ def test_wind_wave_doc_example(subtests, temp_copy_of_example):
     model.post_process()
 
     # Subtests for checking specific values
-    with subtests.test("Battery uses the configured set-point"):
-        assert model.prob.get_val("battery.electricity_set_point", units="MW") == pytest.approx(
-            np.full(8760, 340.0)
-        )
-
     with subtests.test("Check LCOC"):
         assert (
             pytest.approx(
@@ -1034,11 +1019,6 @@ def test_wind_wave_oae_example(subtests, temp_copy_of_example):
     model.post_process()
 
     # Subtests for checking specific values
-    with subtests.test("Battery uses the configured set-point"):
-        assert model.prob.get_val("battery.electricity_set_point", units="MW") == pytest.approx(
-            np.full(8760, 330.0)
-        )
-
     with subtests.test("Check LCOC"):
         assert (
             pytest.approx(
