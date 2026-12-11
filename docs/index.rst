@@ -19,9 +19,10 @@ H2Integrate - Holistic Hybrids Optimization and Design Tool
    :alt: License
    :target: https://opensource.org/licenses/BSD-3-Clause
 
-.. image:: https://zenodo.org/badge/DOI/10.5281/zenodo.17903150.svg
-   :alt: DOI 10.5281/zenodo.17903150
-   :target: https://zenodo.org/records/17903150
+.. image:: https://zenodo.org/badge/DOI/10.5281/zenodo.17903149.svg
+   :alt: DOI 10.5281/zenodo.17903149
+   :target: https://doi.org/10.5281/zenodo.17903149
+
 
 
 H2Integrate (H2I) is an open-source Python package for hybrid systems engineering design and technoeconomic analysis.
@@ -179,7 +180,7 @@ Additionally, H2Integrate tracks the flow of electricity, molecules (e.g., hydro
    Appropriate time step bounds are included as class attributes when non-hourly time steps are permitted.
    Check individual model docs and definitions for time step bounds for individual models. All models in a given simulation must be compatible with the specified time step.
 
-For each technology there are 4 different types of models: control, performance, cost, and finance. These model categories allow for modular pieces to be brought in or re-used throughout H2Integrate, as well as ease of development and organization. Note that the only required models for a technology are performance and cost, while control and finance are optional. The figure below shows these four categories and some of the technologies included in H2Integrate. For a full list of models available, please see `Model Overview <user_guide/model_overview.md>`__.
+For each technology there are 4 different types of models: control, performance, cost, and finance. These model categories allow for modular pieces to be brought in or reused throughout H2Integrate, as well as ease of development and organization. Note that the only required models for a technology are performance and cost, while control and finance are optional. The figure below shows these four categories and some of the technologies included in H2Integrate. For a full list of models available, please see `Model Overview <user_guide/model_overview.md>`__.
 
 .. image:: tech-model.png
    :alt: A representation of a single technology model in H2Integrate
