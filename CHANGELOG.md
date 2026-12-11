@@ -47,11 +47,13 @@
 - Updated the GOES API solar resource models to have an upper-bound resource year validator of 2025 [PR 1006](https://github.com/NatLabRockies/H2Integrate/pull/1006)
 - Added combustion turbine documentation and a tested example that uses statistical models to quantify electricity shortfalls and turbine headroom. [PR 987](https://github.com/NatLabRockies/H2Integrate/pull/987)
 - Configure nonlinear plant solvers for system-level control and cyclic connections under `plant.simulation.nl_solver_options`. [PR 1012](https://github.com/NatLabRockies/H2Integrate/pull/1012)
+- Updated ProFastBase so that refurbishment schedules are provided as a dictionary, preventing replacement occurring during non-operational years [PR 1014](https://github.com/NatLabRockies/H2Integrate/pull/1014)
 - Expanded automated checks with spelling and large-file hooks, bounded Ruff rules, documentation consistency tests, a required changelog update, and pull-request size and generated-artifact checks. [PR 997](https://github.com/NatLabRockies/H2Integrate/pull/997)
 - Updated ProFastBase so that refurbishment schedules are provided as a dictionary, preventing replacement occurring during non-operational years [PR 1014](https://github.com/NatLabRockies/H2Integrate/pull/1014)
 - Adds a context manager to temporarily change directories [PR 1026](https://github.com/NatLabRockies/H2Integrate/pull/1026)
 - Constrains NREL-PySAM to 7.x pending PySAM 8 compatibility work. [PR 1026](https://github.com/NatLabRockies/H2Integrate/pull/1026)
 - Added `load_profast_from_config` to rebuild and re-run a ProFAST object from a config saved with `save_profast_config` and choose whether or not to run a solve (to get LCO). Outputs the profast object for plotting and also outputs some basic results from the profast run. [PR 1001](https://github.com/NatLabRockies/H2Integrate/pull/1001)
+- Updated `ProFastBase` so that operating life data is extrapolated to finance calendar years to handle installation period with partial years [PR 1027](https://github.com/NatLabRockies/H2Integrate/pull/1027)
 
 ## 0.10.0 [October 12, 2026]
 

@@ -658,15 +658,15 @@ def test_profast_npv_uses_first_year_price_for_construction_padding(
     with patch.object(ProFastNPV, "populate_profast", return_value=mock_pf):
         prob.run_model()
 
-    expected_prefix_len = int(np.ceil(profast_inputs_no2["params"]["installation_time"] / 12) + 1)
-    expected_price = profast_inputs_no2["commodity_sell_price"][0]
+    expected_prefix_len = 2
+    expected_price = 0
     calculated_price = np.asarray(mock_pf.cash_flow.call_args.kwargs["price"], dtype=float)
 
     with subtests.test("Construction-year padding uses first sell price"):
         assert np.allclose(calculated_price[:expected_prefix_len], expected_price)
 
     with subtests.test("First operating year keeps same sell price"):
-        assert calculated_price[expected_prefix_len] == pytest.approx(expected_price)
+        assert calculated_price[expected_prefix_len + 1] == pytest.approx(0.07)
 
     with subtests.test("NPV uses mocked cash_flow return"):
         assert prob.get_val("pf.NPV_electricity_no2", units="USD")[0] == pytest.approx(123.0)

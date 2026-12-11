@@ -661,6 +661,51 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
         profast_options.setdefault("profast_output_description", self.__class__.__name__)
         self.profast_options = ProFASTOptions.from_dict(profast_options)
 
+    def weighted_array_adjustment(self, lifetime_arr, operating_ratio):
+        """Extrapolate results over the plant life based on the fraction of the financial
+        year that it's operating. This takes a weighted average of values across years.
+        The sum of the returned value equals the sum of the ``lifetime_arr``
+
+        Args:
+            lifetime_arr (np.ndarray): array containing operational results per year of the
+                plant life
+            operating_ratio (np.ndarray): operating ratio of each year in the financial plant life,
+                must be either the same length as lifetime_arr or have a length of
+                ``len(lifetime_arr) + 1``
+
+        Raises:
+            ValueError: operating_ratio is incompatible length.
+
+        Returns:
+            np.ndarray: lifetime_arr results extrapolated to be the same length as the
+            operating_ratios.
+        """
+
+        if len(operating_ratio) == len(lifetime_arr):
+            # no need to extrapolate values, return as-is
+            return lifetime_arr
+
+        if len(operating_ratio) > (len(lifetime_arr) + 1):
+            msg = (
+                f"Cannot do weighted array with when `operating_ratio`"
+                f"islength {len(operating_ratio)} (should be length {len(lifetime_arr)} "
+                f"or {len(lifetime_arr) + 1})"
+            )
+            raise ValueError(msg)
+
+        # sum(weights) is 1
+        weights = [operating_ratio[0], operating_ratio[-1]]
+
+        # NOTE: could update this function to take in a pad_value number for the start
+        # and end instead of using 0 (useful for ProFastNPV model)
+        v1 = np.concat([np.array(lifetime_arr), np.zeros(1)])
+        v2 = np.concat([np.zeros(1), np.array(lifetime_arr)])
+        offset_yrs = np.hstack([v1.reshape(len(v1), 1), v2.reshape(len(v2), 1)])
+        weighted_arr = np.average(offset_yrs, axis=1, weights=weights)
+
+        # could check that the sum of the original array and the weighted array are nearly equal
+        return weighted_arr
+
     def populate_profast(self, inputs):
         """Populate and configure the ProFAST financial model for analysis.
 
@@ -677,7 +722,7 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
         self.coproduct_cost_settings.__setattr__("unit", self.price_units.replace("USD", "$"))
 
         # create years of operation list
-        years_of_operation = create_years_of_operation(
+        years_of_operation, operating_ratio = create_years_of_operation(
             self.params.plant_life,
             self.params.analysis_start_year,
             self.params.installation_time,
@@ -698,11 +743,10 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
 
         # calculate capacity and total production based on commodity type
         capacity = inputs[f"rated_{self.options['commodity_type']}_production"][0] * 24
-        utilization = dict(zip(years_of_operation, inputs["capacity_factor"]))
+        capacity_factor = self.weighted_array_adjustment(inputs["capacity_factor"], operating_ratio)
+        utilization = dict(zip(years_of_operation, capacity_factor))
         total_production = (
-            inputs["capacity_factor"]
-            * inputs[f"rated_{self.options['commodity_type']}_production"]
-            * 8760
+            capacity_factor * inputs[f"rated_{self.options['commodity_type']}_production"] * 8760
         )
 
         # define profast parameters for capacity and utilization
@@ -756,6 +800,7 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
                         * tech_capex_info["replacement_cost_percent"]
                     )
 
+                refurb_schedule = self.weighted_array_adjustment(refurb_schedule, operating_ratio)
                 # refurbishment should be a dictionary to prevent replacements in construction years
                 refurb_dict_keys = construction_years + years_of_operation
                 refurb_dict_vals = non_replacement_years + list(refurb_schedule)
@@ -792,7 +837,10 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
             # add VarOpEx cost to tech-specific variable cost entry
 
             # if VarOpEx is positive, treat as a feedstock
-            varopex_adjusted_tech = inputs[f"varopex_adjusted_{tech}"]
+            # varopex_adjusted_tech = inputs[f"varopex_adjusted_{tech}"]
+            varopex_adjusted_tech = self.weighted_array_adjustment(
+                inputs[f"varopex_adjusted_{tech}"], operating_ratio
+            )
 
             if np.any(varopex_adjusted_tech >= 0):
                 varopex_cost_per_unit_commodity = varopex_adjusted_tech / total_production

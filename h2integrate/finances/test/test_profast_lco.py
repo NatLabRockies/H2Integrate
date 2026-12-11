@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 import openmdao.api as om
 from pytest import fixture
@@ -179,6 +180,116 @@ def test_profast_comp(profast_inputs_no1, fake_filtered_tech_config, fake_cost_d
             pytest.approx(lcoe_breakdown["LCOE: natural_gas OpEx ($/kW*h)"], rel=1e-6)
             == 0.0029186880319634705
         )
+
+
+@pytest.mark.regression
+def test_profast_comp_varying_install_period(
+    profast_inputs_no1, fake_filtered_tech_config, fake_cost_dict, subtests
+):
+    plant_life = 30
+
+    def _run_profast(install_period, refurb_period, refurb_cost_ratio):
+        profast_inputs_no1["params"]["installation_time"] = install_period
+        pv_refurb_schedule = np.zeros(plant_life)
+
+        if refurb_cost_ratio is not None:
+            fake_filtered_tech_config["solar"]["model_inputs"].update(
+                {
+                    "financial_parameters": {
+                        "capital_items": {"replacement_cost_percent": refurb_cost_ratio}
+                    }
+                }
+            )
+            pv_refurb_schedule[refurb_period:plant_life:refurb_period] = 1.0
+
+        else:
+            if "financial_parameters" in fake_filtered_tech_config["solar"]["model_inputs"]:
+                fake_filtered_tech_config["solar"]["model_inputs"].pop("financial_parameters")
+
+        mean_hourly_production = 500000.0
+        prob = om.Problem()
+        plant_config = {
+            "plant": {
+                "plant_life": plant_life,
+            },
+            "finance_parameters": {"model_inputs": profast_inputs_no1},
+        }
+        pf = ProFastLCO(
+            driver_config={},
+            plant_config=plant_config,
+            tech_config=fake_filtered_tech_config,
+            commodity_type="electricity",
+            description="no1",
+        )
+        ivc = om.IndepVarComp()
+
+        ivc.add_output("rated_electricity_production", mean_hourly_production, units="kW")
+        ivc.add_output(
+            "capacity_factor", [1.0] * plant_config["plant"]["plant_life"], units="unitless"
+        )
+
+        prob.model.add_subsystem("ivc", ivc, promotes=["*"])
+        prob.model.add_subsystem(
+            "pf", pf, promotes=["rated_electricity_production", "capacity_factor"]
+        )
+        prob.setup()
+        for variable, cost in fake_cost_dict.items():
+            units = "USD" if "capex" in variable else "USD/year"
+            prob.set_val(f"pf.{variable}", cost, units=units)
+
+        prob.set_val("pf.replacement_schedule_solar", pv_refurb_schedule, units="unitless")
+
+        prob.run_model()
+
+        lcoe = prob.get_val("pf.LCOE_no1", units="USD/(MW*h)")[0]
+        lco_breakdown = prob.get_val("pf.LCOE_no1_breakdown")
+        return lcoe, lco_breakdown
+
+    expected_lcoe_15month_no_refurb = 56.00525901301676
+    expected_lcoe_15month_with_refurb = 56.098091501723886
+    install_periods = [6, 12, 15, 18, 21, 24, 36]
+    previous_lco = 0.0
+    with subtests.test("No refurbishment, LCO increases with install period"):
+        for prd in install_periods:
+            lcoe, breakdown = _run_profast(prd, 8, None)
+            assert lcoe > previous_lco, (
+                f"install period of {prd} should be higher than {previous_lco:.2f}"
+            )
+            assert pytest.approx(lcoe, rel=1e-6) == breakdown["LCOE: Total ($/kW*h)"] * 1e3, (
+                f"Install period {prd} LCO breakdown mismatch"
+            )
+            previous_lco = float(lcoe)
+
+            if prd == 15:
+                with subtests.test("LCOE at 15 months (without replacements)"):
+                    assert pytest.approx(expected_lcoe_15month_no_refurb, rel=1e-6) == lcoe
+
+    previous_lco = 0.0
+    with subtests.test("With refurbishment, LCO increases with install period"):
+        for prd in install_periods:
+            lcoe, breakdown = _run_profast(prd, 8, 0.75)
+            assert lcoe > previous_lco, (
+                f"install period of {prd} should be higher than {previous_lco:.2f}"
+            )
+            assert pytest.approx(lcoe, rel=1e-6) == breakdown["LCOE: Total ($/kW*h)"] * 1e3, (
+                f"Install period {prd} LCO breakdown mismatch"
+            )
+            previous_lco = float(lcoe)
+            if prd == 15:
+                with subtests.test("LCOE at 15 months (with replacements)"):
+                    assert pytest.approx(expected_lcoe_15month_with_refurb, rel=1e-6) == lcoe
+
+    previous_lco = 0.0
+    with subtests.test("With 18 month install, LCO increases with more frequent refurbishments"):
+        for refurb in np.arange(17, 1, -1):
+            lcoe, breakdown = _run_profast(18, refurb, 0.75)
+            assert lcoe > previous_lco, (
+                f"refurb period of {refurb} should be higher than {previous_lco:.2f}"
+            )
+            assert pytest.approx(lcoe, rel=1e-6) == breakdown["LCOE: Total ($/kW*h)"] * 1e3, (
+                f"Refurb period {refurb} LCO breakdown mismatch"
+            )
+            previous_lco = float(lcoe)
 
 
 @pytest.mark.regression
