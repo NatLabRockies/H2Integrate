@@ -36,6 +36,8 @@ H2Integrate grew from projects that needed to model and analyze complex hybrid e
 
 Browse the example workflows in the GitHub repository: https://github.com/NatLabRockies/H2Integrate/tree/main/examples
 
+For a listing of publications powered by H2Integrate, please see our :ref:`Publications page <publications>`
+
 What is H2Integrate?
 ====================
 
@@ -61,6 +63,7 @@ The H2Integrate tool is built on top of `NASA's OpenMDAO framework <https://gith
    auto_examples/index
    developer_guide/index
    misc_resources/changelog
+   publications
 
 .. grid:: 1 1 2 3
     :gutter: 2 3 4 4
@@ -215,48 +218,11 @@ Like REopt, SAM also does not model loads or end-uses but accepts timeseries dat
 
 H2Integrate goes into more component-level details than those tools, especially in terms of nonlinear physics-based modeling and design.
 
-************
-Publications
-************
-
-For more context about H2Integrate and analyses performed using the tool, see the publications below.
-PDFs are available in the linked titles.
-
-.. note::
-   H2Integrate was previously known as GreenHEART, and some publications or references may refer to it by that name.
-
-
-Techno-economic analysis of low-carbon hydrogen production pathways for decarbonizing steel and ammonia production
-==================================================================================================================
-
-Reznicek, E.P., et al. "`Techno-economic analysis of low-carbon hydrogen production pathways for decarbonizing steel and ammonia production. <https://www.cell.com/cell-reports-sustainability/pdfExtended/S2949-7906(25)00034-5>`__" Cell Reports Sustainability. Vol. 2. No. 4. Elsevier, 2025.
-
-Nationwide techno-economic analysis of clean hydrogen production powered by a hybrid renewable energy plant for over 50,000 locations in the United States
-==========================================================================================================================================================
-
-Grant, E., et al. "`Hybrid power plant design for low-carbon hydrogen in the United States. <https://iopscience.iop.org/article/10.1088/1742-6596/2767/8/082019/pdf>`__" Journal of Physics: Conference Series. Vol. 2767. No. 8. IOP Publishing, 2024.
-
-Exploring the role of producing low-carbon hydrogen using water electrolysis powered by offshore wind in facilitating the United States' transition to a net-zero emissions economy by 2050
-===========================================================================================================================================================================================
-
-Brunik, K., et al. "`Potential for large-scale deployment of offshore wind-to-hydrogen systems in the United States. <https://iopscience.iop.org/article/10.1088/1742-6596/2767/6/062017/pdf>`__" Journal of Physics: Conference Series. Vol. 2767. No. 6. IOP Publishing, 2024.
-
-Examining how tightly-coupled gigawatt-scale wind- and solar-sourced H2 depends on the ability to store and deliver otherwise-curtailed H2 during times of shortages
-====================================================================================================================================================================
-
-Breunig, Hanna, et al. "`Hydrogen Storage Materials Could Meet Requirements for GW-Scale Seasonal Storage and Green Steel. <https://assets-eu.researchsquare.com/files/rs-4326648/v1_covered_338a5071-b74b-4ecd-9d2a-859e8d988b5c.pdf?c=1716199726>`__" (2024).
-
-DOE Hydrogen Program review presentation of H2Integrate
-=======================================================
-
-King, J. and Hammond, S. "`Integrated Modeling, TEA, and Reference Design for Renewable Hydrogen to Green Steel and Ammonia - GreenHEART <https://www.hydrogen.energy.gov/docs/hydrogenprogramlibraries/pdfs/review24/sdi001_king_2024_o.pdf?sfvrsn=a800ca84_3>`__" (2024).
-
 *****************
 Software Citation
 *****************
 
 If you use this software in your work, please cite using the following BibTeX:
-
 
 .. code-block:: bibtex
 
