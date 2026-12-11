@@ -279,6 +279,18 @@ def test_profast_comp_varying_install_period(
                 with subtests.test("LCOE at 15 months (with replacements)"):
                     assert pytest.approx(expected_lcoe_15month_with_refurb, rel=1e-6) == lcoe
 
+    previous_lco = 0.0
+    with subtests.test("With 18 month install, LCO increases with more frequent refurbishments"):
+        for refurb in np.arange(17, 1, -1):
+            lcoe, breakdown = _run_profast(18, refurb, 0.75)
+            assert lcoe > previous_lco, (
+                f"refurb period of {refurb} should be higher than {previous_lco:.2f}"
+            )
+            assert pytest.approx(lcoe, rel=1e-6) == breakdown["LCOE: Total ($/kW*h)"] * 1e3, (
+                f"Refurb period {refurb} LCO breakdown mismatch"
+            )
+            previous_lco = float(lcoe)
+
 
 @pytest.mark.regression
 def test_profast_comp_coproduct(
