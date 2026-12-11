@@ -98,7 +98,7 @@ html_context = {
 }
 
 html_static_path = ["_static"]
-bibtex_bibfiles = ["refs.bib"]
+bibtex_bibfiles = ["refs.bib", "pubs.bib"]
 
 
 # -- Options for Autodoc ---------------------------------------------------------------------------
