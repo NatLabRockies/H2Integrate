@@ -211,6 +211,8 @@ class PYSAMSolarPlantPerformanceModel(SolarPerformanceBaseClass):
         self.add_output("system_capacity_AC", val=0.0, units="kW", desc="PV rated capacity in AC")
 
         design_dict = self.config.create_input_dict()
+
+        # unless user-specified, don't run a lifetime simulation
         design_dict["Lifetime"] = {"system_use_lifetime_output": 0}
 
         # update design_dict if user provides non-empty design information
