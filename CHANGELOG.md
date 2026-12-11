@@ -56,6 +56,7 @@
 ### Documentation Refactor
 
 - Converts the site from a Jupyter Book basis to the Pydata Sphinx Theme with a reorganization of the layout for easier site perusal. Additionally, the site now adopts the Sphinx-Gallery tool to utilize the examples folder with minimal modification and easily link examples to related user guides. [PR 985](https://github.com/NatLabRockies/H2Integrate/pull/985)
+- Updates the API documentation to use only the module name, not full module path, and same for function and class objects within the module documentation page. [PR 1034](https://github.com/NatLabRockies/H2Integrate/pull/1034)
 
 ## 0.10.0 [October 12, 2026]
 
