@@ -267,6 +267,7 @@ config = {
             "hhv": 39.4,  # kWh/kg
             "eol_eff_percent_loss": 10.0,  # percent
             "include_degradation_penalty": True,
+            # "degradation_penalty": 0,  # example value, adjust as needed
             "degradation_penalty": voltage_drop_per_hour * -1,  # example value, adjust as needed
         }
     }
