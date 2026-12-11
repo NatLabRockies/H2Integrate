@@ -1,8 +1,15 @@
 """Tests for core file utilities."""
 
+from pathlib import Path
+
 import pytest
 
-from h2integrate.core.file_utils import load_component_config, check_file_format_for_csv_generator
+from h2integrate import EXAMPLE_DIR
+from h2integrate.core.file_utils import (
+    temp_chdir,
+    load_component_config,
+    check_file_format_for_csv_generator,
+)
 
 
 CSV_ROWS = "25000.0,5.0\n50000.0,10.0\n"
@@ -126,3 +133,15 @@ def test_csv_generator_check_rejects_invalid_columns(tmp_path, column, message):
     assert check_file_format_for_csv_generator(csv_fpath, DRIVER_CONFIG) is False
     with pytest.raises(ValueError, match=message):
         check_file_format_for_csv_generator(csv_fpath, DRIVER_CONFIG, check_only=False)
+
+
+@pytest.mark.unit
+def test_temp_chdir():
+    """Testing for ``temp_chdir``."""
+    current_dir = Path().absolute()
+    new_dir = EXAMPLE_DIR
+
+    assert Path.cwd() == current_dir
+    with temp_chdir(new_dir):
+        assert Path.cwd() == EXAMPLE_DIR
+    assert Path.cwd() == current_dir

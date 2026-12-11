@@ -27,6 +27,10 @@ class ProFastNPV(ProFastBase):
 
     Outputs:
         NPV_<commodity> (float): Net Present Value of the commodity in USD.
+
+    Notes:
+        If ``save_profast_config`` is True in the finance ``model_inputs``, the ProFAST config
+        and the sell price profile passed to ``pf.cash_flow`` are written to a single .yaml file.
     """
 
     def add_model_specific_outputs(self):
