@@ -143,15 +143,16 @@ class PySAMMarineCostConfig(CostModelBaseConfig):
 def _calculate_default_electrical_infrastructure_cost(
     config: PySAMMarineCostConfig, device_rating_kw: float, num_devices: float
 ) -> float:
-    """Estimate electrical infrastructure cost using the previous MHK cost relationships.
+    """Estimate electrical infrastructure cost using the MHK cost relationships from
+    `PySAM v7 <https://github.com/NatLabRockies/ssc/blob/2025.4.7.r0.ssc.301/ssc/cmod_mhk_costs.cpp>`_.
 
     Args:
-        config: Cost-model configuration.
-        device_rating_kw: Rated power per device in kW.
-        num_devices: Number of devices in the system.
+        config (dict-like): Cost-model configuration.
+        device_rating_kw (float): Rated power per device in kW.
+        num_devices (int): Number of devices in the system.
 
     Returns:
-        Estimated electrical infrastructure cost in dollars.
+        float: Estimated electrical infrastructure cost in dollars.
     """
     devices_per_row = num_devices / config.number_rows
 
@@ -255,46 +256,55 @@ class PySAMMarineCostModel(CostModelBaseClass):
     def _get_electrical_infrastructure_cost(
         self, device_rating_kw: float, num_devices: float
     ) -> float:
-        """Resolve the electrical infrastructure cost and assign its PySAM 8 input.
+        """Calculate the electrical infrastructure cost and assign to the cost model.
+        The electricial infrastructure cost is not output by the MhkCosts model in PySAM.
+        This method calculates the electrical infrastructure cost as shown in the version 8
+        `Source code <https://github.com/natlabrockies/ssc/blob/develop/ssc/cmod_mhk_costs.cpp>`_.
 
         Args:
-            device_rating_kw: Rated power per device in kW.
-            num_devices: Number of devices in the system.
+            device_rating_kw (float): Rated power per device in kW.
+            num_devices (int): Number of devices in the system.
 
         Returns:
-            Electrical infrastructure cost in dollars.
+            float: Electrical infrastructure cost in dollars.
         """
         cost_options = self.config.pysam_cost_options.get("MHKCosts", {})
-        modeled_cost = cost_options.get("elec_infras_cost_modeled")
-        if modeled_cost is None:
-            modeled_cost = _calculate_default_electrical_infrastructure_cost(
-                self.config, device_rating_kw, num_devices
-            )
-        self.cost_model.value("elec_infras_cost_modeled", modeled_cost)
 
-        method = cost_options.get("elec_infras_cost_method", 2)
+        method = int(cost_options.get("elec_infras_cost_method", 2))
+
+        if method == 2:
+            # elec_infras_cost_modeled is used if the method is 2
+            modeled_cost = cost_options.get("elec_infras_cost_modeled")
+            if modeled_cost is None:
+                # calculate with v7 equations
+                modeled_cost = _calculate_default_electrical_infrastructure_cost(
+                    self.config, device_rating_kw, num_devices
+                )
+            # below line is unnecessary for PySAM calcs
+            self.cost_model.value("elec_infras_cost_modeled", modeled_cost)
+            return modeled_cost
+
         cost_input = cost_options.get("elec_infras_cost_input")
         system_capacity_kw = device_rating_kw * num_devices
+
+        if method in [0, 1, 4] and cost_input is None:
+            # elec_infras_cost_input is used if the method is 0/1/4
+            raise ValueError(f"elec_infras_cost_input is required when the method is {method}.")
+
         if method == 0:
-            if cost_input is None:
-                raise ValueError("elec_infras_cost_input is required when the method is 0.")
             return cost_input * system_capacity_kw
         if method == 1:
-            if cost_input is None:
-                raise ValueError("elec_infras_cost_input is required when the method is 1.")
             return cost_input
-        if method == 2:
-            return modeled_cost
         if method == 3:
+            # elec_infras_cost_total is used if the method is 3
             cost_total = cost_options.get("elec_infras_cost_total")
             if cost_total is None:
                 raise ValueError("elec_infras_cost_total is required when the method is 3.")
             return cost_total
         if method == 4:
-            if cost_input is None:
-                raise ValueError("elec_infras_cost_input is required when the method is 4.")
             r_value = cost_options.get("elec_infras_cost_rvalue")
             if r_value is None or not 0 <= r_value < 1:
+                # elec_infras_cost_rvalue is required if method is 4
                 raise ValueError("elec_infras_cost_rvalue must be in the range [0, 1).")
             return cost_input * -math.log1p(-r_value) / math.log(2)
 
