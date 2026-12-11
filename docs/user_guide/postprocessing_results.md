@@ -269,7 +269,6 @@ import os
 from copy import deepcopy
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel, load_yaml

@@ -4,6 +4,8 @@ import numpy as np
 import pandas as pd
 import ProFAST
 
+from h2integrate.core.file_utils import load_yaml
+
 
 def create_and_populate_profast(pf_config):
     """Create ProFAST object and populate it with inputs.
@@ -95,6 +97,36 @@ def run_profast(pf):
     summary = pf.get_summary_vals()
     price_breakdown = pf.get_cost_breakdown(sorted=False)
     return sol, summary, price_breakdown
+
+
+def load_profast_from_config(config_fpath, solve=True):
+    """Rebuild and run a ProFAST object from a config file saved with ``save_profast_config``.
+
+    Set ``solve`` to False for a saved ``ProFastNPV`` config. In that mode, the cash flow is
+    evaluated at the sell-price profile stored in ``pf.vals["commodity"]["initial price"]``.
+    If ``solve=True`` (default), then solve for the commodity price, as in ``ProFastLCO``.
+
+    Args:
+        config_fpath (str | Path): path to the ProFAST config .yaml file.
+        solve (bool): Whether to solve for the commodity price. Set False to evaluate NPV.
+
+    Returns:
+        2-element tuple containing
+
+        - **pf** (ProFAST object): populated and evaluated ProFAST object
+        - **results** (dict): ``"summary"`` and ``"price_breakdown"`` from ProFAST, plus
+          ``"npv"`` when ``solve`` is False, otherwise ``"sol"`` (the solved price).
+    """
+    pf_config = load_yaml(config_fpath)
+    pf = create_and_populate_profast(pf_config)
+    if solve:
+        sol, summary, price_breakdown = run_profast(pf)
+        results = {"sol": sol, "summary": summary, "price_breakdown": price_breakdown}
+    else:
+        results = {"npv": pf.cash_flow(price=np.array(pf.vals["commodity"]["initial price"]))}
+        results["summary"] = pf.get_summary_vals()
+        results["price_breakdown"] = pf.get_cost_breakdown()
+    return pf, results
 
 
 def make_price_breakdown(price_breakdown, pf_config):
