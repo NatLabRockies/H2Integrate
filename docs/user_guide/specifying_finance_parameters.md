@@ -112,11 +112,17 @@ finance_subgroup_<subgroup_name>.<finance_model_output>
 ```
 
 Examples:
-- [Example 02](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/02_texas_ammonia/plant_config.yaml)
-- [Example 03 - CO2H](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/03_methanol/co2_hydrogenation/plant_config_co2h.yaml)
+
 - [Example 09 - DOC](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/09_co2/direct_ocean_capture/plant_config.yaml)
   <!-- - [Example 05](/examples/)
   - 11, 12, 13, 14, 15, 17 -->
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/chemicals/run_texas_ammonia.py
+   ../examples/chemicals/run_co2h_methanol.py
+```
 
 ```{note}
 Within `finance_groups`, the `commodity`, `finance_model`, and `model_inputs` may be placed under a named key for the finance group and indented one level deeper. This structure is optional when only a single finance model is used, but it is supported for consistency with the format required when specifying multiple finance models (see [Specifying Multiple Finance Groups](finparams:multimodelsubgroups)).

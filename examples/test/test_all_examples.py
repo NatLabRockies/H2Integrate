@@ -69,12 +69,14 @@ def test_ngct_statistical_example(subtests, temp_copy_of_example):
 
 # docs fencepost start: DO NOT REMOVE
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("01_onshore_steel_mn", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("hybrid_to_steel/data/mn_hydrogen_and_steel", None)]
+)
 def test_steel_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "01_onshore_steel_mn.yaml")
+    model = H2IntegrateModel(example_folder / "onshore_steel_mn.yaml")
     # docs fencepost end: DO NOT REMOVE
     # Run the model
     model.run()
@@ -181,12 +183,14 @@ def test_steel_example(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("02_texas_ammonia", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("chemicals/data/texas_ammonia", None)]
+)
 def test_simple_ammonia_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "02_texas_ammonia.yaml")
+    model = H2IntegrateModel(example_folder / "texas_ammonia.yaml")
 
     # Run the model
     model.run()
@@ -309,12 +313,14 @@ def test_simple_ammonia_example(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("12_ammonia_synloop", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("chemicals/data/ammonia_synloop", None)]
+)
 def test_ammonia_synloop_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "12_ammonia_synloop.yaml")
+    model = H2IntegrateModel(example_folder / "ammonia_synloop.yaml")
 
     # Run the model
     model.run()
@@ -427,12 +433,12 @@ def test_ammonia_synloop_example(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("03_methanol/smr", None)])
+@pytest.mark.parametrize("example_folder,resource_example_folder", [("chemicals/smr", None)])
 def test_smr_methanol_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "03_smr_methanol.yaml")
+    model = H2IntegrateModel(example_folder / "smr_methanol.yaml")
 
     # Run the model
     model.run()
@@ -449,13 +455,13 @@ def test_smr_methanol_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("03_methanol/co2_hydrogenation", None)]
+    "example_folder,resource_example_folder", [("chemicals/co2_hydrogenation", None)]
 )
 def test_co2h_methanol_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "03_co2h_methanol.yaml")
+    model = H2IntegrateModel(example_folder / "co2h_methanol.yaml")
 
     # Run the model
     model.run()
@@ -499,13 +505,13 @@ def test_co2h_methanol_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("03_methanol/co2_hydrogenation_doc", None)]
+    "example_folder,resource_example_folder", [("chemicals/co2_hydrogenation_doc", None)]
 )
 def test_doc_methanol_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "03_co2h_methanol.yaml")
+    model = H2IntegrateModel(example_folder / "co2h_methanol.yaml")
 
     # Run the model
     model.run()
@@ -1292,13 +1298,13 @@ def test_natural_gas_example(subtests, temp_copy_of_example):
 @pytest.mark.examples
 @pytest.mark.parametrize(
     "example_folder,resource_example_folder",
-    [("15_wind_solar_electrolyzer", None)],
+    [("hybrid_to_steel/data/wind_solar_electrolyzer", None)],
 )
 def test_wind_solar_electrolyzer_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "15_wind_solar_electrolyzer.yaml")
+    model = H2IntegrateModel(example_folder / "wind_solar_electrolyzer.yaml")
     model.run()
 
     solar_fpath = model.model.get_val("solar_site.solar_resource.solar_resource_data")["filepath"]
@@ -1397,7 +1403,9 @@ def test_electrolyzer_om_example(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("08_wind_electrolyzer", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("getting_started/data/wind_electrolyzer", None)]
+)
 def test_wombat_electrolyzer_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 

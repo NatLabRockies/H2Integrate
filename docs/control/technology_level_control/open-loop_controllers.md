@@ -48,9 +48,14 @@ as demand, it substitutes the mean of `{commodity}_in` for the set-point.
 ```
 
 For examples of how to use the `SimpleStorageOpenLoopController` open-loop control framework, see the following:
-- `examples/01_onshore_steel_mn`
-- `examples/02_texas_ammonia`
-- `examples/12_ammonia_synloop`
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/hybrid_to_steel/run_onshore_steel.py
+   ../examples/chemicals/run_texas_ammonia.py
+   ../examples/chemicals/run_ammonia_synloop.py
+```
 
 (demand-open-loop-storage-controller)=
 ### Demand Open-Loop Storage Controller

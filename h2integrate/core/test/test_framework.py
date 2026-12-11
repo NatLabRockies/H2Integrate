@@ -33,8 +33,12 @@ from h2integrate.core.connection_utils import (
 from h2integrate.postprocess.reporting import create_xdsm
 
 
+ONSHORE_STEEL_PATH = "hybrid_to_steel/data/mn_hydrogen_and_steel"
+INTRO_WIND_H2_PATH = "getting_started/data/wind_electrolyzer"
+
+
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("01_onshore_steel_mn", None)])
+@pytest.mark.parametrize("example_folder,resource_example_folder", [(ONSHORE_STEEL_PATH, None)])
 def test_missing_tech_interconnections(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
     plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
@@ -60,7 +64,7 @@ def test_missing_tech_interconnections(subtests, temp_copy_of_example):
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("01_onshore_steel_mn", None)])
+@pytest.mark.parametrize("example_folder,resource_example_folder", [(ONSHORE_STEEL_PATH, None)])
 def test_combiner_naming_dependency(temp_copy_of_example):
     example_folder = temp_copy_of_example
     plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
@@ -158,7 +162,7 @@ def test_use_commodity_stream_timeseries_finances_error(subtests, temp_copy_of_e
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("01_onshore_steel_mn", None)])
+@pytest.mark.parametrize("example_folder,resource_example_folder", [(ONSHORE_STEEL_PATH, None)])
 def test_check_tech_interconnections(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
     plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
@@ -237,7 +241,7 @@ def test_check_tech_interconnections(subtests, temp_copy_of_example):
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("01_onshore_steel_mn", None)])
+@pytest.mark.parametrize("example_folder,resource_example_folder", [(ONSHORE_STEEL_PATH, None)])
 def test_validate_technology_interconnections(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
     plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
@@ -761,13 +765,13 @@ def test_custom_resource_model(subtests, temp_copy_of_example):
 @pytest.mark.unit
 def test_custom_model_name_clash(temp_dir, subtests):
     # Path to the original tech_config.yaml and high-level yaml in the example directory
-    orig_tech_config = EXAMPLE_DIR / "01_onshore_steel_mn" / "tech_config.yaml"
+    orig_tech_config = EXAMPLE_DIR / ONSHORE_STEEL_PATH / "tech_config.yaml"
     temp_tech_config = temp_dir / "temp_tech_config.yaml"
-    orig_highlevel_yaml = EXAMPLE_DIR / "01_onshore_steel_mn" / "01_onshore_steel_mn.yaml"
-    temp_highlevel_yaml = temp_dir / "temp_01_onshore_steel_mn.yaml"
+    orig_highlevel_yaml = EXAMPLE_DIR / ONSHORE_STEEL_PATH / "onshore_steel_mn.yaml"
+    temp_highlevel_yaml = temp_dir / "temp_onshore_steel_mn.yaml"
 
-    driver_config = load_driver_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "driver_config.yaml")
-    plant_config = load_plant_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "plant_config.yaml")
+    driver_config = load_driver_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "driver_config.yaml")
+    plant_config = load_plant_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "plant_config.yaml")
 
     # Copy the original tech_config.yaml and high-level yaml to temp files
     shutil.copy(orig_tech_config, temp_tech_config)
@@ -813,12 +817,12 @@ def test_custom_model_name_clash(temp_dir, subtests):
 
 @pytest.mark.unit
 def test_custom_financial_model_grouping(temp_dir, subtests):
-    example_dir = EXAMPLE_DIR / "01_onshore_steel_mn"
+    example_dir = EXAMPLE_DIR / ONSHORE_STEEL_PATH
     temp_tech_config = temp_dir / "temp_tech_config.yaml"
-    temp_highlevel_yaml = temp_dir / "temp_01_onshore_steel_mn.yaml"
+    temp_highlevel_yaml = temp_dir / "temp_onshore_steel_mn.yaml"
 
     shutil.copy(example_dir / "tech_config.yaml", temp_tech_config)
-    shutil.copy(example_dir / "01_onshore_steel_mn.yaml", temp_highlevel_yaml)
+    shutil.copy(example_dir / "onshore_steel_mn.yaml", temp_highlevel_yaml)
 
     tech_config_data = load_tech_yaml(temp_tech_config)
     tech_config_data["technologies"]["steel"]["finance_model"]["group"] = "test_financial_group"
@@ -845,7 +849,7 @@ def test_custom_financial_model_grouping(temp_dir, subtests):
 # docs fencepost start: DO NOT REMOVE
 @pytest.mark.unit
 def test_unsupported_simulation_parameters(temp_dir):
-    orig_plant_config = EXAMPLE_DIR / "01_onshore_steel_mn" / "plant_config.yaml"
+    orig_plant_config = EXAMPLE_DIR / ONSHORE_STEEL_PATH / "plant_config.yaml"
     temp_plant_config_ntimesteps = temp_dir / "temp_plant_config_ntimesteps.yaml"
     temp_plant_config_dt = temp_dir / "temp_plant_config_dt.yaml"
 
@@ -983,13 +987,13 @@ def test_check_time_marching_config(subtests):
 @pytest.mark.unit
 def test_technology_connections(temp_dir):
     # Path to the original plant_config.yaml and high-level yaml in the example directory
-    orig_plant_config = EXAMPLE_DIR / "01_onshore_steel_mn" / "plant_config.yaml"
+    orig_plant_config = EXAMPLE_DIR / ONSHORE_STEEL_PATH / "plant_config.yaml"
     temp_plant_config = temp_dir / "temp_plant_config.yaml"
-    orig_highlevel_yaml = EXAMPLE_DIR / "01_onshore_steel_mn" / "01_onshore_steel_mn.yaml"
-    temp_highlevel_yaml = temp_dir / "temp_01_onshore_steel_mn.yaml"
+    orig_highlevel_yaml = EXAMPLE_DIR / ONSHORE_STEEL_PATH / "onshore_steel_mn.yaml"
+    temp_highlevel_yaml = temp_dir / "temp_onshore_steel_mn.yaml"
 
-    driver_config = load_driver_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "driver_config.yaml")
-    tech_config = load_tech_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "tech_config.yaml")
+    driver_config = load_driver_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "driver_config.yaml")
+    tech_config = load_tech_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "tech_config.yaml")
 
     shutil.copy(orig_plant_config, temp_plant_config)
     shutil.copy(orig_highlevel_yaml, temp_highlevel_yaml)
@@ -1029,13 +1033,13 @@ def test_technology_connections(temp_dir):
 @pytest.mark.unit
 def test_resource_connection_error_missing_connection(temp_dir):
     # Path to the original plant_config.yaml and high-level yaml in the example directory
-    orig_plant_config = EXAMPLE_DIR / "08_wind_electrolyzer" / "plant_config.yaml"
+    orig_plant_config = EXAMPLE_DIR / INTRO_WIND_H2_PATH / "plant_config.yaml"
     temp_plant_config = temp_dir / "temp_plant_config.yaml"
-    orig_highlevel_yaml = EXAMPLE_DIR / "08_wind_electrolyzer" / "wind_plant_electrolyzer.yaml"
-    temp_highlevel_yaml = temp_dir / "temp_08_wind_electrolyzer.yaml"
+    orig_highlevel_yaml = EXAMPLE_DIR / INTRO_WIND_H2_PATH / "wind_plant_electrolyzer.yaml"
+    temp_highlevel_yaml = temp_dir / "temp_wind_electrolyzer.yaml"
 
-    driver_config = load_driver_yaml(EXAMPLE_DIR / "08_wind_electrolyzer" / "driver_config.yaml")
-    tech_config = load_tech_yaml(EXAMPLE_DIR / "08_wind_electrolyzer" / "tech_config.yaml")
+    driver_config = load_driver_yaml(EXAMPLE_DIR / INTRO_WIND_H2_PATH / "driver_config.yaml")
+    tech_config = load_tech_yaml(EXAMPLE_DIR / INTRO_WIND_H2_PATH / "tech_config.yaml")
 
     shutil.copy(orig_plant_config, temp_plant_config)
     shutil.copy(orig_highlevel_yaml, temp_highlevel_yaml)
@@ -1071,13 +1075,13 @@ def test_resource_connection_error_missing_connection(temp_dir):
 @pytest.mark.unit
 def test_resource_connection_error_missing_resource(temp_dir):
     # Path to the original plant_config.yaml and high-level yaml in the example directory
-    orig_plant_config = EXAMPLE_DIR / "08_wind_electrolyzer" / "plant_config.yaml"
+    orig_plant_config = EXAMPLE_DIR / INTRO_WIND_H2_PATH / "plant_config.yaml"
     temp_plant_config = temp_dir / "temp_plant_config.yaml"
-    orig_highlevel_yaml = EXAMPLE_DIR / "08_wind_electrolyzer" / "wind_plant_electrolyzer.yaml"
-    temp_highlevel_yaml = temp_dir / "temp_08_wind_electrolyzer.yaml"
+    orig_highlevel_yaml = EXAMPLE_DIR / INTRO_WIND_H2_PATH / "wind_plant_electrolyzer.yaml"
+    temp_highlevel_yaml = temp_dir / "temp_wind_electrolyzer.yaml"
 
-    driver_config = load_driver_yaml(EXAMPLE_DIR / "08_wind_electrolyzer" / "driver_config.yaml")
-    tech_config = load_tech_yaml(EXAMPLE_DIR / "08_wind_electrolyzer" / "tech_config.yaml")
+    driver_config = load_driver_yaml(EXAMPLE_DIR / INTRO_WIND_H2_PATH / "driver_config.yaml")
+    tech_config = load_tech_yaml(EXAMPLE_DIR / INTRO_WIND_H2_PATH / "tech_config.yaml")
 
     shutil.copy(orig_plant_config, temp_plant_config)
     shutil.copy(orig_highlevel_yaml, temp_highlevel_yaml)
@@ -1118,9 +1122,9 @@ def test_resource_connection_error_missing_resource(temp_dir):
 def test_no_resource_connection_error_resource_to_multiple_techs(temp_dir):
     # Path to the original plant_config.yaml and high-level yaml in the example directory
 
-    driver_config = load_driver_yaml(EXAMPLE_DIR / "08_wind_electrolyzer" / "driver_config.yaml")
-    tech_config = load_tech_yaml(EXAMPLE_DIR / "08_wind_electrolyzer" / "tech_config.yaml")
-    plant_config = load_plant_yaml(EXAMPLE_DIR / "08_wind_electrolyzer" / "plant_config.yaml")
+    driver_config = load_driver_yaml(EXAMPLE_DIR / INTRO_WIND_H2_PATH / "driver_config.yaml")
+    tech_config = load_tech_yaml(EXAMPLE_DIR / INTRO_WIND_H2_PATH / "tech_config.yaml")
+    plant_config = load_plant_yaml(EXAMPLE_DIR / INTRO_WIND_H2_PATH / "plant_config.yaml")
     # Add a second wind technology
     wind_tech = tech_config["technologies"]["wind"]
     tech_config["technologies"].update({"wind_plant2": wind_tech})
@@ -1218,9 +1222,9 @@ def test_reports_turned_off(temp_dir):
 
 @pytest.mark.unit
 def test_invalid_site_to_tech_connections(subtests):
-    driver_config = load_driver_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "driver_config.yaml")
-    tech_config = load_tech_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "tech_config.yaml")
-    plant_config = load_plant_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "plant_config.yaml")
+    driver_config = load_driver_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "driver_config.yaml")
+    tech_config = load_tech_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "tech_config.yaml")
+    plant_config = load_plant_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "plant_config.yaml")
     valid_connection = plant_config.pop("site_to_tech_connections")
 
     invalid_connection = ["site", "wind", ["latitude", "dest_longitude"]]
@@ -1262,9 +1266,9 @@ def test_invalid_site_to_tech_connections(subtests):
 
 @pytest.mark.unit
 def test_invalid_finance_group_combination(subtests):
-    driver_config = load_driver_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "driver_config.yaml")
-    tech_config = load_tech_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "tech_config.yaml")
-    plant_config = load_plant_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "plant_config.yaml")
+    driver_config = load_driver_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "driver_config.yaml")
+    tech_config = load_tech_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "tech_config.yaml")
+    plant_config = load_plant_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "plant_config.yaml")
 
     invalid_finance_subgroup = {
         "commodity": "steel",
@@ -1308,8 +1312,8 @@ def test_finance_subgroup_missing_commodity_stream_raises(subtests):
     rather than letting ``commodity_stream`` remain ``None`` (which would later
     produce ``None.rated_*_production`` connection errors from OpenMDAO).
     """
-    driver_config = load_driver_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "driver_config.yaml")
-    tech_config = load_tech_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "tech_config.yaml")
+    driver_config = load_driver_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "driver_config.yaml")
+    tech_config = load_tech_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "tech_config.yaml")
 
     expected_msg = (
         r"Finance subgroup 'electricity' \(commodity 'electricity'\) is "
@@ -1325,9 +1329,7 @@ def test_finance_subgroup_missing_commodity_stream_raises(subtests):
 
     for label, technologies in scenarios.items():
         with subtests.test(label):
-            plant_config = load_plant_yaml(
-                EXAMPLE_DIR / "01_onshore_steel_mn" / "plant_config.yaml"
-            )
+            plant_config = load_plant_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "plant_config.yaml")
             plant_config["finance_parameters"]["finance_subgroups"]["electricity"].pop(
                 "commodity_stream", None
             )
@@ -1349,9 +1351,9 @@ def test_finance_subgroup_missing_commodity_stream_raises(subtests):
 
 @pytest.mark.unit
 def test_system_order(subtests):
-    driver_config = load_driver_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "driver_config.yaml")
-    tech_config = load_tech_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "tech_config.yaml")
-    plant_config = load_plant_yaml(EXAMPLE_DIR / "01_onshore_steel_mn" / "plant_config.yaml")
+    driver_config = load_driver_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "driver_config.yaml")
+    tech_config = load_tech_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "tech_config.yaml")
+    plant_config = load_plant_yaml(EXAMPLE_DIR / ONSHORE_STEEL_PATH / "plant_config.yaml")
 
     h2i_config = {
         "name": "H2I",

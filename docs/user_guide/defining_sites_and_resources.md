@@ -106,7 +106,12 @@ sites:
 ```
 
 Some examples that define a single site without resource data are:
-- `examples/03_methanol/smr/plant_config_smr.yaml`
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/chemicals/run_smr_methanol.py
+```
 
 ### Single site with a single resource
 If a single technology (named `"wind"` in this example) requires resource data, then the `sites` configuration and `site_to_tech_connections` may look like:
@@ -126,13 +131,19 @@ site_to_tech_connections: [
 ]
 ```
 
-Some examples that define a single site with a single resource are:
-- `examples/03_methanol/co2_hydrogenation_doc/plant_config_co2h.yaml`
+Some examples whose plant configurations define a single site with a single resource:
+
 - `examples/07_run_of_river_plant/plant_config.yaml`
-- `examples/08_wind_electrolyzer/plant_config.yaml`
 - `examples/10_electrolyzer_om/plant_config.yaml`
 - `examples/14_wind_hydrogen_dispatch/inputs/plant_config.yaml`
 - `examples/22_site_doe/plant_config.yaml`
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/getting_started/run_wind_electrolyzer.py
+   ../examples/chemicals/run_co2h_methanol_doc.py
+```
 
 ### Single site with multiple resources
 If multiple technologies (named `"wind"` and `"solar"` in this example) require resource data from the same location, then the `sites` configuration and `site_to_tech_connections` may look like:
@@ -158,10 +169,16 @@ site_to_tech_connections: [
 ```
 
 Some examples that define a single site with multiple resources are:
-- `examples/01_onshore_steel_mn/plant_config.yaml`
-- `examples/02_texas_ammonia/plant_config.yaml`
-- `examples/03_methanol/co2_hydrogenation/plant_config_co2h.yaml`
+
 - `examples/23_solar_wind_ng_demand/plant_config.yaml`
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/hybrid_to_steel/run_onshore_steel.py
+   ../examples/chemicals/run_texas_ammonia.py
+   ../examples/chemicals/run_co2h_methanol.py
+```
 
 ### Multiple sites with resources
 If multiple technologies, named `"distributed_wind_plant"` and `"utility_wind_plant"` in this example (examples/26_floris), require resource data from different locations, then the `sites` configuration and `site_to_tech_connections` may look like:
@@ -191,6 +208,11 @@ site_to_tech_connections: [
 ```
 
 Some examples that define multiple sites with resources are:
-- `examples/15_wind_solar_electrolyzer/plant_config.yaml`
 - `examples/26_floris/plant_config.yaml`
 - `examples/27_site_doe_diff/plant_config.yaml`
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/hybrid_to_steel/run_wind_solar_electrolyzer.py
+```

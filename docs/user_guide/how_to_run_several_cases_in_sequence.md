@@ -28,8 +28,8 @@ To set up the inputs for each case, the input .csv should be set up like so:
 
 ## Example: Two different sizes of Haber Bosch ammonia plant
 
-To demonstrate this capability, we include a short example that modifies the size and hydrogen storage type for a Haber Bosch ammonia plant in `examples/12_ammonia_synloop`.
-The example spreadsheet `hb_inputs.csv` shows the format:
+To demonstrate this capability, we include a short example that modifies the size and hydrogen storage type for a Haber Bosch ammonia plant in [the ammonia synloop example](../auto_examples/chemicals/run_ammonia_synloop.py).
+The example spreadsheet `hb_inputs.csv` (found in `examples/chemicals/ammonia_synloop/`) shows the format:
 
 |Index 0|Index 1|Index 2|Index 3|Index 4|Index 5|Type|Haber Bosch Big|Haber Bosch Small
 |---    |---    |---    |---    |---    |---    |---    |---    |---    |
@@ -38,6 +38,12 @@ technologies|h2_storage|model_inputs|performance_parameters|type||str|salt_caver
 technologies|electrolyzer|model_inputs|performance_parameters|n_clusters||int|16|2
 technologies|electrolyzer|model_inputs|performance_parameters|include_degradation_penalty||bool|TRUE|FALSE
 technologies|electrolyzer|model_inputs|financial_parameters|capital_items|replacement_cost_percent|float|0.15|0.25
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/chemicals/run_ammonia_synloop.py
+```
 
 
 ### Things to note about this format
@@ -52,28 +58,8 @@ First, the spreadsheet with each case is loaded into a Pandas DataFrame using `l
 Then, in a loop, individual cases are selected and the model is modified to use these parameters using `modify_tech_config`.
 An example is shown in `run_ammonia_synloop.py`:
 
-```
-from pathlib import Path
+```{eval-rst}
+.. minigallery::
 
-from h2integrate.tools.run_cases import modify_tech_config, load_tech_config_cases
-from h2integrate import H2IntegrateModel
-
-
-# Create a H2Integrate model
-model = H2IntegrateModel("12_ammonia_synloop.yaml")
-
-# Load cases
-case_file = Path("hb_inputs.csv")
-cases = load_tech_config_cases(case_file)
-
-# Modify and run the model for different cases
-caselist = [
-    "Haber Bosch Big",
-    "Haber Bosch Small",
-]
-for casename in caselist:
-    case = cases[casename]
-    model = modify_tech_config(model, case)
-    model.run()
-    model.post_process()
+   ../examples/chemicals/run_ammonia_synloop.py
 ```

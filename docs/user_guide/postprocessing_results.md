@@ -260,7 +260,7 @@ solution, summary, price_breakdown = run_profast(profast_model)
 
 Setting `save_profast_config: true` in the finance `model_inputs` of the plant config saves the
 ProFAST configuration of each finance subgroup to the driver's `folder_output` after a run.
-[Example 2](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/02_texas_ammonia)
+[The Texas Ammonia example](../auto_examples/chemicals/run_texas_ammonia.py)
 does this, so running it writes `outputs/profast_output_finance_subgroup_ammonia-ammonia_config.yaml` for the ammonia
 subgroup. First, run Example 2:
 
@@ -273,11 +273,18 @@ import pandas as pd
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel, load_yaml
 from h2integrate.tools.profast_tools import run_profast, create_and_populate_profast
+from h2integrate.core.file_utils import temp_chdir
 
-os.chdir(EXAMPLE_DIR / "02_texas_ammonia")
 
-model = H2IntegrateModel("02_texas_ammonia.yaml")
-model.run()
+data_path = EXAMPLE_DIR / "chemicals/data/texas_ammonia"
+
+with temp_chdir(data_path):
+  model = H2IntegrateModel("texas_ammonia.yaml")
+  model.setup()
+
+  # Set the battery set point to the electrolyzer capacity, as in the Example 2 run script
+  model.prob.set_val("battery.electricity_set_point", np.ones(8760) * 640.0, units="MW")
+  model.run()
 
 lcoa_h2i = model.prob.get_val("finance_subgroup_ammonia.LCOA", units="USD/kg")[0]
 print(f"LCOA from the H2I run: {lcoa_h2i:.3f} USD/kg")
@@ -288,7 +295,7 @@ without re-running H2I. Here, the discount rate and debt interest rate are chang
 case reproduces the LCOA from the H2I run:
 
 ```{code-cell} ipython3
-pf_config = load_yaml(Path("outputs") / "profast_output_finance_subgroup_ammonia-ammonia_config.yaml")
+pf_config = load_yaml(data_path / "outputs/profast_output_finance_subgroup_ammonia-ammonia_config.yaml")
 
 cases = {
     "baseline": {},
@@ -310,7 +317,6 @@ print(pd.DataFrame(results).round(3).to_string(index=False))
 ```
 
 A higher discount rate raises the LCOA, and a lower debt interest rate lowers it.
-
 
 ### Re-running ProFAST NPV with different finance parameters
 

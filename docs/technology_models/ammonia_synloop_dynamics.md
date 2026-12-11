@@ -236,5 +236,11 @@ The baseline (gray) curve follows the electricity-limited ammonia output directl
 
 ## Example configuration
 
-See `examples/12_ammonia_synloop/tech_config.yaml` for a complete YAML example with
+See `examples/chemicals/data/ammonia_synloop/tech_config.yaml` for a complete YAML example with
 all dynamic operating parameters enabled.
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/chemicals/run_ammonia_synloop.py
+```
