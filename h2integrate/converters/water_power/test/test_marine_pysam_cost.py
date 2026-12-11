@@ -211,7 +211,7 @@ def test_custom_cost(cost_config, plant_config, subtests):
         )
     with subtests.test("Adjusted RM1 Capex"):
         assert (
-            pytest.approx(prob.get_val("cost.CapEx", units="USD"), rel=1e-6) == 133547832.09274465
+            pytest.approx(prob.get_val("cost.CapEx", units="USD"), rel=1e-6) == 123094184.99274464
         )
 
 
@@ -277,7 +277,8 @@ def test_performance_cost_with_pysam_options(plant_config, cost_config, subtests
         )
     with subtests.test("Adjusted RM1 Capex"):
         assert (
-            pytest.approx(prob.get_val("cost.CapEx", units="USD"), rel=1e-6) == 133547832.09274465
+            pytest.approx(prob.get_val("cost.CapEx", units="USD")[0], rel=1e-6)
+            == 123094184.99274464
         )
 
 
@@ -316,3 +317,81 @@ def test_layout_error(cost_config, plant_config):
         prob.setup()
 
         prob.run_model()
+
+
+@pytest.mark.unit
+def test_custom_cost_ref_model_number1_v7(cost_config, plant_config, subtests):
+    prob = om.Problem()
+
+    device_rating_kW = cost_config["model_inputs"]["cost_parameters"]["device_rating_kw"]
+    number_devices = cost_config["model_inputs"]["cost_parameters"]["num_devices"]
+    elec_infras_cost = _calculate_default_electrical_infrastructure_cost(
+        PySAMMarineCostConfig(**cost_config["model_inputs"]["cost_parameters"]),
+        device_rating_kW,
+        number_devices,
+    )
+
+    system_capacity_MW = (device_rating_kW * number_devices) / 1e3
+    pysam_cost_values = {
+        # below is specific to RM1
+        "structural_assembly": 338981 * system_capacity_MW + 936326,
+        "power_takeoff_system": 1821066.0 * system_capacity_MW + 602898.0,
+        "mooring_found_substruc": 443055.0 * system_capacity_MW + 384877.0,
+        "development": 2957847 * (system_capacity_MW**0.51),
+        "eng_and_mgmt": 78127 * system_capacity_MW + 2325517,
+        # below were values from v7
+        "assembly_and_install": 2564748 * (system_capacity_MW**0.67),
+        "other_infrastructure": 0,
+        "plant_commissioning": 56103 * system_capacity_MW,
+        "site_access_port_staging": 75462 * system_capacity_MW,
+    }
+
+    capex = sum([v for _, v in pysam_cost_values.items()]) + elec_infras_cost
+    elec_infra_expected = 8713442.848000001
+    expected_cpx = 110627561.27449317
+
+    with subtests.test("Elec infras"):
+        assert pytest.approx(elec_infras_cost, rel=1e-8) == elec_infra_expected
+
+    with subtests.test("Initial capex"):
+        assert pytest.approx(capex, rel=1e-8) == expected_cpx
+
+    pysam_cost_values["operations"] = 31250.0 * system_capacity_MW + 879282.0
+    pysam_cost_values["maintenance"] = 116803.0 * system_capacity_MW + 317719.0
+    pysam_cost_values["project_contingency"] = 0.08 * expected_cpx
+    pysam_cost_values["insurance_during_construction"] = 0.01 * expected_cpx
+    pysam_cost_values["reserve_accounts"] = 0.03 * expected_cpx
+    pysam_cost_options = {}
+
+    tot_cpx = 0
+    for k, v in pysam_cost_values.items():
+        pysam_cost_options[f"{k}_cost_method"] = 1  # value is in $
+        pysam_cost_options[f"{k}_cost_input"] = v
+        if k not in ["operations", "maintenance"]:
+            tot_cpx += v
+
+    with subtests.test("Hand-calc Capex"):
+        assert pytest.approx(tot_cpx + elec_infra_expected, rel=1e-6) == 123902868.62743238
+
+    pysam_cost_options["elec_infras_cost_method"] = 2
+    cost_config["model_inputs"]["cost_parameters"]["pysam_cost_options"] = {
+        "MHKCosts": pysam_cost_options
+    }
+    cost = PySAMMarineCostModel(
+        plant_config=plant_config,
+        tech_config=cost_config,
+        driver_config={},
+    )
+
+    prob.model.add_subsystem("cost", cost, promotes=["*"])
+    prob.setup()
+    prob.run_model()
+
+    with subtests.test("RM1 Capex"):
+        assert (
+            pytest.approx(prob.get_val("cost.CapEx", units="USD")[0], rel=1e-6)
+            == 123902868.62743238
+        )
+
+    with subtests.test("RM1 Opex"):
+        assert pytest.approx(prob.get_val("cost.OpEx", units="USD/year")[0], rel=1e-6) == 4498582.9
