@@ -165,12 +165,19 @@ class ProFastNPV(ProFastBase):
         )
 
         non_op_Nyears = int(years_of_operation[0]) - self.params.analysis_start_year + 1
-        sell_price = self.weighted_array_adjustment(
-            inputs[f"sell_price_{self.output_txt}"], operating_ratio
+
+        # ProFAST will calc revenue as sell_price*capacity_factor*capacity
+        # Adjust the sell_price so that ProFAST calculates the correct revenue
+        # weight the price by the capacity factor
+        cf_weighted_sell_price = inputs["capacity_factor"] * inputs[f"sell_price_{self.output_txt}"]
+        sell_price_weighted = self.weighted_array_adjustment(
+            cf_weighted_sell_price, operating_ratio
         )
-        # adjust because don't want ends weighted with zeros since this is a price
-        sell_price[0] = inputs[f"sell_price_{self.output_txt}"][0]
-        sell_price[-1] = inputs[f"sell_price_{self.output_txt}"][-1]
+        cf = self.weighted_array_adjustment(inputs["capacity_factor"], operating_ratio)
+        # unweight the sell-price
+        sell_price = sell_price_weighted / cf
+        # now, (cf*sell_price).sum() should equal cf_weighted_sell_price.sum()
+
         sell_profile = np.concatenate([np.zeros(non_op_Nyears), sell_price])
 
         # ProFAST will apply the commodity escalation to the price
