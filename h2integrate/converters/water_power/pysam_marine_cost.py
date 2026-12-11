@@ -154,12 +154,22 @@ def _calculate_default_electrical_infrastructure_cost(
         Estimated electrical infrastructure cost in dollars.
     """
     devices_per_row = num_devices / config.number_rows
+
+    # Inter-array cable length, m
+    # The total length of cable used within the array of devices
     inter_array_length = (devices_per_row - 1) * (
         config.device_spacing * config.number_rows
     ) + config.row_spacing * (config.number_rows - 1)
+
+    # Export cable length, m
+    # The length of cable between the array and onshore grid connection point
     export_length = (config.water_depth + config.distance_to_shore) * (
         1 + config.cable_system_overbuild / 100
     )
+    # Riser cable length, m
+    # The length of cable from the seabed to the water surface that
+    # connects the floating device to the seabed cabling.
+    # Applies only to floating array
     riser_length = (
         1.5 * config.water_depth * num_devices * (1 + config.cable_system_overbuild / 100)
     )
@@ -329,17 +339,17 @@ class PySAMMarineCostModel(CostModelBaseClass):
         cost_dict = self.cost_model.Outputs.export()
 
         capex = (
-            cost_dict["structural_assembly_cost_modeled"]
-            + cost_dict["power_takeoff_system_cost_modeled"]
-            + cost_dict["mooring_found_substruc_cost_modeled"]
+            cost_dict["structural_assembly_cost"]
+            + cost_dict["power_takeoff_system_cost"]
+            + cost_dict["mooring_found_substruc_cost"]
         )
         bos = (
-            cost_dict["development_cost_modeled"]
-            + cost_dict["eng_and_mgmt_cost_modeled"]
-            + cost_dict["plant_commissioning_cost_modeled"]
-            + cost_dict["site_access_port_staging_cost_modeled"]
-            + cost_dict["assembly_and_install_cost_modeled"]
-            + cost_dict["other_infrastructure_cost_modeled"]
+            cost_dict["development_cost"]
+            + cost_dict["eng_and_mgmt_cost"]
+            + cost_dict["plant_commissioning_cost"]
+            + cost_dict["site_access_port_staging_cost"]
+            + cost_dict["assembly_and_install_cost"]
+            + cost_dict["other_infrastructure_cost"]
         )
         elec_infrastruc_costs = electrical_infrastructure_cost
         financial = (
