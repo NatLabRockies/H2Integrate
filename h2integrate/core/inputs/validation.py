@@ -56,7 +56,7 @@ def integrate_defaults(instance: dict, defaults: dict, yaml_schema: dict) -> dic
                     mypath = e.absolute_path.copy()
                     mypath.append(k)
                     v = nested_get(defaults, mypath)
-                    if isinstance(v, dict) or isinstance(v, list) or v in ["name", "material"]:
+                    if isinstance(v, (dict, list)) or v in ["name", "material"]:
                         # Too complicated to just copy over default, so give it back to the user
                         raise (e)
                     print("WARNING: Missing value,", list(mypath), ", so setting to:", v)
@@ -163,6 +163,13 @@ def load_plant_yaml(finput):
             "plant_config['plant']['simulation']['dt'] equals 31536000 (s)."
         )
         raise ValueError(msg)
+
+    if "solver_options" in plant_config.get("system_level_control", {}):
+        raise ValueError(
+            "system_level_control.solver_options is no longer supported. "
+            "Move solver options to plant.simulation.nl_solver_options; rename "
+            "max_iter to maxiter and replace convergence_tolerance with atol and rtol."
+        )
 
     return plant_config
 

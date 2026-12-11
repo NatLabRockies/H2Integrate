@@ -30,8 +30,33 @@ finance_parameters:
 ```
 
 ```{important}
-ProFAST will apply the commodity escalation rate to the `commodity_sell_price` in its calculations. The commodity escalation rate will default to the general inflation rate (input under `model_inputs['params']['inflation_rate']`) unless explicity provided as `model_inputs['params']['commodity']['escalation']`
+ProFAST will apply the commodity escalation rate to the `commodity_sell_price` in its calculations. The commodity escalation rate will default to the general inflation rate (input under `model_inputs['params']['inflation_rate']`) unless explicitly provided as `model_inputs['params']['commodity']['escalation']`
 ```
+
+(profastnpv:load_config)=
+## Saving and recreating the ProFAST object
+Set `save_profast_config: True` under `model_inputs` to save the ProFAST config. The sell price
+profile used for the NPV (including the pre-operation years) is saved under
+`params.commodity.initial price` in the same file. See the [`ProFastLCO` saving options](profastcomp:overview)
+for output directories, naming, and overwrite behavior. `save_profast_results` is not supported
+for `ProFastNPV`.
+
+The saved file can be reloaded to re-evaluate the cash flow for native ProFAST plotting or post-processing:
+
+```python
+from h2integrate.tools.profast_tools import load_profast_from_config
+
+pf, results = load_profast_from_config(
+    "outputs/ProFastNPV_finance_subgroup_renewables-electricity_profast_npv_config.yaml",
+    solve=False,
+)
+# Primary results keys: results["npv"], results["summary"], results["price_breakdown"]
+pf.plot_cashflow()
+```
+
+This path corresponds to the first saved NPV config for the `renewables` subgroup in Example 23
+when `save_profast_config` is enabled. Use `solve=False` to evaluate the saved sell-price profile;
+the default `solve=True` instead solves for a commodity price.
 
 (profastnpv:outputs)=
 ## Output values and naming convention

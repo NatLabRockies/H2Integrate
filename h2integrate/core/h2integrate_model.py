@@ -1,9 +1,11 @@
 import importlib.util
 from enum import IntEnum
 
+import numpy as np
 import networkx as nx
 import openmdao.api as om
 
+from h2integrate.core.utilities import merge_shared_inputs
 from h2integrate.core.dict_utils import check_inputs
 from h2integrate.core.file_utils import get_path, find_file, load_yaml, load_component_config
 from h2integrate.core.model_checks import (
@@ -12,6 +14,7 @@ from h2integrate.core.model_checks import (
     check_time_marching_config,
     check_model_control_classifier,
 )
+from h2integrate.core.solver_options import NLSolverOptionsConfig
 from h2integrate.core.connection_utils import (
     create_technology_graph,
     check_dispatch_connections,
@@ -29,12 +32,10 @@ from h2integrate.postprocess.reporting import (
     create_xdsm as create_xdsm_utility,
     print_results as print_model_results,
 )
+from h2integrate.demand.demand_baseclass import DemandComponentBase
 from h2integrate.core.time_marching_solver import TimeMarchingPlantSolver
 from h2integrate.core.commodity_stream_definitions import multivariable_streams
 from h2integrate.control.control_strategies.passthrough_controller import PassthroughController
-from h2integrate.control.control_strategies.system_level.solver_options import (
-    SLCSolverOptionsConfig,
-)
 from h2integrate.control.control_strategies.system_level.marginal_cost_tools import (
     _get_tech_buy_price_input_name,
 )
@@ -62,6 +63,18 @@ class H2IntegrateModel:
         self.technology_graph = create_technology_graph(
             self.plant_config.get("technology_interconnections", {})
         )
+
+        # add bool for whether or not the technology connections have feedback cycles
+        self._has_cycles = bool(list(nx.simple_cycles(self.technology_graph)))
+
+        # add bool for whether running time-marching simulation
+        simulation_config = self.plant_config["plant"]["simulation"]
+        n_timesteps_window = simulation_config.get("n_timesteps_window")
+        self._is_time_marching = False
+        if n_timesteps_window is not None:
+            self._is_time_marching = check_time_marching_config(
+                simulation_config["n_timesteps"], n_timesteps_window, self.slc, self._has_cycles
+            )
 
         # load in supported models
         self.supported_models = supported_models.copy()
@@ -1156,16 +1169,10 @@ class H2IntegrateModel:
         # Build the controller sized to the plant's simulation horizon so its
         # vector I/O matches the performance model's time-series I/O.
         n_timesteps = int(self.plant_config["plant"]["simulation"]["n_timesteps"])
-        scale_control_variables = (
-            self.plant_config.get("system_level_control", {})
-            .get("solver_options", {})
-            .get("scale_control_variables", False)
-        )
         controller = PassthroughController(
             commodity=commodity,
             n_timesteps=n_timesteps,
             commodity_rate_units=commodity_rate_units,
-            scale_output=scale_control_variables,
         )
 
         # Promote all controller variables so:
@@ -1595,6 +1602,7 @@ class H2IntegrateModel:
 
         combiner_counts = {}
         splitter_counts = {}
+        demand_defaults = set()
 
         # loop through each linkage and instantiate an OpenMDAO object (assume it exists) for
         # the connection type (e.g. cable, pipeline, etc)
@@ -1604,7 +1612,9 @@ class H2IntegrateModel:
                     connection, combiner_counts, splitter_counts
                 )
             elif len(connection) == 3:
-                self._connect_technologies_directly(connection, combiner_counts, splitter_counts)
+                self._connect_technologies_directly(
+                    connection, combiner_counts, splitter_counts, demand_defaults
+                )
             else:
                 err_msg = f"Invalid connection: {connection}"
                 raise ValueError(err_msg)
@@ -1713,7 +1723,9 @@ class H2IntegrateModel:
                 f"{dest_tech}.{transport_item}_in",
             )
 
-    def _connect_technologies_directly(self, connection, combiner_counts, splitter_counts):
+    def _connect_technologies_directly(
+        self, connection, combiner_counts, splitter_counts, demand_defaults
+    ):
         """Connect variables directly between two technologies.
 
         Args:
@@ -1722,6 +1734,8 @@ class H2IntegrateModel:
                 optionally with `src_indices` slicing.
             combiner_counts (dict): Tracks the next input index per combiner technology.
             splitter_counts (dict): Tracks the next output index per splitter technology.
+            demand_defaults (set): Source demand inputs already initialized, avoiding repeated
+                defaults and override warnings when one source feeds multiple destinations.
         """
         source_tech, dest_tech, connected_parameter = connection
         src_indices = None
@@ -1746,11 +1760,66 @@ class H2IntegrateModel:
                 splitter_counts,
             )
         else:
-            self.plant.connect(
+            # Use the top-level model, rather than self.plant, so Auto-IVC can resolve
+            # input-to-input technology connections
+            self.model.connect(
                 f"{source_tech}.{source_parameter}",
                 f"{dest_tech}.{dest_parameter}",
                 src_indices=src_indices,
             )
+            source_input = f"{source_tech}.{source_parameter}"
+            # Only demand-profile input-to-input connections need this shared default
+            if source_input not in demand_defaults and self._is_demand_input_profile(
+                source_tech, source_parameter
+            ):
+                profile, units = self._get_demand_input_profile(source_tech)
+                # Set metadata for the shared Auto-IVC output, not the component input itself.
+                # Register once per input port to avoid override warnings when it feeds
+                # multiple destinations.
+                self.model.set_input_defaults(source_input, val=profile, units=units)
+                demand_defaults.add(source_input)
+
+    def _is_demand_input_profile(self, tech_name: str, parameter: str) -> bool:
+        """Check whether a connection source is a demand component's demand input.
+
+        Args:
+            tech_name (str): Source technology name.
+            parameter (str): Source parameter name with any slice notation removed.
+
+        Returns:
+            bool: Whether the source is a DemandComponentBase demand input whose configured
+            profile should initialize the shared input.
+        """
+        tech_config = self.technology_config["technologies"].get(tech_name)
+        if tech_config is None or self.tech_control_classifiers.get(tech_name) != "demand":
+            return False
+
+        model_name = tech_config["performance_model"]["model"]
+        if not issubclass(self.supported_models[model_name], DemandComponentBase):
+            return False
+
+        params = merge_shared_inputs(tech_config["model_inputs"], "performance")
+        commodity = params["commodity"].strip()
+        return parameter == f"{commodity}_demand"
+
+    def _get_demand_input_profile(self, tech_name: str) -> tuple[np.ndarray, str]:
+        """Read a demand component's configured profile and units.
+
+        Args:
+            tech_name (str): Demand technology identified by ``_is_demand_input_profile``.
+
+        Returns:
+            tuple[np.ndarray, str]: Full simulation-length demand profile and commodity rate
+            units, including shared parameters and performance-specific overrides.
+
+        Raises:
+            ValueError: If the configured profile cannot broadcast to the simulation length.
+        """
+        tech_config = self.technology_config["technologies"][tech_name]
+        params = merge_shared_inputs(tech_config["model_inputs"], "performance")
+        n_timesteps = int(self.plant_config["plant"]["simulation"]["n_timesteps"])
+        profile = np.broadcast_to(np.asarray(params["demand_profile"]), (n_timesteps,))
+        return profile, params["commodity_rate_units"].strip()
 
     def connect_sites_to_techs(self):
         """Connect site resource models to technologies via `site_to_tech_connections`."""
@@ -1911,11 +1980,6 @@ class H2IntegrateModel:
         """Let OpenMDAO order the plant and add solvers if the technology graph has loops."""
         self.plant.options["auto_order"] = True
 
-        # If cycles are found, set solvers for the plant to resolve the coupling
-        if list(nx.simple_cycles(self.technology_graph)):
-            self.plant.nonlinear_solver = om.NonlinearBlockGS()
-            self.plant.linear_solver = om.DirectSolver()
-
     def set_plant_solver(self):
         """Configures solvers on the plant group according to the needs of the run case.
 
@@ -1925,34 +1989,28 @@ class H2IntegrateModel:
         """
 
         simulation_config = self.plant_config["plant"]["simulation"]
-        has_cycles = bool(list(nx.simple_cycles(self.technology_graph)))
 
-        # Validate the time-marching options before choosing any solver so unsupported
-        # combinations fail loudly instead of silently simulating only the first window.
-        time_marching = False
-        n_timesteps_window = simulation_config.get("n_timesteps_window")
-        if n_timesteps_window is not None:
-            time_marching = check_time_marching_config(
-                simulation_config["n_timesteps"],
-                n_timesteps_window,
-                bool(self.slc),
-                has_cycles,
+        if self._is_time_marching:
+            # Assign custom nonlinear solver to plant group to manage time-marching simulation
+            check_model_is_steppable(
+                self.control_strategies,
+                self.performance_models,
+                system_level_controller=getattr(self.plant, "system_level_controller", None),
             )
+            self.plant.nonlinear_solver = TimeMarchingPlantSolver(plant_config=self.plant_config)
 
-        if self.slc:
+            return
+
+        if self.slc or self._has_cycles:
             # Because the controller creates a feedback loop (controller outputs become technology
             # inputs, whose outputs feed back to the controller), a nonlinear solver is required.
             # Solver type and options are read from
-            # ``plant_config["system_level_control"]["solver_options"]`` via
-            # ``SLCSolverOptionsConfig``. A ``DirectSolver`` is set as the linear solver and is
+            # ``plant_config["plant"]["simulation"]["nl_solver_options"]`` via
+            # ``NLSolverOptionsConfig``. A ``DirectSolver`` is set as the linear solver and is
             # largely inconsequential as we're not propagating derivatives at this time.
-
-            plant_slc_config = self.plant_config["system_level_control"]
-
-            # The feedback loop (controller <-> technologies) requires an
-            # iterative nonlinear solver to converge.
-            solver_options = plant_slc_config.get("solver_options", {})
-            solver_config = SLCSolverOptionsConfig.from_dict(solver_options)
+            # If loops are present in the technology graph, add solvers to resolve the coupling
+            solver_options = simulation_config.get("nl_solver_options", {})
+            solver_config = NLSolverOptionsConfig.from_dict(solver_options)
             solver_cls = solver_config.return_nonlinear_solver()
             solver = solver_cls()
             solver_options = solver_config.get_solver_options()
@@ -1962,16 +2020,8 @@ class H2IntegrateModel:
             self.plant.linear_solver = om.DirectSolver()
             return
 
-        # If loops are present in the technology graph, add solvers to resolve the coupling
-        if has_cycles:
-            self.plant.nonlinear_solver = om.NonlinearBlockGS()
-            self.plant.linear_solver = om.DirectSolver()
-
-        if time_marching:
-            # Assign custom nonlinear solver to plant group to manage time-marching simulation
-            self.plant.nonlinear_solver = TimeMarchingPlantSolver(plant_config=self.plant_config)
-
-            check_model_is_steppable(self.control_strategies, self.performance_models)
+        # eventually, could allow for solver option to be specified for NonlinearRunOnce solver
+        return
 
     def create_driver_model(self):
         """

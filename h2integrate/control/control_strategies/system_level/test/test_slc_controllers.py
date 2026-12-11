@@ -5,6 +5,7 @@ import pytest
 import networkx as nx
 import openmdao.api as om
 
+from h2integrate.core.time_marching_solver import TimeMarchingPlantSolver
 from h2integrate.control.control_strategies.system_level.marginal_cost_tools import (
     _get_tech_buy_price_input_name,
     _get_buy_price_default_and_shape,
@@ -192,74 +193,66 @@ def _build_problem(slc_cls, plant_config, slc_topology, demand=50000, tech_confi
     return prob
 
 
-# ---------------------------------------------------------------------------
-# SystemLevelControlBase
-# ---------------------------------------------------------------------------
 @pytest.mark.unit
-class TestSystemLevelControlBase:
-    """Tests for the abstract base class setup logic."""
+@pytest.mark.parametrize("maxiter", [10, 1])
+def test_time_marching_slc_feedback(maxiter: int) -> None:
+    connections = [["gen", "demand", "electricity", "cable"]]
+    plant_config = _build_plant_config(connections)
+    plant_config["plant"]["simulation"]["nl_solver_options"] = {"maxiter": maxiter}
+    plant_config["plant"]["simulation"]["n_timesteps_window"] = 2
+    topology = _build_slc_topology(
+        _build_technology_graph(connections), _build_tech_control_classifiers(dispatchable=["gen"])
+    )
+    expected = np.arange(1.0, 5.0)
+    topology["demand_profile"] = expected
 
-    @pytest.mark.parametrize("scale_control_variables", [True, False])
-    def test_set_point_scaling(self, subtests, scale_control_variables):
-        tech_connections = [["ng", "demand", "electricity", "cable"]]
-        plant_config = _build_plant_config(tech_connections)
-        plant_config["system_level_control"]["solver_options"] = {
-            "scale_control_variables": scale_control_variables
-        }
-        tech_graph = _build_technology_graph(tech_connections)
-        tech_control_classifiers = _build_tech_control_classifiers(dispatchable=["ng"])
-        slc_topology = _build_slc_topology(tech_graph, tech_control_classifiers)
-        prob = _build_problem(DemandFollowingControl, plant_config, slc_topology)
-        metadata = prob.model.slc._var_rel2meta["ng_electricity_set_point"]
-        expected_reference = 1e5 if scale_control_variables else 1.0
+    prob = om.Problem()
+    plant = prob.model.add_subsystem("plant", om.Group())
+    plant.add_subsystem(
+        "slc",
+        CostMinimizationControl(
+            plant_config=plant_config, slc_topology=topology, tech_config={}, driver_config={}
+        ),
+    )
+    plant.add_subsystem(
+        "gen",
+        om.ExecComp(
+            ["production = command", "rated = 5.0"],
+            production={"val": np.zeros(4), "units": "kW"},
+            command={"val": np.zeros(4), "units": "kW"},
+            rated={"val": 0.0, "units": "kW"},
+        ),
+    )
+    plant.connect("slc.gen_electricity_set_point", "gen.command")
+    plant.connect("gen.production", "slc.gen_electricity_out")
+    plant.connect("gen.rated", "slc.gen_rated_electricity_production")
+    plant.nonlinear_solver = TimeMarchingPlantSolver(plant_config)
+    prob.setup()
 
-        with subtests.test("set point reference scale"):
-            assert metadata["ref"] == expected_reference
-            assert metadata["res_ref"] == expected_reference
-
-        with subtests.test("dispatch is unchanged by scaling"):
-            prob.set_val("slc.ng_rated_electricity_production", 80000)
+    if maxiter == 1:
+        set_point_name = "plant.slc.gen_electricity_set_point"
+        initial_later_window = prob.get_val(set_point_name)[2:].copy()
+        with pytest.raises(om.AnalysisError, match="window starting at timestep 0"):
             prob.run_model()
-            np.testing.assert_allclose(prob.get_val("slc.ng_electricity_set_point"), 50000)
+        np.testing.assert_array_equal(prob.get_val(set_point_name)[2:], initial_later_window)
+    else:
+        prob.run_model()
+        np.testing.assert_allclose(prob.get_val("plant.gen.production"), expected)
 
-    def test_set_point_scaling_with_connection_derived_units(self):
-        tech_connections = [
-            ["plant1", "sink", "ammonia", "pipe"],
-            ["plant2", "sink", "ammonia", "pipe"],
-        ]
-        plant_config = _build_plant_config(tech_connections)
-        plant_config["system_level_control"]["solver_options"] = {"scale_control_variables": True}
-        tech_graph = _build_technology_graph(tech_connections)
-        classifiers = _build_tech_control_classifiers(dispatchable=["plant1", "plant2"])
-        slc_topology = _build_slc_topology(tech_graph, classifiers)
-        slc_topology["demand_profile"] = 50000
 
-        prob = om.Problem()
-        prob.model.add_subsystem(
-            "source", om.IndepVarComp("ammonia_out", val=np.ones(4), units="kg/h")
-        )
-        prob.model.add_subsystem(
-            "slc",
-            DemandFollowingControl(
-                driver_config={},
-                plant_config=plant_config,
-                tech_config={},
-                slc_topology=slc_topology,
-            ),
-        )
-        for tech in ("plant1", "plant2"):
-            prob.model.connect("source.ammonia_out", f"slc.{tech}_ammonia_out")
-        prob.setup()
-        prob.final_setup()
-
-        metadata = prob.model.get_io_metadata(
-            iotypes="output", metadata_keys=["units", "ref", "res_ref"]
-        )
-        for tech in ("plant1", "plant2"):
-            set_point = metadata[f"slc.{tech}_ammonia_set_point"]
-            assert set_point["units"] == "kg/h"
-            assert set_point["ref"] == 4e3
-            assert set_point["res_ref"] == 4e3
+@pytest.mark.unit
+@pytest.mark.parametrize("cost_spec", ["VarOpEx", "feedstock"])
+def test_time_marching_rejects_marginal_costs_from_cost_outputs(cost_spec: str) -> None:
+    connections = [["gen", "demand", "electricity", "cable"]]
+    plant_config = _build_plant_config(connections, cost_per_tech={"gen": cost_spec})
+    plant_config["plant"]["simulation"]["n_timesteps_window"] = 2
+    topology = _build_slc_topology(
+        _build_technology_graph(connections), _build_tech_control_classifiers(dispatchable=["gen"])
+    )
+    with pytest.raises(
+        ValueError, match=f"Time marching does not support cost_per_tech '{cost_spec}'"
+    ):
+        _build_problem(ProfitMaximizationControl, plant_config, topology)
 
 
 # ---------------------------------------------------------------------------
