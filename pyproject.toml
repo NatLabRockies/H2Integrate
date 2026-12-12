@@ -114,6 +114,7 @@ develop = [
     "pytest-xdist[psutil]>=3.8",
     "ruff",
     "sphinxcontrib-napoleon",
+    "sphinx-design",
     "sphinx-gallery>=0.18",
     "yamlfix"
 ]
