@@ -21,7 +21,7 @@ Publications
 
 *Tags:* :doc:`publications/hydrogen` | :doc:`publications/geospatial` | :doc:`publications/design-optimization`
 
-> This high-resolution, physics-based study analyzes off-grid hybrid energy systems across over 58,000 U.S. sites to find cost-competitive alternatives to steam methane reforming (SMR). The researchers ran 173 million simulations, evaluating wind-solar-battery setups, electrolyzer degradation, and five storage options to map out geographically resolved pathways to lower the levelized cost of hydrogen (LCOH).
+    This high-resolution, physics-based study analyzes off-grid hybrid energy systems across over 58,000 U.S. sites to find cost-competitive alternatives to steam methane reforming (SMR). The researchers ran 173 million simulations, evaluating wind-solar-battery setups, electrolyzer degradation, and five storage options to map out geographically resolved pathways to lower the levelized cost of hydrogen (LCOH).
 
 2026 Publications
 =================
