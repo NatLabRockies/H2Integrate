@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 - [December 14, 2026]
+
+- Pins PySAM to the v7 release cycle until v8 can be properly adopted.
+
 ## 0.10.0 [October 12, 2026]
 
 ### New Features
