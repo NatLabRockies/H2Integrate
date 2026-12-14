@@ -8,6 +8,8 @@ This guide covers how to connect different technologies within H2Integrate, focu
 The `technology_interconnections` section in your plant configuration file defines how different technologies are connected within your system.
 This is how the H2I framework establishes the necessary OpenMDAO connections between your components based on these specifications.
 
+When technology connections contain feedback cycles, H2Integrate uses a nonlinear plant solver. See [Solver Options](#plant-solver-options) to configure it.
+
 ### Configuration format
 
 Technology interconnections are defined as an array of arrays in your `plant_config.yaml`:
@@ -33,6 +35,13 @@ There are two connection formats:
 - **variable_name**: The type of variable being transported (e.g., "electricity", "hydrogen", "ammonia")
 - **transport_type**: The transport component to use (e.g., "cable", "pipe")
 
+For commodity transport connections, a technology normally sends each commodity to at most one
+non-demand destination and receives it from at most one source. Use a splitter to supply multiple
+destinations or a combiner to receive from multiple sources. Different commodities are counted
+separately. A source feeding storage may have up to two output connections for that commodity.
+Demand-classified reporting components do not count as destinations, but routing a commodity both
+directly to a consumer and through a demand component to another consumer would double-count it.
+
 ```{note}
 "cable" and "pipe" are transport components that are internal to H2I and do not need to be defined in the technology configuration file. The "cable" can only transport electricity, and the "pipe" can transport a handful of commodities that are commonly used in H2I models (such as hydrogen, co2, methanol, ammonia, water, etc). To transport a commodity that is *not* supported with by "cable" or "pipe" transporters, the `GenericTransporterPerformanceModel` can be used instead. Example usage of the generic transporter is available in Example 21.
 ```
@@ -43,7 +52,7 @@ There are two connection formats:
 ["source_tech", "destination_tech", "shared_parameter"]
 ```
 
-- **source_tech**: Name of the technology providing the output
+- **source_tech**: Name of the technology providing the output or shared input
 - **destination_tech**: Name of the technology receiving the input
 - **shared_parameter**: The exact parameter name to connect (e.g., "capacity_factor", "electrolyzer_degradation")
 
@@ -52,7 +61,7 @@ There are two connection formats:
 ["source_tech", "destination_tech", ["source_parameter", "destination_parameter"]]
 ```
 
-- **source_tech**: Name of the technology providing the output
+- **source_tech**: Name of the technology providing the output or shared input
 - **destination_tech**: Name of the technology receiving the input
 - **source_parameter**: The name of the parameter within ``"source_tech"``
 - **destination_parameter**: The name of the parameter within ``"destination_tech"``
@@ -86,23 +95,64 @@ Behavior depends on which side carries a slice:
 When the destination has a slice, it must (1) start at `0` (a non-zero start raises a `ValueError`) and (2) include the destination length, e.g. `[0:8760]`. The length is required because the input shape is not known until `prob.setup()` has run.
 ```
 
-##### Input-to-input connections (demand profiles)
+##### Input-to-input connections
 
-The `source_parameter` of a 3-element connection can be an input instead of an output, so the destination shares the source's value.
-For a demand component's `{commodity}_demand` input, H2Integrate sets the shared default from the `demand_profile` in the tech config.
-This is how a threshold statistics model (`ThresholdStatisticsPerformanceModel`) receives its threshold:
+The `source_parameter` of a 3-element connection can be an input instead of an output, creating an input-to-input connection.
+H2Integrate automatically sets a shared default only when the source is a `DemandComponentBase` demand input (`{commodity}_demand`), using `demand_profile` and `commodity_rate_units` from the demand technology's config.
+The profile can be a scalar or a time series with one value per simulation timestep.
+For example, a threshold statistics model (`ThresholdStatisticsPerformanceModel`) can receive its threshold from an electricity demand component:
 
 ```yaml
 technology_interconnections: [
   ["electrical_load_demand", "threshold_stats", ["electricity_demand", "electricity_threshold"]],
+  ["electrical_load_demand", "other_stats", ["electricity_demand", "electricity_threshold"]],
 ]
 ```
 
+Unlike commodity transport connections, these input-to-input connections can share one demand
+input with multiple destinations without a splitter. No additional `connect` or
+`set_input_defaults` call is needed for this connection.
+When the demand input is not connected to the output of an upstream component, it can still be updated after setup using `h2i.prob.set_val("electrical_load_demand.electricity_demand", values, units="MW")`; the connected `threshold_stats.electricity_threshold` receives the updated value.
+Setting `threshold_stats.electricity_threshold` with `set_val` also updates the shared source, including the demand and other connected inputs; it does not create an independent threshold.
+If the output of an upstream technology is connected to the demand input, that output supplies the shared value instead of the configured default.
+Connected inputs may use compatible but different units; OpenMDAO converts between them.
+
+For a `FlexibleDemandComponent`, connect `{commodity}_flexible_demand_profile` as an output to the
+threshold input when statistics should use the adjusted demand rather than the original
+`{commodity}_demand` input:
+
+```yaml
+technology_interconnections: [
+  ["electrical_load_demand", "threshold_stats", ["electricity_flexible_demand_profile", "electricity_threshold"]],
+]
+```
+
+##### Shared input defaults
+
+For demand inputs, H2Integrate registers the configured default on the source input at the top-level
+model as metadata for the shared Auto-IVC output. When no explicit output drives the demand,
+OpenMDAO connects that Auto-IVC output to the demand and every connected destination.
+`set_input_defaults` declares the default value and units; it does not directly assign values to each
+component input. Those inputs receive the shared source value when the model runs, so listing inputs
+before running may still show component defaults.
+H2Integrate does not call `set_input_defaults` on each destination input; their configured defaults
+do not need to match the demand input's default.
+Each source default is registered once, even when it feeds multiple destinations, avoiding
+duplicate-default warnings. Unlike `set_input_defaults`, `set_val` changes the source value rather
+than declaring default metadata.
+See OpenMDAO's [comparison of `set_input_defaults` and `set_val`](https://openmdao.org/newdocs/versions/latest/features/core_features/running_your_models/set_input_defaults.html#how-the-set-input-defaults-function-differs-from-the-set-val-function).
+
 ```{note}
 OpenMDAO needs one unambiguous default for an input shared by two connected inputs.
-H2Integrate only sets this default automatically for demand component inputs, so thresholds currently come only from demand components.
-For any other input-to-input connection, the two inputs must already have the same default value and units; otherwise OpenMDAO raises an error that the value is ambiguous, and the default has to be set with `set_input_defaults` on the model before setup.
+H2Integrate automatically sets this default only when the source is a demand component's demand input.
+For other input-to-input connections, OpenMDAO must be able to resolve compatible default metadata; if `setup()` raises an error that the value, units, or shapes are ambiguous, set them explicitly with `h2i.model.set_input_defaults(...)` before calling `setup()`.
+For an array input, provide a value with the input's full shape, along with its units.
+Threshold inputs can also be connected to an output or set directly when they are not connected.
 ```
+
+Input-to-input connections can therefore have different component default values and units when
+the top-level shared default resolves the metadata; equal component defaults alone are not always
+sufficient, for example when their units differ.
 
 ### Internal connection logic
 

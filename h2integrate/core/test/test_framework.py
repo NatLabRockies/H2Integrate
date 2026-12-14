@@ -6,6 +6,7 @@ import yaml
 import numpy as np
 import pytest
 import openmdao.api as om
+from openmdao.utils.om_warnings import UnitsWarning, PromotionWarning
 
 import h2integrate.postprocess.reporting as reporting_module
 import h2integrate.core.h2integrate_model as h2i_model_module
@@ -13,6 +14,7 @@ from h2integrate import (
     ROOT_DIR,
     EXAMPLE_DIR,
     H2IntegrateModel,
+    load_yaml,
     load_tech_yaml,
     load_plant_yaml,
     load_driver_yaml,
@@ -23,6 +25,7 @@ from h2integrate.core.model_checks import (
     check_time_marching_config,
     check_model_control_classifier,
 )
+from h2integrate.core.model_baseclass import PerformanceModelBaseClass
 from h2integrate.core.connection_utils import (
     create_technology_graph,
     check_dispatch_connections,
@@ -1021,9 +1024,6 @@ def test_technology_connections(temp_dir):
         yaml.safe_dump(highlevel_data, f)
 
     h2i_model = H2IntegrateModel(temp_highlevel_yaml)
-    demand_profile = np.ones(8760) * 720.0
-    h2i_model.setup()
-    h2i_model.prob.set_val("battery.electricity_set_point", demand_profile, units="MW")
     h2i_model.run()
 
 
@@ -1665,88 +1665,91 @@ def test_check_dispatch_connections_missing_key_entirely_raises():
     )
 
 
-def _make_setup_guard_model(tmp_path, optimize=False):
-    """Build a lightweight H2IntegrateModel with a smooth quadratic custom component."""
-    model_file = tmp_path / "quad_perf_model.py"
-    model_file.write_text(
-        "from h2integrate.core.model_baseclass import PerformanceModelBaseClass\n\n"
-        "class QuadPerfModel(PerformanceModelBaseClass):\n"
-        "    _time_step_bounds = (3600, 3600)\n\n"
-        "    def setup(self):\n"
-        "        self.commodity = 'electricity'\n"
-        "        self.commodity_rate_units = 'kW'\n"
-        "        self.commodity_amount_units = 'kW*h'\n"
-        "        super().setup()\n"
-        "        self.add_input('x', val=5.0, units='unitless')\n"
-        "        self.add_output('y', val=0.0, units='unitless')\n\n"
-        "    def compute(self, inputs, outputs):\n"
-        "        outputs['y'] = (inputs['x'] - 2.0) ** 2 + 1.0\n",
-        encoding="utf-8",
-    )
+class QuadPerfModel(PerformanceModelBaseClass):
+    """Simple quadratic performance model for setup guard tests."""
 
-    driver_config = {
-        "general": {
-            "folder_output": str(tmp_path / "outputs"),
-            "create_om_reports": False,
-        },
-    }
-    if optimize:
-        driver_config["driver"] = {
-            "optimization": {
-                "flag": True,
-                "solver": "SLSQP",
-                "tol": 1.0e-6,
-                "max_iter": 25,
-                "step_size": 1.0e-5,
+    _time_step_bounds = (3600, 3600)
+
+    def setup(self):
+        self.commodity = "electricity"
+        self.commodity_rate_units = "kW"
+        self.commodity_amount_units = "kW*h"
+        super().setup()
+        self.add_input("x", val=5.0, units="unitless")
+        self.add_output("y", val=0.0, units="unitless")
+
+    def compute(self, inputs, outputs):
+        outputs["y"] = (inputs["x"] - 2.0) ** 2 + 1.0
+
+
+@pytest.fixture
+def make_setup_guard_model(tmp_path, monkeypatch):
+    """Create independent setup guard models, optionally with optimization enabled."""
+    monkeypatch.setitem(h2i_model_module.supported_models, "QuadPerfModel", QuadPerfModel)
+
+    def make_model(optimize=False):
+        driver_config = {
+            "general": {
+                "folder_output": str(tmp_path / "outputs"),
+                "create_om_reports": False,
+            },
+        }
+        if optimize:
+            driver_config["driver"] = {
+                "optimization": {
+                    "flag": True,
+                    "solver": "SLSQP",
+                    "tol": 1.0e-6,
+                    "max_iter": 25,
+                    "step_size": 1.0e-5,
+                }
+            }
+            driver_config["design_variables"] = {
+                "quad": {
+                    "x": {
+                        "flag": True,
+                        "lower": -10.0,
+                        "upper": 10.0,
+                        "units": "unitless",
+                    }
+                }
+            }
+            driver_config["objective"] = {"name": "quad.y"}
+
+        plant_config = {
+            "plant": {
+                "plant_life": 30,
+                "simulation": {
+                    "n_timesteps": 8760,
+                    "dt": 3600,
+                },
             }
         }
-        driver_config["design_variables"] = {
-            "quad": {
-                "x": {
-                    "flag": True,
-                    "lower": -10.0,
-                    "upper": 10.0,
-                    "units": "unitless",
+        tech_config = {
+            "technologies": {
+                "quad": {
+                    "performance_model": {"model": "QuadPerfModel"},
+                    "model_inputs": {},
                 }
             }
         }
-        driver_config["objective"] = {"name": "quad.y"}
-
-    plant_config = {
-        "plant": {
-            "plant_life": 30,
-            "simulation": {
-                "n_timesteps": 8760,
-                "dt": 3600,
-            },
-        }
-    }
-    tech_config = {
-        "technologies": {
-            "quad": {
-                "performance_model": {
-                    "model": "QuadPerfModel",
-                    "model_location": str(model_file),
-                },
-                "model_inputs": {},
+        return H2IntegrateModel(
+            {
+                "name": "setup_guard_test",
+                "system_summary": "Lightweight model for testing setup guard",
+                "driver_config": driver_config,
+                "plant_config": plant_config,
+                "technology_config": tech_config,
             }
-        }
-    }
-    return H2IntegrateModel(
-        {
-            "name": "setup_guard_test",
-            "system_summary": "Lightweight model for testing setup guard",
-            "driver_config": driver_config,
-            "plant_config": plant_config,
-            "technology_config": tech_config,
-        }
-    )
+        )
+
+    return make_model
 
 
 @pytest.mark.unit
-def test_setup_guard_blocks_direct_execution(subtests, tmp_path):
+def test_setup_guard_blocks_direct_execution(subtests, make_setup_guard_model):
     """Bypassing `h2i.setup()` via `h2i.prob.setup()` must block model/driver execution."""
-    h2i = _make_setup_guard_model(tmp_path)
+    h2i = make_setup_guard_model()
 
     with subtests.test("Problem is not subclassed"):
         assert type(h2i.prob) is om.Problem
@@ -1767,9 +1770,9 @@ def test_setup_guard_blocks_direct_execution(subtests, tmp_path):
 
 
 @pytest.mark.unit
-def test_setup_guard_blocks_after_failed_h2i_setup(subtests, tmp_path):
+def test_setup_guard_blocks_after_failed_h2i_setup(subtests, make_setup_guard_model):
     """If H2I validation fails inside `h2i.setup()`, execution must remain blocked."""
-    h2i = _make_setup_guard_model(tmp_path)
+    h2i = make_setup_guard_model()
 
     with patch.object(
         h2i_model_module,
@@ -1792,9 +1795,9 @@ def test_setup_guard_blocks_after_failed_h2i_setup(subtests, tmp_path):
 
 
 @pytest.mark.unit
-def test_setup_guard_allows_normal_setup_and_execution(subtests, tmp_path):
+def test_setup_guard_allows_normal_setup_and_execution(subtests, make_setup_guard_model):
     """Normal `h2i.setup()` allows `h2i.run()`, `prob.run_model()`, and `prob.run_driver()`."""
-    h2i = _make_setup_guard_model(tmp_path)
+    h2i = make_setup_guard_model()
     h2i.setup()
 
     with subtests.test("prob.run_model succeeds after h2i.setup"):
@@ -1808,22 +1811,22 @@ def test_setup_guard_allows_normal_setup_and_execution(subtests, tmp_path):
         assert float(h2i.prob.get_val("quad.y")[0]) == pytest.approx(5.0)
 
     with subtests.test("h2i.run auto-sets up and succeeds"):
-        h2i_auto = _make_setup_guard_model(tmp_path)
+        h2i_auto = make_setup_guard_model()
         h2i_auto.run()
         assert float(h2i_auto.prob.get_val("quad.y")[0]) == pytest.approx(10.0)
 
 
 @pytest.mark.unit
-def test_setup_guard_with_optimization_and_finite_differences(subtests, tmp_path):
+def test_setup_guard_with_optimization_and_finite_differences(subtests, make_setup_guard_model):
     """Guard works with driver optimization and finite-difference total derivatives."""
     with subtests.test("Optimization blocked when bypassing h2i.setup"):
-        h2i_bypass = _make_setup_guard_model(tmp_path, optimize=True)
+        h2i_bypass = make_setup_guard_model(optimize=True)
         h2i_bypass.prob.setup()
         with pytest.raises(RuntimeError, match=r"H2IntegrateModel\.setup\(\)"):
             h2i_bypass.prob.run_driver()
 
     with subtests.test("Finite differences work after h2i.setup"):
-        h2i_fd = _make_setup_guard_model(tmp_path, optimize=False)
+        h2i_fd = make_setup_guard_model()
         h2i_fd.prob.model.approx_totals(method="fd", step=1.0e-5)
         h2i_fd.setup()
         h2i_fd.prob.set_val("quad.x", 5.0)
@@ -1832,7 +1835,7 @@ def test_setup_guard_with_optimization_and_finite_differences(subtests, tmp_path
         assert float(totals[("quad.y", "quad.x")][0, 0]) == pytest.approx(6.0, rel=1e-4)
 
     with subtests.test("Optimization with finite differences converges after h2i.setup"):
-        h2i_opt = _make_setup_guard_model(tmp_path, optimize=True)
+        h2i_opt = make_setup_guard_model(optimize=True)
         h2i_opt.setup()
         h2i_opt.run()
         assert float(h2i_opt.prob.get_val("quad.x")[0]) == pytest.approx(2.0, abs=1e-4)
@@ -1840,9 +1843,9 @@ def test_setup_guard_with_optimization_and_finite_differences(subtests, tmp_path
 
 
 @pytest.mark.unit
-def test_setup_guard_repeated_setup(subtests, tmp_path):
+def test_setup_guard_repeated_setup(subtests, make_setup_guard_model):
     """Repeated `h2i.setup()` works and direct `prob.setup()` re-arms the guard."""
-    h2i = _make_setup_guard_model(tmp_path)
+    h2i = make_setup_guard_model()
 
     with subtests.test("Repeated h2i.setup before and after run succeeds"):
         h2i.setup()
@@ -1865,3 +1868,467 @@ def test_setup_guard_repeated_setup(subtests, tmp_path):
     with subtests.test("h2i.run recovers after direct prob.setup by re-running h2i.setup"):
         h2i.run()
         assert float(h2i.prob.get_val("quad.y")[0]) == pytest.approx(10.0)
+
+
+@pytest.fixture
+def demand_threshold_config():
+    n_timesteps = 8760
+    return {
+        "driver_config": {"name": "driver_config", "description": "", "general": {}},
+        "technology_config": {
+            "name": "technology_config",
+            "description": "",
+            "technologies": {
+                "electrical_load_demand": {
+                    "performance_model": {"model": "GenericDemandComponent"},
+                    "model_inputs": {
+                        "performance_parameters": {
+                            "commodity": "electricity",
+                            "commodity_rate_units": "MW",
+                            "demand_profile": 10.0,
+                        },
+                    },
+                },
+                "threshold_stats": {
+                    "performance_model": {"model": "ThresholdStatisticsPerformanceModel"},
+                    "model_inputs": {
+                        "performance_parameters": {
+                            "commodity": "electricity",
+                            "commodity_rate_units": "MW",
+                            "commodity_amount_units": "MW*h",
+                        },
+                    },
+                },
+                "second_threshold_stats": {
+                    "performance_model": {"model": "ThresholdStatisticsPerformanceModel"},
+                    "model_inputs": {
+                        "performance_parameters": {
+                            "commodity": "electricity",
+                            "commodity_rate_units": "kW",
+                            "commodity_amount_units": "kW*h",
+                        },
+                    },
+                },
+            },
+        },
+        "plant_config": {
+            "name": "plant_config",
+            "description": "",
+            "plant": {"plant_life": 30, "simulation": {"n_timesteps": n_timesteps, "dt": 3600}},
+            "technology_interconnections": [
+                [
+                    "electrical_load_demand",
+                    "threshold_stats",
+                    ["electricity_demand", "electricity_threshold"],
+                ],
+                [
+                    "electrical_load_demand",
+                    "second_threshold_stats",
+                    ["electricity_demand", "electricity_threshold"],
+                ],
+            ],
+        },
+    }
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "demand_profile",
+    [
+        pytest.param(10.0, id="scalar"),
+        pytest.param(10, id="integer_scalar"),
+        pytest.param(10.0 * np.ones(8760), id="array"),
+        pytest.param((np.arange(8760) % 24 + 1.0).tolist(), id="list"),
+    ],
+)
+@pytest.mark.parametrize("demand_model", ["GenericDemandComponent", "FlexibleDemandComponent"])
+def test_threshold_from_demand_component(
+    demand_threshold_config, demand_profile, demand_model, subtests
+):
+    """Demand inputs share their configured default and runtime updates with thresholds."""
+    n_timesteps = 8760
+    demand = demand_threshold_config["technology_config"]["technologies"]["electrical_load_demand"]
+    demand["performance_model"]["model"] = demand_model
+    parameters = demand["model_inputs"].pop("performance_parameters")
+    parameters["demand_profile"] = demand_profile
+    demand["model_inputs"]["shared_parameters"] = parameters
+    demand["model_inputs"]["performance_parameters"] = {}
+    if demand_model == "FlexibleDemandComponent":
+        demand["model_inputs"]["performance_parameters"].update(
+            rated_demand=30.0,
+            turndown_ratio=0.1,
+            ramp_down_rate_fraction=1.0,
+            ramp_up_rate_fraction=1.0,
+            min_utilization=0.0,
+        )
+
+    h2i = H2IntegrateModel(demand_threshold_config)
+    h2i.setup()
+
+    expected_demand = np.broadcast_to(np.asarray(demand_profile, dtype=float), n_timesteps)
+    electricity_in = np.full(n_timesteps, 6.0)
+    h2i.prob.set_val("threshold_stats.electricity_in", electricity_in, units="MW")
+    h2i.run()
+
+    with subtests.test("threshold defaults to the demand profile"):
+        assert h2i.prob.get_val("threshold_stats.electricity_threshold", units="MW") == (
+            pytest.approx(expected_demand)
+        )
+        assert h2i.prob.get_val("second_threshold_stats.electricity_threshold", units="kW") == (
+            pytest.approx(expected_demand * 1000)
+        )
+
+    with subtests.test("statistics use the demand profile as the threshold"):
+        assert h2i.prob.get_val("threshold_stats.net_electricity_deficit", units="MW*h") == (
+            pytest.approx(np.sum(np.maximum(0.0, expected_demand - electricity_in)))
+        )
+
+    with subtests.test("updating the demand input updates the threshold"):
+        new_demand = np.full(n_timesteps, 3.0)
+        h2i.prob.set_val("electrical_load_demand.electricity_demand", new_demand, units="MW")
+        h2i.prob.run_model()
+        assert h2i.prob.get_val("threshold_stats.electricity_threshold", units="MW") == (
+            pytest.approx(new_demand)
+        )
+        assert h2i.prob.get_val("second_threshold_stats.electricity_threshold", units="kW") == (
+            pytest.approx(new_demand * 1000)
+        )
+        assert h2i.prob.get_val("threshold_stats.net_electricity_deficit", units="MW*h") == (
+            pytest.approx(0.0)
+        )
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "tech_name,parameter,expected",
+    [
+        ("electrical_load_demand", "electricity_demand", True),
+        ("electrical_load_demand", "electricity_in", False),
+        ("electrical_load_demand", "unmet_electricity_demand_out", False),
+        ("threshold_stats", "electricity_threshold", False),
+        ("missing_technology", "electricity_demand", False),
+    ],
+)
+def test_is_demand_input_profile(demand_threshold_config, tech_name, parameter, expected):
+    """Only demand-profile inputs receive automatic shared defaults."""
+    h2i = H2IntegrateModel(demand_threshold_config)
+    assert h2i._is_demand_input_profile(tech_name, parameter) is expected
+
+
+@pytest.mark.integration
+def test_demand_default_is_registered_once_on_source(demand_threshold_config):
+    """One source default initializes multiple destinations with different input defaults."""
+    with patch.object(
+        om.Group, "set_input_defaults", autospec=True, side_effect=om.Group.set_input_defaults
+    ) as set_defaults:
+        h2i = H2IntegrateModel(demand_threshold_config)
+
+    top_level_calls = [call for call in set_defaults.call_args_list if call.args[0] is h2i.model]
+    assert len(top_level_calls) == 1
+    assert top_level_calls[0].args[1] == "electrical_load_demand.electricity_demand"
+    assert top_level_calls[0].kwargs["val"] == pytest.approx(np.full(8760, 10.0))
+    assert top_level_calls[0].kwargs["units"] == "MW"
+
+    h2i.run()
+    assert h2i.prob.get_val("threshold_stats.electricity_threshold", units="MW") == (
+        pytest.approx(np.full(8760, 10.0))
+    )
+    assert h2i.prob.get_val("second_threshold_stats.electricity_threshold", units="kW") == (
+        pytest.approx(np.full(8760, 10000.0))
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("update_before_first_run", [True, False])
+def test_shared_demand_can_be_updated_through_destination(
+    demand_threshold_config, update_before_first_run, subtests
+):
+    """A destination assignment updates the shared source, not an independent threshold."""
+    h2i = H2IntegrateModel(demand_threshold_config)
+    h2i.setup()
+    if not update_before_first_run:
+        h2i.run()
+
+    h2i.prob.set_val(
+        "second_threshold_stats.electricity_threshold", np.full(8760, 8000.0), units="kW"
+    )
+    h2i.run()
+
+    with subtests.test("all inputs share the same Auto-IVC output"):
+        demand_source = h2i.model.get_source("electrical_load_demand.electricity_demand")
+        assert demand_source.startswith("_auto_ivc.")
+        assert h2i.model.get_source("threshold_stats.electricity_threshold") == demand_source
+        assert h2i.model.get_source("second_threshold_stats.electricity_threshold") == demand_source
+
+    with subtests.test("destination updates reach demand and both thresholds"):
+        for variable in (
+            "electrical_load_demand.electricity_demand",
+            "threshold_stats.electricity_threshold",
+            "second_threshold_stats.electricity_threshold",
+        ):
+            assert h2i.prob.get_val(variable, units="MW") == pytest.approx(np.full(8760, 8.0))
+
+
+@pytest.mark.integration
+def test_threshold_from_connected_demand_input(demand_threshold_config, subtests):
+    """An output driving demand takes precedence over the configured default."""
+    technologies = demand_threshold_config["technology_config"]["technologies"]
+    technologies["upstream_demand"] = {
+        "performance_model": {"model": "GenericDemandComponent"},
+        "model_inputs": {
+            "performance_parameters": {
+                "commodity": "electricity",
+                "commodity_rate_units": "MW",
+                "demand_profile": [4.0] + [12.0] * 8759,
+            },
+        },
+    }
+    demand_threshold_config["plant_config"]["technology_interconnections"].insert(
+        0,
+        [
+            "upstream_demand",
+            "electrical_load_demand",
+            ["unmet_electricity_demand_out[0]", "electricity_demand[0:8760]"],
+        ],
+    )
+
+    h2i = H2IntegrateModel(demand_threshold_config)
+    h2i.run()
+
+    with subtests.test("the upstream output drives the demand and both thresholds"):
+        for variable in (
+            "electrical_load_demand.electricity_demand",
+            "threshold_stats.electricity_threshold",
+            "second_threshold_stats.electricity_threshold",
+        ):
+            assert h2i.prob.get_val(variable, units="MW") == pytest.approx(np.full(8760, 4.0))
+
+
+@pytest.mark.integration
+def test_threshold_from_flexible_demand_output(demand_threshold_config):
+    """Thresholds can follow adjusted flexible demand instead of the demand input."""
+    demand = demand_threshold_config["technology_config"]["technologies"]["electrical_load_demand"]
+    demand["performance_model"]["model"] = "FlexibleDemandComponent"
+    demand["model_inputs"]["performance_parameters"].update(
+        rated_demand=30.0,
+        turndown_ratio=0.1,
+        ramp_down_rate_fraction=1.0,
+        ramp_up_rate_fraction=1.0,
+        min_utilization=0.0,
+    )
+    connections = demand_threshold_config["plant_config"]["technology_interconnections"]
+    connections[0][2][0] = "electricity_flexible_demand_profile"
+
+    h2i = H2IntegrateModel(demand_threshold_config)
+    h2i.setup()
+    h2i.prob.set_val("electrical_load_demand.electricity_in", 6.0, units="MW")
+    h2i.run()
+
+    assert h2i.prob.get_val("electrical_load_demand.electricity_demand", units="MW") == (
+        pytest.approx(np.full(8760, 10.0))
+    )
+    assert h2i.prob.get_val(
+        "electrical_load_demand.electricity_flexible_demand_profile", units="MW"
+    ) == pytest.approx(np.full(8760, 6.0))
+    assert h2i.prob.get_val("threshold_stats.electricity_threshold", units="MW") == (
+        pytest.approx(np.full(8760, 6.0))
+    )
+    assert h2i.prob.get_val("second_threshold_stats.electricity_threshold", units="MW") == (
+        pytest.approx(np.full(8760, 10.0))
+    )
+
+
+@pytest.mark.integration
+def test_non_demand_input_connection_requires_shared_defaults(demand_threshold_config, subtests):
+    """Other input-to-input connections use explicitly configured OpenMDAO defaults."""
+    connections = demand_threshold_config["plant_config"]["technology_interconnections"]
+    connections[1] = [
+        "threshold_stats",
+        "second_threshold_stats",
+        ["electricity_in", "electricity_threshold"],
+    ]
+
+    h2i = H2IntegrateModel(demand_threshold_config)
+    with subtests.test("different units require an explicit shared default"):
+        with pytest.warns(UnitsWarning), pytest.raises(RuntimeError, match="different units"):
+            h2i.run()
+
+    h2i = H2IntegrateModel(demand_threshold_config)
+    h2i.model.set_input_defaults(
+        "threshold_stats.electricity_in", val=np.full(8760, 7.0), units="MW"
+    )
+    h2i.run()
+    with subtests.test("the explicit default is shared"):
+        assert h2i.prob.get_val("second_threshold_stats.electricity_threshold", units="MW") == (
+            pytest.approx(np.full(8760, 7.0))
+        )
+
+    h2i.prob.set_val("threshold_stats.electricity_in", 4.0, units="MW")
+    h2i.prob.run_model()
+    with subtests.test("runtime updates are shared"):
+        assert h2i.prob.get_val("second_threshold_stats.electricity_threshold", units="MW") == (
+            pytest.approx(np.full(8760, 4.0))
+        )
+
+
+@pytest.mark.integration
+def test_shared_demand_default_can_be_overridden(demand_threshold_config):
+    """Users can override the default before setup without changing the configured profile."""
+    h2i = H2IntegrateModel(demand_threshold_config)
+    with pytest.warns(PromotionWarning, match="override previously set defaults"):
+        h2i.model.set_input_defaults(
+            "electrical_load_demand.electricity_demand", val=np.full(8760, 8.0), units="MW"
+        )
+    h2i.run()
+    assert h2i.prob.get_val("threshold_stats.electricity_threshold", units="MW") == (
+        pytest.approx(np.full(8760, 8.0))
+    )
+
+
+@pytest.mark.integration
+def test_hydrogen_demand_shared_default(demand_threshold_config):
+    """The demand default works for commodities other than electricity."""
+    technologies = demand_threshold_config["technology_config"]["technologies"]
+    for tech in technologies.values():
+        params = tech["model_inputs"]["performance_parameters"]
+        params["commodity"] = "hydrogen"
+        params["commodity_rate_units"] = "(kg/h)"
+        if "commodity_amount_units" in params:
+            params["commodity_amount_units"] = "kg"
+    for connection in demand_threshold_config["plant_config"]["technology_interconnections"]:
+        connection[2] = ["hydrogen_demand", "hydrogen_threshold"]
+
+    h2i = H2IntegrateModel(demand_threshold_config)
+    h2i.run()
+    assert h2i.prob.get_val("threshold_stats.hydrogen_threshold", units="kg/h") == (
+        pytest.approx(np.full(8760, 10.0))
+    )
+
+
+@pytest.mark.integration
+def test_sliced_demand_input_connection(demand_threshold_config):
+    """Source indices select the configured demand profile for a connected input."""
+    demand = demand_threshold_config["technology_config"]["technologies"]["electrical_load_demand"]
+    demand["model_inputs"]["performance_parameters"]["demand_profile"] = list(range(1, 8761))
+    demand_threshold_config["plant_config"]["technology_interconnections"][0][2] = [
+        "electricity_demand[0]",
+        "electricity_threshold[0:8760]",
+    ]
+
+    h2i = H2IntegrateModel(demand_threshold_config)
+    h2i.run()
+    assert h2i.prob.get_val("threshold_stats.electricity_threshold", units="MW") == (
+        pytest.approx(np.ones(8760))
+    )
+    assert h2i.prob.get_val("second_threshold_stats.electricity_threshold", units="MW") == (
+        pytest.approx(np.arange(1, 8761))
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("reverse_connections", [False, True])
+def test_chained_demand_inputs(demand_threshold_config, reverse_connections):
+    """The upstream demand owns the shared default regardless of connection order."""
+    technologies = demand_threshold_config["technology_config"]["technologies"]
+    technologies["intermediate_demand"] = {
+        "performance_model": {"model": "GenericDemandComponent"},
+        "model_inputs": {
+            "performance_parameters": {
+                "commodity": "electricity",
+                "commodity_rate_units": "MW",
+                "demand_profile": 20.0,
+            },
+        },
+    }
+    connections = [
+        [
+            "electrical_load_demand",
+            "intermediate_demand",
+            ["electricity_demand", "electricity_demand"],
+        ],
+        ["intermediate_demand", "threshold_stats", ["electricity_demand", "electricity_threshold"]],
+        [
+            "intermediate_demand",
+            "second_threshold_stats",
+            ["electricity_demand", "electricity_threshold"],
+        ],
+    ]
+    if reverse_connections:
+        connections.reverse()
+    demand_threshold_config["plant_config"]["technology_interconnections"] = connections
+
+    h2i = H2IntegrateModel(demand_threshold_config)
+    h2i.run()
+    for variable in (
+        "intermediate_demand.electricity_demand",
+        "threshold_stats.electricity_threshold",
+        "second_threshold_stats.electricity_threshold",
+    ):
+        assert h2i.prob.get_val(variable, units="MW") == pytest.approx(np.full(8760, 10.0))
+
+    h2i.prob.set_val("electrical_load_demand.electricity_demand", 3.0, units="MW")
+    h2i.prob.run_model()
+    assert h2i.prob.get_val("threshold_stats.electricity_threshold", units="MW") == (
+        pytest.approx(np.full(8760, 3.0))
+    )
+
+
+@pytest.mark.integration
+def test_invalid_shared_demand_profile_shape(demand_threshold_config):
+    """A profile with the wrong length is rejected instead of silently reshaped."""
+    demand = demand_threshold_config["technology_config"]["technologies"]["electrical_load_demand"]
+    demand["model_inputs"]["performance_parameters"]["demand_profile"] = [1.0, 2.0]
+    with pytest.raises(ValueError, match="broadcast"):
+        H2IntegrateModel(demand_threshold_config)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("36_nuclear_reactor_htse", None)]
+)
+def test_nonlinear_solver_options(subtests, temp_copy_of_example):
+    example_folder = temp_copy_of_example
+    plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
+    plant_config["plant"]["simulation"]["nl_solver_options"]["iprint"] = 0
+    plant_config["plant"]["simulation"]["nl_solver_options"]["rtol"] = 1e-12
+    plant_config["plant"]["simulation"]["nl_solver_options"].update({"debug_print": True})
+    config = {
+        "technology_config": example_folder / "tech_config.yaml",
+        "driver_config": example_folder / "driver_config.yaml",
+        "plant_config": plant_config,
+    }
+
+    h2i = H2IntegrateModel(config)
+    with subtests.test("cyclic connections"):
+        assert h2i._has_cycles
+
+    with subtests.test("solver options are updated"):
+        assert h2i.plant.nonlinear_solver.options["iprint"] == 0, "iprint"
+        assert h2i.plant.nonlinear_solver.options["rtol"] == 1e-12, "rtol"
+        assert h2i.plant.nonlinear_solver.options["debug_print"] is True, "debug_print"
+        assert h2i.plant.nonlinear_solver.options["atol"] == 1e-10, "atol default"
+        assert h2i.plant.nonlinear_solver.options["maxiter"] == 10, "maxiter default"
+
+    plant_config["plant"]["simulation"]["nl_solver_options"].update(
+        {"solver_option_kwargs": {"rtol": 1e-12}}
+    )
+    with pytest.raises(AttributeError) as excinfo:
+        h2i = H2IntegrateModel(config)
+    err = str(excinfo.value)
+    assert "Duplicated definition of solver option(s): ['rtol']" in err
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("35_system_level_control/yes_hydrogen", None)]
+)
+@pytest.mark.parametrize("old_options", [{}, {"max_iter": 47, "convergence_tolerance": 0.001}])
+def test_legacy_slc_solver_options_rejected(temp_copy_of_example, old_options):
+    example_folder = temp_copy_of_example
+    plant_config = load_yaml(example_folder / "plant_config.yaml")
+    plant_config["system_level_control"]["solver_options"] = old_options
+
+    with pytest.raises(
+        ValueError, match=r"system_level_control\.solver_options.*nl_solver_options"
+    ):
+        plant_config = load_plant_yaml(plant_config)

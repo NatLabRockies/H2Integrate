@@ -1,6 +1,7 @@
 import copy
 
 import numpy as np
+import pandas as pd
 import pytest
 import openmdao.api as om
 from pytest import approx
@@ -53,12 +54,6 @@ def model_configs():
             "grid_connection": True,
             "ppa_price": 0.05,
         },
-        "policy_parameters": {
-            "electricity_itc": 0.3,
-            "h2_storage_itc": 0.3,
-            "electricity_ptc": 25,
-            "h2_ptc": 3,
-        },
     }
 
     tech_config = {
@@ -79,13 +74,15 @@ def model_configs():
 
 
 @pytest.mark.regression
-def test_electrolyzer_refurb_results(model_configs):
+def test_electrolyzer_refurb_results(subtests, model_configs, temp_dir):
     plant_config, tech_config, driver_config = model_configs
     prob = om.Problem()
 
     # change name of tech to make sure that the refurb works with names
     # that contain, not just match "electrolyzer"
     edited_tech_config = {"electrolyzer1": copy.deepcopy(tech_config["electrolyzer"])}
+    driver_config["general"]["folder_output"] = temp_dir
+    plant_config["finance_parameters"]["model_inputs"]["save_profast_results"] = True
 
     comp = ProFastLCO(
         plant_config=plant_config,
@@ -114,7 +111,95 @@ def test_electrolyzer_refurb_results(model_configs):
 
     prob.run_model()
 
-    assert prob.get_val("LCOH", units="USD/kg")[0] == pytest.approx(4.27529137, abs=1e-7)
+    with subtests.test("LCOH value"):
+        assert prob.get_val("LCOH", units="USD/kg")[0] == pytest.approx(3.9526169669, abs=1e-7)
+
+    yearly_prices_fpath = (
+        temp_dir / "ProFastLCO_finance_subgroup_comp-hydrogen_profast_price_breakdown.csv"
+    )
+
+    pf_breakdown = pd.read_csv(yearly_prices_fpath, index_col=["Name", "Type"])
+    pf_breakdown = pf_breakdown.drop(columns=["Unnamed: 0", "NPV"])
+    # capital costs are of type "Financing cash outflow"
+    pem_costs = pf_breakdown.loc["electrolyzer1", "Financing cash outflow"]
+
+    # this is to maintain compatability with different pandas versions
+    if isinstance(pem_costs, pd.DataFrame):
+        pem_costs = pem_costs.to_dict(orient="list")
+    if isinstance(pem_costs, pd.Series):
+        pem_costs = pem_costs.to_dict()
+    if isinstance(pem_costs["Year 0 Amount"], list):
+        pem_costs = {k: v[0] for k, v in pem_costs.items()}
+
+    with subtests.test("pem_costs contains 33 years"):
+        assert len(pem_costs) == 33
+
+    with subtests.test("Electrolyzer CapEx applied in Year 0"):
+        # Year 0 is the full capex amount
+        assert (
+            pem_costs["Year 0 Amount"]
+            == prob.get_val("capex_adjusted_electrolyzer1", units="USD")[0]
+        )
+
+    with subtests.test("No replacement costs during installation"):
+        # Year 1 and 2 are construction years
+        construction_year_cols = ["Year 1 Amount", "Year 2 Amount"]
+        assert all(pem_costs[c] == 0 for c in construction_year_cols)
+
+    # Year 1, 2, 3 should have 0 costs
+    # Year 3 is first year of operation, which doesn't have a replacement
+    operational_start_year = 3
+    replacement_year_cols = [
+        f"Year {y} Amount" for y in range(operational_start_year, operational_start_year + 30, 1)
+    ]
+    with subtests.test("Replacement costs occur in operational years"):
+        assert all(
+            pem_costs[c] > 0 for i, c in enumerate(replacement_year_cols) if refurb_schedule[i] > 0
+        )
+
+
+@pytest.mark.regression
+def test_electrolyzer_refurb_results_18_months(subtests, model_configs, temp_dir):
+    plant_config, tech_config, driver_config = model_configs
+    prob = om.Problem()
+
+    # change name of tech to make sure that the refurb works with names
+    # that contain, not just match "electrolyzer"
+    edited_tech_config = {"electrolyzer1": copy.deepcopy(tech_config["electrolyzer"])}
+    # edited_tech_config["electrolyzer1"]["model_inputs"].pop("financial_parameters")
+    driver_config["general"]["folder_output"] = temp_dir
+    plant_config["finance_parameters"]["model_inputs"]["save_profast_results"] = True
+    plant_config["finance_parameters"]["model_inputs"]["params"]["installation_time"] = 18
+    plant_config["finance_parameters"]["model_inputs"]["params"]["analysis_start_year"] = 2020
+    comp = ProFastLCO(
+        plant_config=plant_config,
+        tech_config=edited_tech_config,
+        driver_config=driver_config,
+        commodity_type="hydrogen",
+    )
+    annual_h2 = 4.0e5
+    rated_h2_pr_hr = annual_h2 / 8760
+    capacity_factor = [1.0] * 30
+    ivc = om.IndepVarComp()
+    ivc.add_output("rated_hydrogen_production", rated_h2_pr_hr, units="kg/h")
+    ivc.add_output("capacity_factor", capacity_factor, units="unitless")
+    prob.model.add_subsystem("ivc", ivc, promotes=["*"])
+    prob.model.add_subsystem("comp", comp, promotes=["*"])
+
+    prob.setup()
+
+    prob.set_val("capex_adjusted_electrolyzer1", 1.0e7, units="USD")
+    prob.set_val("opex_adjusted_electrolyzer1", 1.0e4, units="USD/year")
+
+    refurb_schedule = np.zeros(30)
+    replacement_period = 4
+    refurb_schedule[replacement_period:30:replacement_period] = 1.0
+    prob.set_val("replacement_schedule_electrolyzer1", refurb_schedule, units="unitless")
+
+    prob.run_model()
+
+    with subtests.test("LCOH value"):
+        assert prob.get_val("LCOH", units="USD/kg")[0] == pytest.approx(2.184828298171065, abs=1e-7)
 
 
 @pytest.mark.regression
@@ -164,9 +249,7 @@ def test_modified_lcoe_calc():
 
     prob.run_model()
 
-    assert prob.get_val("LCOE", units="USD/(kW*h)")[0] == pytest.approx(
-        0.2116038814767319, abs=1e-7
-    )
+    assert prob.get_val("LCOE", units="USD/(MW*h)")[0] == pytest.approx(209.57888071, abs=1e-7)
 
 
 @pytest.mark.regression
@@ -222,9 +305,7 @@ def test_lcoe_with_selected_technologies():
 
     prob.run_model()
 
-    assert prob.get_val("LCOE", units="USD/(kW*h)")[0] == pytest.approx(
-        0.2116038814767319, abs=1e-6
-    )
+    assert prob.get_val("LCOE", units="USD/(MW*h)")[0] == pytest.approx(209.57888071, abs=1e-6)
 
 
 @pytest.mark.integration
@@ -491,7 +572,7 @@ def test_profast_config_provided():
 
     prob.run_model()
 
-    assert prob.get_val("LCOH", units="USD/kg") == approx(4.27529137)
+    assert prob.get_val("LCOH", units="USD/kg") == approx(3.9526169669)
 
 
 @pytest.mark.unit
@@ -660,3 +741,216 @@ def test_parameter_validation_duplicate_parameters():
     # Should raise ValueError during setup due to clashing values
     with pytest.raises(ValueError, match="Duplicate entries found in ProFastLCO params"):
         prob.setup()
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("example_folder,resource_example_folder", [("19_simple_dispatch", None)])
+def test_save_profast_file_with_multi_finance_groups(subtests, temp_copy_of_example):
+    example_folder = temp_copy_of_example
+    tech_config = load_tech_yaml(example_folder / "tech_config.yaml")
+    plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
+    driver_config = load_driver_yaml(example_folder / "driver_config.yaml")
+    profast_results_folder = example_folder / "outputs_for_files"
+    driver_config["general"]["folder_output"] = profast_results_folder
+
+    fin_groups = plant_config["finance_parameters"]["finance_groups"]
+    profast_options = {
+        "save_profast_config": True,
+        "save_profast_results": False,
+        "overwrite_config": True,
+        "profast_outputs_format": "file",
+    }
+    fin_groups["profast"]["model_inputs"].update(profast_options)
+    fin_groups["profast_npv"]["model_inputs"].update(profast_options)
+
+    fin_subgroups = plant_config["finance_parameters"]["finance_subgroups"]
+    # 'wind' subgroup: multiple finance groups without a `commodity_desc`
+    fin_subgroups["wind"].pop("commodity_desc")
+    fin_subgroups["wind"]["finance_groups"] = ["profast", "profast_npv"]
+    # 'battery' subgroup: multiple finance groups with a `commodity_desc`
+    fin_subgroups["battery"]["finance_groups"] = ["profast", "profast_npv"]
+    # 'electricity' subgroup: multiple finance groups with a rare-case `commodity_desc`
+    # NOTE: only rare-case if using 'folder' naming option
+    fin_subgroups["electricity"]["commodity_desc"] = "all_finance_electricity"
+    # 'wind2' subgroup: single finance group without `commodity_desc`
+    wind2_subgroup = {
+        "commodity": "electricity",
+        "commodity_stream": "wind",
+        "finance_groups": ["profast"],
+        "technologies": ["wind"],
+    }
+    fin_subgroups.update({"wind2": wind2_subgroup})
+    # 'battery' subgroup: single finance group with `commodity_desc`
+    battery2_subgroup = {
+        "commodity": "electricity",
+        "commodity_stream": "electrical_load_demand",
+        "finance_groups": ["profast"],
+        "commodity_desc": "battery_included",
+        "technologies": ["wind", "battery"],
+    }
+    fin_subgroups.update({"battery2": battery2_subgroup})
+
+    top_level_config = {
+        "plant_config": plant_config,
+        "technology_config": tech_config,
+        "driver_config": driver_config,
+    }
+
+    # run H2I
+    h2i = H2IntegrateModel(top_level_config)
+    h2i.setup()
+    h2i.run()
+
+    # TODO: update filenaming to be "finance_subgroup_{subgroup}-{}"
+    expected_file_descriptions = [
+        # 'wind' subgroup
+        "ProFastLCO_finance_subgroup_wind-electricity_profast",
+        "ProFastNPV_finance_subgroup_wind-electricity_profast_npv",
+        # 'battery' subgroup
+        "ProFastLCO_finance_subgroup_battery-electricity_battery_included_profast",
+        "ProFastNPV_finance_subgroup_battery-electricity_battery_included_profast_npv",
+        # 'electricity' subgroup
+        "ProFastLCO_finance_subgroup_electricity-electricity_all_finance_electricity_profast",
+        "ProFastNPV_finance_subgroup_electricity-electricity_all_finance_electricity_profast_npv",
+        # 'wind2' subgroup
+        "ProFastLCO_finance_subgroup_wind2-electricity",
+        # 'battery2' subgroup
+        "ProFastLCO_finance_subgroup_battery2-electricity_battery_included",
+    ]
+
+    files_saved = [
+        fname.name.split("_config.yaml")[0]
+        for fname in profast_results_folder.glob("*_config.yaml")
+    ]
+    with subtests.test("expected number of files saved"):
+        assert len(files_saved) == len(expected_file_descriptions)
+    mismatched_fnames = [fname for fname in files_saved if fname not in expected_file_descriptions]
+    with subtests.test("no mismatched files"):
+        assert mismatched_fnames == []
+    with subtests.test("all files have expected names"):
+        assert all(fname in expected_file_descriptions for fname in files_saved)
+
+    for fname in expected_file_descriptions:
+        model_name, varname_fmt = fname.split("_", 1)
+        subgroup, commodity_output_name = varname_fmt.split("-electricity")
+        if model_name == "ProFastNPV":
+            var_units = "USD"
+            varname = f"{subgroup}.NPV_electricity{commodity_output_name}"
+        else:
+            var_units = "USD/(kW*h)"
+            varname = f"{subgroup}.LCOE{commodity_output_name}"
+        assert h2i.model.get_val(varname, units=var_units), f"{varname} exists"
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("example_folder,resource_example_folder", [("19_simple_dispatch", None)])
+def test_save_profast_folder_with_multi_finance_groups(subtests, temp_copy_of_example):
+    example_folder = temp_copy_of_example
+    tech_config = load_tech_yaml(example_folder / "tech_config.yaml")
+    plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
+    driver_config = load_driver_yaml(example_folder / "driver_config.yaml")
+    profast_results_folder = example_folder / "outputs_for_folders"
+    driver_config["general"]["folder_output"] = profast_results_folder
+
+    fin_groups = plant_config["finance_parameters"]["finance_groups"]
+    profast_options = {
+        "save_profast_config": True,
+        "save_profast_results": False,
+        "overwrite_config": True,
+        "profast_outputs_format": "folder",
+    }
+    fin_groups["profast"]["model_inputs"].update(profast_options)
+    fin_groups["profast_npv"]["model_inputs"].update(profast_options)
+
+    fin_subgroups = plant_config["finance_parameters"]["finance_subgroups"]
+    # 'wind' subgroup: multiple finance groups without a `commodity_desc`
+    fin_subgroups["wind"].pop("commodity_desc")
+    fin_subgroups["wind"]["finance_groups"] = ["profast", "profast_npv"]
+    # 'battery' subgroup: multiple finance groups with a `commodity_desc`
+    fin_subgroups["battery"]["finance_groups"] = ["profast", "profast_npv"]
+    # 'electricity' subgroup: multiple finance groups with a rare-case `commodity_desc`
+    # containing _finance_
+    # NOTE: only rare-case if using 'folder' naming option
+    fin_subgroups["electricity"]["commodity_desc"] = "all_finance_electricity"
+    # 'wind2' subgroup: single finance group without `commodity_desc`
+    wind2_subgroup = {
+        "commodity": "electricity",
+        "commodity_stream": "wind",
+        "finance_groups": ["profast"],
+        "technologies": ["wind"],
+    }
+    fin_subgroups.update({"wind2": wind2_subgroup})
+    # 'battery' subgroup: single finance group with `commodity_desc`
+    battery2_subgroup = {
+        "commodity": "electricity",
+        "commodity_stream": "electrical_load_demand",
+        "finance_groups": ["profast"],
+        "commodity_desc": "battery_included",
+        "technologies": ["wind", "battery"],
+    }
+    fin_subgroups.update({"battery2": battery2_subgroup})
+
+    top_level_config = {
+        "plant_config": plant_config,
+        "technology_config": tech_config,
+        "driver_config": driver_config,
+    }
+
+    # run H2I
+    h2i = H2IntegrateModel(top_level_config)
+    h2i.setup()
+    h2i.run()
+
+    expected_filepath_parts = [
+        # 'wind' subgroup
+        ("finance_group_profast", "finance_subgroup_wind", "ProFastLCO_electricity_config.yaml"),
+        (
+            "finance_group_profast_npv",
+            "finance_subgroup_wind",
+            "ProFastNPV_electricity_config.yaml",
+        ),
+        # 'battery' subgroup
+        (
+            "finance_group_profast",
+            "finance_subgroup_battery",
+            "ProFastLCO_electricity_battery_included_config.yaml",
+        ),
+        (
+            "finance_group_profast_npv",
+            "finance_subgroup_battery",
+            "ProFastNPV_electricity_battery_included_config.yaml",
+        ),
+        # 'electricity' subgroup
+        (
+            "finance_group_profast",
+            "finance_subgroup_electricity",
+            "ProFastLCO_electricity_all_finance_electricity_config.yaml",
+        ),
+        (
+            "finance_group_profast_npv",
+            "finance_subgroup_electricity",
+            "ProFastNPV_electricity_all_finance_electricity_config.yaml",
+        ),
+        # 'wind2' subgroup
+        ("finance_group_profast", "finance_subgroup_wind2", "ProFastLCO_electricity_config.yaml"),
+        # 'battery2' subgroup
+        (
+            "finance_group_profast",
+            "finance_subgroup_battery2",
+            "ProFastLCO_electricity_battery_included_config.yaml",
+        ),
+    ]
+    grouped_parts = [
+        fpath.relative_to(profast_results_folder).parts
+        for fpath in list(profast_results_folder.glob("finance_group_*/**/*.yaml"))
+    ]
+
+    with subtests.test("expected number of files saved"):
+        assert len(grouped_parts) == len(expected_filepath_parts)
+
+    mismatched_fnames = [fname for fname in grouped_parts if fname not in expected_filepath_parts]
+    with subtests.test("no mismatched files"):
+        assert mismatched_fnames == []
+
+    with subtests.test("all files have expected parts"):
+        assert all(fname in expected_filepath_parts for fname in grouped_parts)

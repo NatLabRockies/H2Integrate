@@ -26,6 +26,10 @@ class ProFastNPV(ProFastBase):
 
     Outputs:
         NPV_<commodity> (float): Net Present Value of the commodity in USD.
+
+    Notes:
+        If ``save_profast_config`` is True in the finance ``model_inputs``, the ProFAST config
+        and the sell price profile passed to ``pf.cash_flow`` are written to a single .yaml file.
     """
 
     def add_model_specific_outputs(self):
@@ -92,6 +96,13 @@ class ProFastNPV(ProFastBase):
             units=self.commodity_sell_price_units,
         )
 
+        if self.profast_options.save_profast_results:
+            msg = (
+                "The 'ProFastNPV' model does not have saving results enabled. "
+                "To save the ProFAST config, set 'save_profast_config' to True."
+            )
+            warnings.warn(msg, UserWarning, stacklevel=2)
+
     def compute(self, inputs, outputs):
         """Compute the NPV of the commodity using ProFAST cash flows.
 
@@ -152,4 +163,9 @@ class ProFastNPV(ProFastBase):
         # ProFAST needs the non-zero price padding when installation time is not divisible by 12.
         sell_profile = np.concatenate([np.full(non_op_Nyears, sell_price[0]), sell_price])
 
+        pf.vals["commodity"]["initial price"] = sell_profile
+
         outputs[f"NPV_{self.output_txt}"] = pf.cash_flow(price=sell_profile)
+
+        if self.profast_options.save_profast_config:
+            self.export_profast_config_to_file(pf)
