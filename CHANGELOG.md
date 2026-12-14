@@ -2,7 +2,7 @@
 
 ## 0.10.1 - [December 14, 2026]
 
-- Pins PySAM to the v7 release cycle until v8 can be properly adopted. [PR 1036](https://github.com/NatLabRockies/H2Integrate/pull/1036)
+- Pins PySAM to the v7 release cycle until v8 can be properly adopted, and pins ProFAST to 1.0.6. [PR 1036](https://github.com/NatLabRockies/H2Integrate/pull/1036)
 
 ## 0.10.0 [October 12, 2026]
 
