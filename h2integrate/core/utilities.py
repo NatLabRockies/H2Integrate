@@ -1,5 +1,5 @@
 from enum import IntEnum
-from typing import Any, TypeVar
+from typing import Any, Self, TypeVar
 
 import attrs
 import numpy as np
@@ -60,11 +60,11 @@ class BaseConfig:
 
     @classmethod
     def from_dict(
-        cls: type[BaseConfigType],
-        data: dict | type[BaseConfigType],
+        cls,
+        data: dict | type[Self],
         strict=True,
         additional_cls_name: str | None = None,
-    ) -> BaseConfigType:
+    ) -> Self:
         """Maps a data dictionary to an ``attrs``-defined class.
 
         Args:
