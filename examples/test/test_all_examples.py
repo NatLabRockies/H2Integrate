@@ -3193,13 +3193,14 @@ def test_plm_optimized_dispatch_example(subtests, temp_copy_of_example):
         # Allow small solver-dependent variations in dispatch. (AI)
         assert num_discharge_timesteps == pytest.approx(2110, rel=5e-3)
 
+    # Reference energies reflect the example's tighter solver tolerance. (AI)
     with subtests.test("Check total energy discharged"):
         total_energy_discharged = battery_power.sum() * dt_hours
-        assert total_energy_discharged == pytest.approx(578580.498, rel=1e-2)
+        assert total_energy_discharged == pytest.approx(586171.75, rel=1e-2)
 
     with subtests.test("Check total energy charged"):
         total_energy_charged = battery_charge.sum() * dt_hours
-        assert total_energy_charged == pytest.approx(-639402.216, rel=5e-3)
+        assert total_energy_charged == pytest.approx(-647813.5734, rel=5e-3)
 
     with subtests.test("Check battery energy balance"):
         shared = model.technology_config["technologies"]["battery"]["model_inputs"][
