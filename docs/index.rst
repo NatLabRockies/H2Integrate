@@ -63,7 +63,7 @@ The H2Integrate tool is built on top of `NASA's OpenMDAO framework <https://gith
    auto_examples/index
    developer_guide/index
    misc_resources/changelog
-   publications
+   publications/index
 
 .. grid:: 1 1 2 3
     :gutter: 2 3 4 4

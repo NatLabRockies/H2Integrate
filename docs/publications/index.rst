@@ -9,8 +9,8 @@ PDFs are available in the linked titles.
 
     H2Integrate was previously known as GreenHEART, and some publications or references may refer to it by that name.
 
-Publications
-************
+Highlighted Publications
+************************
 
 2027 Publications
 =================
@@ -25,6 +25,7 @@ Publications
 
 2026 Publications
 =================
+
 .. bibliography::
    :list: bullet
    :filter: key == "bracci2026hydrogen"
@@ -150,8 +151,6 @@ Publications
     This presentation gives an overview of the origin and motivation behind the H2Integrate project and tool, highlighting its role in optimizing renewable hydrogen generation and supply for various industrial applications.
 
 
-
-
 Pre-prints
 ==========
 .. bibliography::
@@ -173,13 +172,13 @@ Pre-prints
 .. toctree::
    :hidden:
 
-   publications/hydrogen
-   publications/ammonia
-   publications/geospatial
-   publications/steel
-   publications/design-optimization
-   publications/control
-   publications/renewable-energy
-   publications/ironmaking
-   publications/co2-capture
-   publications/methanol
+   hydrogen
+   ammonia
+   geospatial
+   steel
+   design-optimization
+   control
+   renewable-energy
+   ironmaking
+   co2-capture
+   methanol
