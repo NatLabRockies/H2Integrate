@@ -38,7 +38,6 @@ extensions = [
     "sphinx.ext.autosummary",
     "sphinx.ext.autosectionlabel",
     "sphinx_design",
-    "sphinx_tags",
     "sphinx_copybutton",
     "sphinxcontrib.bibtex",
     "sphinx_gallery.gen_gallery",
