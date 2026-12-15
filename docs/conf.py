@@ -45,6 +45,8 @@ extensions = [
 ]
 add_module_names = False
 python_maximum_signature_line_length = 100
+tags_create_tags = True
+tags_extension = ["rst"]
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
@@ -98,7 +100,7 @@ html_context = {
 }
 
 html_static_path = ["_static"]
-bibtex_bibfiles = ["refs.bib"]
+bibtex_bibfiles = ["refs.bib", "pubs.bib"]
 
 
 # -- Options for Autodoc ---------------------------------------------------------------------------
