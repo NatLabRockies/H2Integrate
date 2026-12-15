@@ -1,9 +1,10 @@
 import importlib.util
-from enum import IntEnum
 
+import numpy as np
 import networkx as nx
 import openmdao.api as om
 
+from h2integrate.core.utilities import State, merge_shared_inputs, _H2IntegrateRootGroup
 from h2integrate.core.dict_utils import check_inputs
 from h2integrate.core.file_utils import get_path, find_file, load_yaml, load_component_config
 from h2integrate.core.model_checks import (
@@ -30,19 +31,13 @@ from h2integrate.postprocess.reporting import (
     create_xdsm as create_xdsm_utility,
     print_results as print_model_results,
 )
+from h2integrate.demand.demand_baseclass import DemandComponentBase
 from h2integrate.core.time_marching_solver import TimeMarchingPlantSolver
 from h2integrate.core.commodity_stream_definitions import multivariable_streams
 from h2integrate.control.control_strategies.passthrough_controller import PassthroughController
 from h2integrate.control.control_strategies.system_level.marginal_cost_tools import (
     _get_tech_buy_price_input_name,
 )
-
-
-class State(IntEnum):
-    INITIALIZED = 0
-    SETUP = 1
-    RUN = 2
-    POST_PROCESS = 3
 
 
 class H2IntegrateModel:
@@ -81,7 +76,7 @@ class H2IntegrateModel:
 
         # Check if create_om_reports is specified in driver config
         create_om_reports = self.driver_config.get("general", {}).get("create_om_reports", True)
-        self.prob = om.Problem(reports=create_om_reports)
+        self.prob = om.Problem(model=_H2IntegrateRootGroup(), reports=create_om_reports)
         self.model = self.prob.model
 
         # initialize recorder_path attribute
@@ -1599,6 +1594,7 @@ class H2IntegrateModel:
 
         combiner_counts = {}
         splitter_counts = {}
+        demand_defaults = set()
 
         # loop through each linkage and instantiate an OpenMDAO object (assume it exists) for
         # the connection type (e.g. cable, pipeline, etc)
@@ -1608,7 +1604,9 @@ class H2IntegrateModel:
                     connection, combiner_counts, splitter_counts
                 )
             elif len(connection) == 3:
-                self._connect_technologies_directly(connection, combiner_counts, splitter_counts)
+                self._connect_technologies_directly(
+                    connection, combiner_counts, splitter_counts, demand_defaults
+                )
             else:
                 err_msg = f"Invalid connection: {connection}"
                 raise ValueError(err_msg)
@@ -1717,7 +1715,9 @@ class H2IntegrateModel:
                 f"{dest_tech}.{transport_item}_in",
             )
 
-    def _connect_technologies_directly(self, connection, combiner_counts, splitter_counts):
+    def _connect_technologies_directly(
+        self, connection, combiner_counts, splitter_counts, demand_defaults
+    ):
         """Connect variables directly between two technologies.
 
         Args:
@@ -1726,6 +1726,8 @@ class H2IntegrateModel:
                 optionally with `src_indices` slicing.
             combiner_counts (dict): Tracks the next input index per combiner technology.
             splitter_counts (dict): Tracks the next output index per splitter technology.
+            demand_defaults (set): Source demand inputs already initialized, avoiding repeated
+                defaults and override warnings when one source feeds multiple destinations.
         """
         source_tech, dest_tech, connected_parameter = connection
         src_indices = None
@@ -1750,11 +1752,66 @@ class H2IntegrateModel:
                 splitter_counts,
             )
         else:
-            self.plant.connect(
+            # Use the top-level model, rather than self.plant, so Auto-IVC can resolve
+            # input-to-input technology connections
+            self.model.connect(
                 f"{source_tech}.{source_parameter}",
                 f"{dest_tech}.{dest_parameter}",
                 src_indices=src_indices,
             )
+            source_input = f"{source_tech}.{source_parameter}"
+            # Only demand-profile input-to-input connections need this shared default
+            if source_input not in demand_defaults and self._is_demand_input_profile(
+                source_tech, source_parameter
+            ):
+                profile, units = self._get_demand_input_profile(source_tech)
+                # Set metadata for the shared Auto-IVC output, not the component input itself.
+                # Register once per input port to avoid override warnings when it feeds
+                # multiple destinations.
+                self.model.set_input_defaults(source_input, val=profile, units=units)
+                demand_defaults.add(source_input)
+
+    def _is_demand_input_profile(self, tech_name: str, parameter: str) -> bool:
+        """Check whether a connection source is a demand component's demand input.
+
+        Args:
+            tech_name (str): Source technology name.
+            parameter (str): Source parameter name with any slice notation removed.
+
+        Returns:
+            bool: Whether the source is a DemandComponentBase demand input whose configured
+            profile should initialize the shared input.
+        """
+        tech_config = self.technology_config["technologies"].get(tech_name)
+        if tech_config is None or self.tech_control_classifiers.get(tech_name) != "demand":
+            return False
+
+        model_name = tech_config["performance_model"]["model"]
+        if not issubclass(self.supported_models[model_name], DemandComponentBase):
+            return False
+
+        params = merge_shared_inputs(tech_config["model_inputs"], "performance")
+        commodity = params["commodity"].strip()
+        return parameter == f"{commodity}_demand"
+
+    def _get_demand_input_profile(self, tech_name: str) -> tuple[np.ndarray, str]:
+        """Read a demand component's configured profile and units.
+
+        Args:
+            tech_name (str): Demand technology identified by ``_is_demand_input_profile``.
+
+        Returns:
+            tuple[np.ndarray, str]: Full simulation-length demand profile and commodity rate
+            units, including shared parameters and performance-specific overrides.
+
+        Raises:
+            ValueError: If the configured profile cannot broadcast to the simulation length.
+        """
+        tech_config = self.technology_config["technologies"][tech_name]
+        params = merge_shared_inputs(tech_config["model_inputs"], "performance")
+        n_timesteps = int(self.plant_config["plant"]["simulation"]["n_timesteps"])
+        profile = np.broadcast_to(np.asarray(params["demand_profile"]), (n_timesteps,))
+        return profile, params["commodity_rate_units"].strip()
 
     def connect_sites_to_techs(self):
         """Connect site resource models to technologies via `site_to_tech_connections`."""
@@ -1975,12 +2032,24 @@ class H2IntegrateModel:
         if "recorder" in self.driver_config:
             self.recorder_path = myopt.set_recorders(self.prob)
 
+    @property
+    def state(self):
+        """Current lifecycle state of the model."""
+        if hasattr(self, "model"):
+            return self.model.state
+        return self._state
+
+    @state.setter
+    def state(self, value):
+        if hasattr(self, "model"):
+            self.model.state = value
+        else:
+            self._state = value
+
     def setup(self):
-        """
-        Extremely light wrapper to setup the OpenMDAO problem and track setup status.
-        """
+        """Set up the OpenMDAO problem, run H2Integrate validations, and mark setup complete."""
+        self.state = State.INITIALIZED
         self.prob.setup()
-        self.state = State.SETUP
 
         for tech, tech_info in self.technology_config["technologies"].items():
             check_inputs(self.prob, tech, tech_info, self.tech_config_path)
@@ -1995,6 +2064,8 @@ class H2IntegrateModel:
             self.technology_graph,
             self.plant_config_path,
         )
+
+        self.state = State.SETUP
 
     def run(self):
         # do model setup based on the driver config

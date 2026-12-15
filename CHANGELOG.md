@@ -1,7 +1,12 @@
 # Changelog
 
+## 0.10.1 - [December 14, 2026]
+
+- Pins PySAM to the v7 release cycle until v8 can be properly adopted, and pins ProFAST to 1.0.6. [PR 1036](https://github.com/NatLabRockies/H2Integrate/pull/1036)
+
 ## Unreleased [TBD]
 
+- Updated H2Integrate's PySAM integration for NREL-PySAM 8.0 and newer. [PR 1031](https://github.com/NatLabRockies/H2Integrate/pull/1031)
 - Updated the pull request template and contribution guide with AI-use disclosure, author accountability, reviewer guidance, and branch-specific pre-commit instructions. [PR 996](https://github.com/NatLabRockies/H2Integrate/pull/996)
 - Added registered shell-and-tube heat exchanger performance and cost models with multivariable fluid-stream connections. [PR 418](https://github.com/NatLabRockies/H2Integrate/pull/418)
 - Add time-marching simulation capability to all rule-based system level controls, wind pysam model, and natural gas model [PR 983](https://github.com/NatLabRockies/H2Integrate/pull/983)
@@ -34,6 +39,7 @@
 - Improve model documentation guidance, embed configuration APIs, cross-link guides and APIs, and correct model interface descriptions across converters, storage, control, resources, transport, demand, feedstocks, and finance. [PR 971](https://github.com/NatLabRockies/H2Integrate/pull/971)
 - Moved system-level control purchase-price configuration helpers into `marginal_cost_tools.py`, kept price expansion inline, and combined VarOpEx and feedstock marginal-cost calculations. [PR 958](https://github.com/NatLabRockies/H2Integrate/pull/958)
 - Consolidate constants for SECONDS_PER_YEAR and SECONDS_PER_HOUR into one locations (`h2integrate/tools/constants.py`). [PR 990](https://github.com/NatLabRockies/H2Integrate/pull/990)
+- Simplified legacy example storage set-points while retaining one runtime `set_val()` example, initialized shared demand inputs from configuration, and clarified input-to-input connection defaults. [PR 986](https://github.com/NatLabRockies/H2Integrate/pull/986)
 - Update statsmodels requirement to statsmodels>=0.15.0 to address deprecation warnings. [PR 992](https://github.com/NatLabRockies/H2Integrate/pull/992)
 - Standardize attrs configuration documentation and remove duplicate type-only fields from generated API pages. [PR 999](https://github.com/NatLabRockies/H2Integrate/pull/999)
 - Fixed `PeakLoadManagementOptimizedStorageController` issues affecting degraded batteries and multi-year simulations. [PR 988](https://github.com/NatLabRockies/H2Integrate/pull/988)
@@ -52,6 +58,7 @@
 - Constrains NREL-PySAM to 7.x pending PySAM 8 compatibility work. [PR 1026](https://github.com/NatLabRockies/H2Integrate/pull/1026)
 - Added `load_profast_from_config` to rebuild and re-run a ProFAST object from a config saved with `save_profast_config` and choose whether or not to run a solve (to get LCO). Outputs the profast object for plotting and also outputs some basic results from the profast run. [PR 1001](https://github.com/NatLabRockies/H2Integrate/pull/1001)
 - Sped up `ShellTubeHXPerformanceModel` by more than 99% (a year of hourly timesteps drops from about 16 minutes to about 1-2 seconds) by solving all timesteps at once with SciPy's vectorized `find_root` and a vectorized segment march, and by looking up liquid properties from spline tables of CoolProp data with an exact CoolProp fallback. Results agree with the previous implementation to about 1e-7 relative. [PR TBD](https://github.com/NatLabRockies/H2Integrate/pull/TBD)
+- Added a runtime setup guard on the root OpenMDAO group so executing `run_model()`, `run_driver()`, or `final_setup()` requires a successful `H2IntegrateModel.setup()` call. [PR 1025](https://github.com/NatLabRockies/H2Integrate/pull/1025)
 
 ## 0.10.0 [October 12, 2026]
 
