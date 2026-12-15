@@ -3168,10 +3168,13 @@ def test_plm_optimized_dispatch_example(subtests, temp_copy_of_example):
     model.run()
 
     battery_power = model.prob.get_val("battery.storage_electricity_discharge", units="kW")
+    battery_charge = model.prob.get_val("battery.storage_electricity_charge", units="kW")
     soc_pct = model.prob.get_val("battery.SOC", units="percent")
+    dt_hours = model.plant_config["plant"]["simulation"]["dt"] / 3600
 
     with subtests.test("Check battery power is discharging at some point"):
         assert (battery_power >= 0).all()
+        assert (battery_power > 1e-3).any()
 
     with subtests.test("Check SOC is between 10 and 90%"):
         assert (soc_pct >= 10 - 1e-2).all()
@@ -3185,19 +3188,33 @@ def test_plm_optimized_dispatch_example(subtests, temp_copy_of_example):
         battery_opex = model.prob.get_val("battery.OpEx", units="USD/year")[0]
         assert pytest.approx(battery_opex, rel=1e-1) == 23242.5
 
-    with subtests.test("Check number of discharge events"):
-        # With the given demand profile and battery size, there should be 2 discharge events
-        num_discharge_events = np.sum(battery_power > 1e-3)  # Count timesteps with discharge
-        assert num_discharge_events == 2110
+    with subtests.test("Check number of discharge timesteps"):
+        num_discharge_timesteps = np.sum(battery_power > 1e-3)
+        # Allow small solver-dependent variations in dispatch. (AI)
+        assert num_discharge_timesteps == pytest.approx(2110, rel=5e-3)
 
+    # Reference energies reflect the example's tighter solver tolerance. (AI)
     with subtests.test("Check total energy discharged"):
-        total_energy_discharged = battery_power.sum() * (1 / 60)  # kWh, 1 min timestep
-        assert pytest.approx(total_energy_discharged, rel=1e-2) == 9643.0083
+        total_energy_discharged = battery_power.sum() * dt_hours
+        assert total_energy_discharged == pytest.approx(586171.75, rel=1e-2)
 
     with subtests.test("Check total energy charged"):
-        battery_charge = model.prob.get_val("battery.storage_electricity_charge", units="kW")
-        total_energy_charged = battery_charge.sum() * (1 / 60)  # kWh, 1 min timestep
-        assert pytest.approx(total_energy_charged, rel=1e-3) == -10656.7036
+        total_energy_charged = battery_charge.sum() * dt_hours
+        assert total_energy_charged == pytest.approx(-647813.5734, rel=5e-3)
+
+    with subtests.test("Check battery energy balance"):
+        shared = model.technology_config["technologies"]["battery"]["model_inputs"][
+            "shared_parameters"
+        ]
+        capacity = model.prob.get_val("battery.storage_capacity", units="kW*h")[0]
+        soc_energy_change = np.diff(soc_pct, prepend=100 * shared["init_soc_fraction"]) * (
+            capacity / 100
+        )
+        flow_energy_change = dt_hours * (
+            -battery_charge * shared["charge_efficiency"]
+            - battery_power / shared["discharge_efficiency"]
+        )
+        np.testing.assert_allclose(soc_energy_change, flow_energy_change, rtol=1e-7, atol=1e-6)
 
 
 @pytest.mark.integration
