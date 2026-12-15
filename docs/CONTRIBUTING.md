@@ -74,6 +74,8 @@ sh build_book.sh
 
 In addition to generating the documentation, be sure to check the results by opening the following
 path in your browser: `file:///<path-to-h2integrate>/H2Integrate/docs/_build/html/index.html`.
+Alternatively add `--show` to the end of the above command to automatically open the site in a new
+tab in your open browser window.
 
 ```{note}
 If the browser appears to be out of date from what you expected to be built, please try the following, roughly in order:
@@ -81,6 +83,9 @@ If the browser appears to be out of date from what you expected to be built, ple
 2. Clear your browser's cache and open the page again.
 3. Delete the `_build` folder and rebuild the docs
 ```
+
+Please see the [documentation guide](./documentation.md) for more detailed information and links to
+other relevant sections for creating and building documentation.
 
 ### Writing Executable Content
 

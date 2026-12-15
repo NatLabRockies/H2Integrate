@@ -8,6 +8,9 @@ The key to making H2Integrate more user-friendly is to have clear and concise do
 This includes docstrings for functions and classes, as well as high-level documentation for the tool itself.
 We should also have a clear way to document the expected methods and attributes of classes so that users can develop their own models.
 
+Please see the [documentation guide](./documentation.md) for more detailed information and links to
+other relevant sections for creating and building documentation.
+
 ## Variable naming conventions
 
 When naming variables, use a clear and verbose name with lowercase letters and underscores to separate words.
