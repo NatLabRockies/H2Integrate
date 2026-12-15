@@ -3191,10 +3191,13 @@ def test_plm_optimized_dispatch_example(subtests, temp_copy_of_example):
     model.run()
 
     battery_power = model.prob.get_val("battery.storage_electricity_discharge", units="kW")
+    battery_charge = model.prob.get_val("battery.storage_electricity_charge", units="kW")
     soc_pct = model.prob.get_val("battery.SOC", units="percent")
+    dt_hours = model.plant_config["plant"]["simulation"]["dt"] / 3600
 
     with subtests.test("Check battery power is discharging at some point"):
         assert (battery_power >= 0).all()
+        assert (battery_power > 1e-3).any()
 
     with subtests.test("Check SOC is between 10 and 90%"):
         assert (soc_pct >= 10 - 1e-2).all()
@@ -3212,6 +3215,7 @@ def test_plm_optimized_dispatch_example(subtests, temp_copy_of_example):
         num_discharge_timesteps = np.sum(battery_power > 1e-3)
         assert num_discharge_timesteps == 2204
 
+    # Reference energies reflect the example's tighter solver tolerance. (AI)
     with subtests.test("Check total energy discharged"):
         dt_hours = model.plant_config["plant"]["simulation"]["dt"] / 3600
         total_energy_discharged = battery_power.sum() * dt_hours
