@@ -1,9 +1,5 @@
 # Changelog
 
-## 0.10.1 - [December 14, 2026]
-
-- Pins PySAM to the v7 release cycle until v8 can be properly adopted, and pins ProFAST to 1.0.6. [PR 1036](https://github.com/NatLabRockies/H2Integrate/pull/1036)
-
 ## Unreleased [TBD]
 
 - Updated H2Integrate's PySAM integration for NREL-PySAM 8.0 and newer. [PR 1031](https://github.com/NatLabRockies/H2Integrate/pull/1031)
@@ -64,6 +60,11 @@
 - Converts the site from a Jupyter Book basis to the Pydata Sphinx Theme with a reorganization of the layout for easier site perusal. Additionally, the site now adopts the Sphinx-Gallery tool to utilize the examples folder with minimal modification and easily link examples to related user guides. [PR 985](https://github.com/NatLabRockies/H2Integrate/pull/985)
 - Updates the API documentation to use only the module name, not full module path, and same for function and class objects within the module documentation page. [PR 1034](https://github.com/NatLabRockies/H2Integrate/pull/1034)
 - Publications are moved a BibTeX file and get their own page on the site. [PR 1035](https://github.com/NatLabRockies/H2Integrate/pull/1035)
+- Adds the `-s`/`--show` options to automatically open the documentation site in a new tab.
+
+## 0.10.1 - [December 14, 2026]
+
+- Pins PySAM to the v7 release cycle until v8 can be properly adopted, and pins ProFAST to 1.0.6. [PR 1036](https://github.com/NatLabRockies/H2Integrate/pull/1036)
 
 ## 0.10.0 [October 12, 2026]
 
