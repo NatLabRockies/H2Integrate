@@ -19,7 +19,7 @@ from h2integrate import EXAMPLE_DIR
 
 # Python modules under examples/ that are imported by a run script or referenced from a config
 HELPER_MODULES = {
-    "03_methanol/co2_hydrogenation_doc/plot_co2h_methanol.py",
+    "chemicals/plot_co2h_methanol.py",
     "06_custom_tech/user_defined_model/paper_mill.py",
     "08_wind_electrolyzer/user_finance_model/simple_lco.py",
 }

@@ -83,7 +83,7 @@ environment_fpath = "/path/to/environment_file/.env"
 # Set the environment variables prior to running H2I
 env_vars = get_environment_variables("NLR_API_KEY","NLR_API_EMAIL", file_path=environment_fpath, set_variables=True)
 
-model = H2IntegrateModel("01_onshore_steel_mn.yaml")
+model = H2IntegrateModel("onshore_steel_mn.yaml")
 model.setup()
 model.run()
 ```
@@ -99,7 +99,7 @@ environment_fname = "myenv.env"
 # Set the environment variables prior to running H2I
 env_vars = get_environment_variables("NLR_API_KEY","NLR_API_EMAIL", file_name=environment_fname, set_variables=True)
 
-model = H2IntegrateModel("01_onshore_steel_mn.yaml")
+model = H2IntegrateModel("onshore_steel_mn.yaml")
 model.setup()
 model.run()
 ```
@@ -172,7 +172,7 @@ from h2integrate import H2IntegrateModel
 os.environ["NLR_API_KEY"] = "nlr-api-key" # replace with your api key
 os.environ["NLR_API_EMAIL"] = "name@email.com" # replace with your email
 
-model = H2IntegrateModel("01_onshore_steel_mn.yaml")
+model = H2IntegrateModel("onshore_steel_mn.yaml")
 model.setup()
 model.run()
 ```
@@ -191,7 +191,7 @@ env_keys = {
 
 set_env_var(overwrite=True, **env_keys)
 
-model = H2IntegrateModel("01_onshore_steel_mn.yaml")
+model = H2IntegrateModel("onshore_steel_mn.yaml")
 model.setup()
 model.run()
 ```

@@ -26,7 +26,8 @@ The `commodity_type` and `description` are used in the finance model naming conv
 
 A general finance model can be defined similarly to a custom technology model. A custom finance model should be defined in the plant configuration file within the `finance_groups` section under `finance_parameters`.
 
-Below shows an example, similar to the [Wind Electrolyzer Example](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/08_wind_electrolyzer/) of how to define a custom finance model within the `plant_config.yaml` file:
+Below shows an example, similar to the [Wind Electrolyzer Example](../auto_examples/getting_started/run_wind_electrolyzer.rst) of how to define a custom finance model within the `plant_config.yaml` file:
+
 ```yaml
 finance_parameters:
   finance_groups:
@@ -46,4 +47,8 @@ finance_parameters:
    ProFastComp
    ProFastNPV
    numpy_financial_npv
+
+.. minigallery::
+
+   ../examples/getting_started/run_wind_electrolyzer.py
 ```

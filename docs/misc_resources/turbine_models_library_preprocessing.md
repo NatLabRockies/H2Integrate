@@ -21,7 +21,7 @@ H2Integrate has preprocessing tools that leverage the functionality available in
 
 
 ## Turbine Model Pre-Processing with PySAM Windpower Model
-Example 8 (`08_wind_electrolyzer`) currently uses an 8.3 MW turbine. In the following sections we will demonstrate how to:
+The [wind electrolyzer example](../auto_examples/getting_started/run_wind_electrolyzer.rst) currently uses an 8.3 MW turbine. In the following sections we will demonstrate how to:
 
 1. Save turbine model specifications for the NREL 5 MW turbine in the PySAM Windpower format using `export_turbine_to_pysam_format()`
 2. Load the turbine model specifications for the NREL 5 MW turbine and update performance parameters for the wind technology in the `tech_config` dictionary for the NREL 5 MW turbine.
@@ -39,19 +39,23 @@ import numpy as np
 
 from h2integrate import H2IntegrateModel, EXAMPLE_DIR, load_yaml, write_readable_yaml, load_tech_yaml
 from h2integrate.preprocess.wind_turbine_file_tools import export_turbine_to_pysam_format
+from h2integrate.core.file_utils import temp_chdir
 ```
 
 Load the tech config file that we want to update the turbine model for:
 
 ```{code-cell} ipython3
+# Create a path object for the data folder
+config_path = EXAMPLE_DIR / "getting_started/data/wind_electrolyzer/"
+
 # Load the tech config file
-tech_config_path = EXAMPLE_DIR / "08_wind_electrolyzer" / "tech_config.yaml"
+tech_config_path = config_path / "tech_config.yaml"
 tech_config = load_tech_yaml(tech_config_path)
 ```
 
 This example uses the `PYSAMWindPlantPerformanceModel` performance model for the wind plant. Currently, the performance model is using an 8.3MW wind turbine with a rotor diameter of 196 meters and a hub-height of 130 meters. This information is defined in the `tech_config` file:
 
-```{literalinclude} ../../examples/08_wind_electrolyzer/tech_config.yaml
+```{literalinclude} ../../examples/getting_started/data/wind_electrolyzer/tech_config.yaml
 :language: yaml
 :lineno-start: 4
 :linenos: true
@@ -100,16 +104,15 @@ tech_config["technologies"]["wind"]["model_inputs"]["performance_parameters"]
 h2i_config = {
     # "name": "H2Integrate Config",
     # "system_summary": f"Updated hybrid plant using {turbine_name} turbine",
-    "driver_config": EXAMPLE_DIR / "08_wind_electrolyzer" / "driver_config.yaml",
+    "driver_config": config_path / "driver_config.yaml",
     "technology_config": tech_config,
-    "plant_config": EXAMPLE_DIR / "08_wind_electrolyzer" / "plant_config.yaml",
+    "plant_config": config_path / "plant_config.yaml",
 }
 
-# Create a H2Integrate model with the updated tech config
-h2i = H2IntegrateModel(h2i_config)
-
-# Run the model
-h2i.run()
+# Create and run a H2Integrate model with the updated tech config
+with temp_chdir(config_path):
+    h2i = H2IntegrateModel(h2i_config)
+    h2i.run()
 
 # Get LCOE of wind plant
 wind_lcoe = h2i.model.get_val("finance_subgroup_electricity_profast.LCOE", units="USD/MW/h")
@@ -124,19 +127,17 @@ print(f"LCOH is ${lcoh[0]:.2f}/kg")
 
 ```{code-cell} ipython3
 # Define a new filepath for the updated tech config
-tech_config_path_new = EXAMPLE_DIR / "08_wind_electrolyzer" / f"tech_config_{turbine_name}.yaml"
+tech_config_path_new = config_path / f"tech_config_{turbine_name}.yaml"
 
 # Save the updated tech config to the new filepath
 write_readable_yaml(tech_config, tech_config_path_new)
 
 # Load in the top-level H2I config file
-h2i_config_path = EXAMPLE_DIR / "08_wind_electrolyzer" / "wind_plant_electrolyzer.yaml"
+h2i_config_path = config_path / "wind_plant_electrolyzer.yaml"
 h2i_config_dict = load_yaml(h2i_config_path)
 
 # Define a new filepath for the updated top-level config
-h2i_config_path_new = (
-    EXAMPLE_DIR / "08_wind_electrolyzer" / f"wind_plant_electrolyzer_{turbine_name}.yaml"
-)
+h2i_config_path_new = config_path / f"wind_plant_electrolyzer_{turbine_name}.yaml"
 
 # Update the technology config filepath in the top-level config with the updated
 # tech config filename
@@ -145,15 +146,13 @@ h2i_config_dict["technology_config"] = tech_config_path_new.name
 # Save the updated top-level H2I config to the new filepath
 write_readable_yaml(h2i_config_dict, h2i_config_path_new)
 
-# Change the CWD to the example folder since filepaths in h2i_config_dict are relative
-# to the "08_wind_electrolyzer" folder
-os.chdir(EXAMPLE_DIR / "08_wind_electrolyzer")
+# Temporarily change the CWD to the example folder since filepaths in h2i_config_dict are
+# relative to the "getting_started/data/wind_electrolyzer" folder
+with temp_chdir(config_path):
 
-# Create a H2Integrate model with the updated tech config
-h2i = H2IntegrateModel(h2i_config_path_new.name)
-
-# Run the model
-h2i.run()
+    # Create and run a H2Integrate model with the updated tech config
+    h2i = H2IntegrateModel(h2i_config_path_new.name)
+    h2i.run()
 
 # Get LCOE of wind plant
 wind_lcoe = h2i.model.get_val("finance_subgroup_electricity_profast.LCOE", units="USD/MW/h")
@@ -221,11 +220,10 @@ h2i_config = {
     "plant_config": EXAMPLE_DIR / "26_floris" / "plant_config.yaml",
 }
 
-# Create a H2Integrate model with the updated tech config
-h2i = H2IntegrateModel(h2i_config)
-
-# Run the model
-h2i.run()
+# Create and run a H2Integrate model with the updated tech config
+with temp_chdir(config_path):
+    h2i = H2IntegrateModel(h2i_config)
+    h2i.run()
 
 # Get LCOE of wind plant
 wind_lcoe = h2i.model.get_val("finance_subgroup_distributed.LCOE", units="USD/MW/h")

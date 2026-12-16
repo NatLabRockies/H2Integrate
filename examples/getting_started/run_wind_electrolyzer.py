@@ -4,30 +4,31 @@ Wind Electrolysis Financing
 
 This is some text I don't have to think about, but someone else will.
 """
-
-import os
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["wind", "electrolyzer", "hydrogen", "profast", "pysam"]
+# sphinx_gallery_end_ignore
 
 import openmdao.api as om
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
+from h2integrate.core.file_utils import temp_chdir
 
 
-# change the current working directory to the example folder
-os.chdir(EXAMPLE_DIR)
+top_level_fpath = EXAMPLE_DIR / "getting_started"
+data_path = top_level_fpath / "data/wind_electrolyzer"
 
-top_level_fpath = EXAMPLE_DIR / "08_wind_electrolyzer"
+# Run H2I in the data folder to ensure the output SQL file is saved to the data directory
+with temp_chdir(data_path):
+    h2i_model = H2IntegrateModel(data_path / "wind_plant_electrolyzer.yaml")
+    h2i_model.run()
 
-# Create a GreenHEART model
-h2i_model = H2IntegrateModel(top_level_fpath / "wind_plant_electrolyzer.yaml")
-
-# Run the model
-h2i_model.run()
-
-# Post-process the results
+# Post-process the results, and directly print the input and output tables
 h2i_model.post_process()
 
+# %%
+
 # Specify the filepath to the sql file, the folder and filename are in the driver_config
-sql_fpath = top_level_fpath / "wind_electrolyzer/cases.sql"
+sql_fpath = data_path / "wind_electrolyzer/cases.sql"
 
 # load the cases
 cr = om.CaseReader(sql_fpath)

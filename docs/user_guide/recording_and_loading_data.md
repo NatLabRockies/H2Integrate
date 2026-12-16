@@ -104,7 +104,13 @@ recorder:
 ## Loading Recorder Files
 Detailed documentation on OpenMDAO's case read can be found [here](https://openmdao.org/newdocs/versions/latest/features/recording/case_reader.html).
 
-Example usage of reading and accessing recorded data is shown in Example 8 (`examples/08_wind_electrolyzer/run_wind_electrolyzer.py`).
+Example usage of reading and accessing recorded data:
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/getting_started/run_wind_electrolyzer.py
+```
 
 Below is an example python script that shows how to load recorded data and to access the data available:
 

@@ -75,3 +75,9 @@ API references:
 
 The separate [WOMBAT electrolyzer operations model](wombat_electrolyzer_om.md) can be used when
 maintenance and downtime behavior are important.
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/hybrid_to_steel/run_onshore_steel.py
+```

@@ -23,7 +23,7 @@ The top-level config file is the main entry point for H2Integrate.
 Its main purpose is to define the analysis type and the configuration files for the different components of the analysis.
 Here is an example of a top-level config file:
 
-```{literalinclude} ../../examples/08_wind_electrolyzer/wind_plant_electrolyzer.yaml
+```{literalinclude} ../../examples/getting_started/data/wind_electrolyzer/wind_plant_electrolyzer.yaml
 :language: yaml
 :linenos: true
 ```
@@ -55,7 +55,7 @@ More information about file handling in H2I can be found [here](https://h2integr
 The driver config file defines the analysis type and the optimization settings.
 If you are running a basic analysis and not an optimization, the driver config file is quite straightforward and might look like this:
 
-```{literalinclude} ../../examples/08_wind_electrolyzer/driver_config.yaml
+```{literalinclude} ../../examples/getting_started/data/wind_electrolyzer/driver_config.yaml
 :language: yaml
 :linenos: true
 ```
@@ -70,7 +70,7 @@ The technology config file defines the technologies included in the analysis, th
 The yaml file is organized into sections for each technology included in the analysis under the `technologies` heading.
 Here is an example of a technology config that is defining an energy system with wind and electrolyzer technologies:
 
-```{literalinclude} ../../examples/08_wind_electrolyzer/tech_config.yaml
+```{literalinclude} ../../examples/getting_started/data/wind_electrolyzer/tech_config.yaml
 :language: yaml
 :linenos: true
 ```
@@ -101,7 +101,7 @@ The plant config file defines the system configuration, any parameters that migh
 
 Here is an example plant config file:
 
-```{literalinclude} ../../examples/08_wind_electrolyzer/plant_config.yaml
+```{literalinclude} ../../examples/getting_started/data/wind_electrolyzer/plant_config.yaml
 :language: yaml
 :linenos: true
 ```
@@ -140,18 +140,17 @@ import os
 from h2integrate import H2IntegrateModel
 from h2integrate.core.file_utils import temp_chdir
 
-
 # Temporarily change to an example directory so inputs and outputs are co-located
-with temp_chdir("../../examples/08_wind_electrolyzer/"):
+with temp_chdir("../../examples/getting_started/data/wind_electrolyzer/"):
 
-    # Build the model from the top-level config file
+s    # Build the model from the top-level config file
     h2i_model = H2IntegrateModel("wind_plant_electrolyzer.yaml")
 
     # Write XDSM output to connections_xdsm.pdf
     h2i_model.create_xdsm(outfile="connections_xdsm")
 ```
 
-This creates a PDF named `connections_xdsm.pdf` in your current working directory.
+This creates a PNG named `connections_xdsm.pdf` in your current working directory.
 
 ```{figure} figures/example_08_xdsm.png
 :width: 70%
@@ -173,7 +172,7 @@ from h2integrate.core.file_utils import temp_chdir
 
 
 # Temporarily change to an example directory so inputs and outputs are co-located
-with temp_chdir("../../examples/08_wind_electrolyzer/"):
+with temp_chdir("../../examples/getting_started/data/wind_electrolyzer/"):
 
     # Build and set up the model
     h2i_model = H2IntegrateModel("wind_plant_electrolyzer.yaml")
@@ -219,7 +218,7 @@ Here, we will show a script that runs one of the example analyses included in th
 
 ```{code-cell} ipython3
 # Temporarily change the current working directory
-with temp_chdir("../../examples/08_wind_electrolyzer/"):
+with temp_chdir("../../examples/getting_started/data/wind_electrolyzer/"):
 
     # Create a H2Integrate model
     h2i_model = H2IntegrateModel("wind_plant_electrolyzer.yaml")
@@ -227,7 +226,7 @@ with temp_chdir("../../examples/08_wind_electrolyzer/"):
     # Run the model
     h2i_model.run()
 
-# Optionally, write all inputs and outputs to screen as a table
+# View all inputs and outputs as a table
 # h2i_model.post_process()
 
 # Print the average annual hydrogen produced by the electrolyzer in kg/year
