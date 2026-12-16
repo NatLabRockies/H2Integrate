@@ -19,7 +19,7 @@ dispatches technologies only when the revenue from selling the commodity exceeds
 It uses {py:class}`~h2integrate.control.control_strategies.system_level.profit_maximization_control.ProfitMaximizationControlConfig`,
 inherits its demand and technology interface from
 {py:class}`~h2integrate.control.control_strategies.system_level.system_level_control_baseclass.SystemLevelControlBase`,
-and uses {py:class}`~h2integrate.control.control_strategies.system_level.solver_options.SLCSolverOptionsConfig`
+and uses {py:class}`~h2integrate.core.solver_options.NLSolverOptionsConfig`
 for solver options.
 
 The N2 diagram below shows an example system using the profit maximization controller with wind, natural gas, and battery storage technologies.
@@ -98,6 +98,7 @@ Marginal costs are configured identically to the {ref}`cost minimization control
 ```yaml
 system_level_control:
   control_strategy: ProfitMaximizationControl
+  demand_component: electrical_load_demand
   control_parameters:
     commodity_sell_price: profast_npv  # look up from finance group
     cost_per_tech:
