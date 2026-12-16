@@ -201,9 +201,7 @@ class PySAMWavePerformanceModel(PerformanceModelBaseClass):
                 else:
                     design_dict.update({group: group_parameters})
 
-        design_dict = check_pysam_lifetime_options(
-            design_dict, self.plant_life, "generic_degradation"
-        )
+        design_dict = check_pysam_lifetime_options(design_dict, self.plant_life, "ac_degradation")
 
         self.design_dict = design_dict
 

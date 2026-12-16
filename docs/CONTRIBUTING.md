@@ -37,9 +37,28 @@ GitHub repo. Feel free to tackle any existing bugs or enhancement ideas by submi
   pre-commit run --files path/to/file.py path/to/other-file.md
   ```
 
-  To run every hook across the repository, use `pre-commit run --all-files`. Review and stage any
-  changes made by auto-fixing hooks before committing.
+  To run hooks on files changed by commits on your branch compared with `upstream/develop`, including
+  their current uncommitted changes, use the following command. This is useful if you made commits
+  before installing the hooks:
+  ```bash
+  pre-commit run --from-ref=upstream/develop --to-ref=HEAD --all-files
+  ```
+  The refs select files changed in the branch's committed history, so files changed only in your
+  working tree are not selected. To check any specified files, including uncommitted changes, use
+  `pre-commit run --files path/to/file`; to check all tracked files, use `pre-commit run --all-files`.
+
 * The H2Integrate copyright policy is detailed in the [`LICENSE`](https://github.com/NatLabRockies/H2Integrate/blob/main/LICENSE).
+
+### AI-assisted contributions
+
+The use of AI tools is entirely optional. Authors are responsible for every change they submit, regardless of how it was produced.
+If AI was used, complete the PR template's **AI Contributions** section with the extent of use, tools and models, and work areas. Also complete the separate **CRediT-style Contribution Statement** with a brief description of human contributors' roles using [CRediT roles](https://credit.niso.org/).
+A contributor should review all AI-generated code and outputs, follow H2Integrate conventions, and be able to explain every line of the diff without AI assistance.
+After reviewing AI-generated code, you may keep it unchanged if it is correct and follows project conventions. You do not need to make unnecessary edits just to show that you reviewed it.
+
+Write the entire PR body, issue text, and review replies yourself; do not use AI to generate them.
+AI may help draft changed-file paths in the **Impacted Areas of the Software** section, but the
+author must verify the list and write why each notable change was needed.
 
 ## Documentation
 
@@ -132,6 +151,11 @@ Here are some guidelines to help with the review process, both as the person sub
 - If you leave several critical suggestions, include positive feedback on aspects you appreciate.
 - Communicate promptly once the PR author has addressed your feedback; aim to complete reviews within 2-3 days barring extenuating circumstances.
 - Remember, communication is key -- maintain a collaborative and respectful tone throughout the process.
+
+Follow the author's stated preferences for direct edits; by default, discuss changes with the author
+before pushing directly to their branch. Comments, suggestions, and pull requests targeting the
+original pull request are welcome. Human review is required; AI review is optional and does not
+replace it.
 
 ```{note}
 Code readability and understandability are highly valued, but not at the expense of significant inefficiency. Strive for a balance between clear code and appropriate performance with a slight preference for clear code.
