@@ -109,13 +109,16 @@ develop = [
     "ruff",
     "yamlfix",
     # documentation
+    "linkify-it-py",
     "myst-nb",
     "myst-parser",
     "networkx",
     "pydata-sphinx-theme",
     "pyvis",
+    "sphinx-copybutton",
     "sphinx-design",
     "sphinx-gallery>=0.18",
+    "sphinxcontrib-bibtex",
     "sphinxcontrib-napoleon",
     # testing
     "pytest>=9",

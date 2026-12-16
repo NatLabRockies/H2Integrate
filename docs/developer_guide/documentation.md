@@ -20,7 +20,7 @@ In the `docs` directory, with your environment activated, you can run the follow
 local copy of the site:
 
 ```bash
-sh build_docs.sh
+bash build_docs.sh
 ```
 
 By default a model hierarchy and model overview are automatically generated from the source code
@@ -40,6 +40,9 @@ sphinx-build -M html . _build
 : Removes the `_build/` and sphinx-gallery outputs (namely `auto_examples/`) folders to clean up
   any cached build artifacts
 
+`--builder BUILDER`
+: Select a Sphinx builder instead of the default `html`, such as `linkcheck`.
+
 ### View the Site
 
 To view the site, simply open the following path in your browser:
@@ -51,7 +54,7 @@ If the browser appears to be out of date from what you expected to be built, ple
 
 1. Reload the page a few times
 2. Clear your browser's cache and open the page again.
-3. Run `sh build_docs.sh --clean` to clear any outdated cached files and rebuild the site
+3. Run `bash build_docs.sh --clean` to clear any outdated cached files and rebuild the site
 
 ## Writing Documentation Pages
 
@@ -194,10 +197,10 @@ h2i.post_process()
 
 #### Cross-Referencing & Mini-Gallery
 
-To reference an example from another documentation page, the Python file produced in `auto_examples/`
-should be referenced, such as
-`[Wind + H2 example hyperlink](auto_examples/getting_started/wind_electrolyzer.py)` for markdown
-references.
+To reference an example from another documentation page, link to the generated document in
+`auto_examples/`, such as
+`[Wind + H2 example](../auto_examples/08_wind_electrolyzer/run_wind_electrolyzer.rst)`
+from this page.
 
 Alternatively, mini galleries can be produced to highlight one or more related examples using the
 `minigallery` directive, such as below. For more details on creating mini-galleries, please see
@@ -207,14 +210,14 @@ Alternatively, mini galleries can be produced to highlight one or more related e
 ```{eval-rst}
 .. minigallery::
 
-   ../examples/getting_started/run_wind_electrolyzer.py
-   ../examples/chemicals/run_co2h_methanol_doc.py
+   ../examples/08_wind_electrolyzer/run_wind_electrolyzer.py
+   ../examples/15_wind_solar_electrolyzer/run_wind_solar_electrolyzer.py
 ```
 ````
 
 ```{eval-rst}
 .. minigallery::
 
-   ../examples/getting_started/run_wind_electrolyzer.py
-   ../examples/chemicals/run_co2h_methanol_doc.py
+   ../examples/08_wind_electrolyzer/run_wind_electrolyzer.py
+   ../examples/15_wind_solar_electrolyzer/run_wind_solar_electrolyzer.py
 ```

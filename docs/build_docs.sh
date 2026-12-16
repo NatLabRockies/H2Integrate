@@ -18,13 +18,15 @@ cd "$SCRIPT_DIR"
 # Handling for the -c/--clean and -s/--show inputs while leaving room for expansion in the future
 SHOW=false
 CLEAN=false
+BUILDER=html
 
 usage() {
-    echo "Usage: $0 [-c|--clean] [-s|--show]"
+    echo "Usage: $0 [-c|--clean] [-s|--show] [--builder BUILDER]"
     echo ""
     echo "Options:"
     echo "  -c, --clean      Create a build with no cached documents"
     echo "  -s, --show       Open the local site in new browser tab after creation"
+    echo "  --builder        Sphinx builder to use (default: html)"
     echo "  -h               Show this help message"
     exit 1
 }
@@ -33,6 +35,12 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     -c|--clean) CLEAN=true; shift;;
     -s|--show) SHOW=true; shift;;
+    --builder)
+      if [[ -z "${2:-}" || "${2}" == -* ]]; then
+        echo "Error: --builder requires a builder name" >&2
+        exit 1
+      fi
+      BUILDER="$2"; shift 2;;
     -h|--help) usage; exit 0 ;;
     --) shift; break ;;
     -*) echo "Error: Unknown option $1" >&2; exit 1 ;;
@@ -41,6 +49,10 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if ${SHOW} && [[ "${BUILDER}" != "html" ]]; then
+    echo "Error: --show requires the html builder" >&2
+    exit 1
+fi
 
 if ${CLEAN}; then
     rm -rf _build
@@ -62,7 +74,7 @@ python generate_class_hierarchy.py
 python generate_model_overview.py
 
 # jupyter-book build --keep-going --warningiserror "$@" .
-sphinx-build -M html . _build
+sphinx-build -M "${BUILDER}" . _build
 
 # Open the documentation in a new browser tab if desired
 if ${SHOW}; then

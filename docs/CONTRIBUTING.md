@@ -69,7 +69,7 @@ To build the documentation locally, the following command can be run in your ter
 directory of the repository:
 
 ```bash
-sh build_docs.sh
+bash build_docs.sh
 ```
 
 In addition to generating the documentation, be sure to check the results by opening the following
@@ -84,7 +84,7 @@ If the browser appears to be out of date from what you expected to be built, ple
 3. Delete the `_build` folder and rebuild the docs
 ```
 
-Please see the [documentation guide](./documentation.md) for more detailed information and links to
+Please see the [documentation guide](./developer_guide/documentation.md) for more detailed information and links to
 other relevant sections for creating and building documentation.
 
 ### Writing Executable Content
