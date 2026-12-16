@@ -6,7 +6,7 @@ by category (resource, converter, transport, storage, control, etc.) and role
 (performance, cost, financial, controller, ...) and writes the page to
 ``docs/user_guide/model_registry.md``. The generated page is ignored by Git.
 
-The script is called automatically from ``docs/build_book.sh`` before Jupyter
+The script is called automatically from ``docs/build_docs.sh`` before Jupyter
 Book runs so the catalog always reflects the current registry. Build the docs
 with that script rather than invoking this generator directly.
 

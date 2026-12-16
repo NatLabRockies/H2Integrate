@@ -10,7 +10,7 @@ Visual encoding:
   - **Color**  → product / application group (electricity, chemical, metal, etc.)
   - **Border width** → inheritance depth (thicker = higher-level parent)
 
-This script is invoked automatically by ``docs/build_book.sh`` before Jupyter Book runs.
+This script is invoked automatically by ``docs/build_docs.sh`` before Jupyter Book runs.
 
 Outputs:
     docs/_static/class_hierarchy.html  — ignored build-time interactive graph

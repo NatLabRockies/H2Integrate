@@ -20,7 +20,7 @@ In the `docs` directory, with your environment activated, you can run the follow
 local copy of the site:
 
 ```bash
-sh build_book.sh
+sh build_docs.sh
 ```
 
 By default a model hierarchy and model overview are automatically generated from the source code
@@ -51,7 +51,7 @@ If the browser appears to be out of date from what you expected to be built, ple
 
 1. Reload the page a few times
 2. Clear your browser's cache and open the page again.
-3. Run `sh build_book.sh --clean` to clear any outdated cached files and rebuild the site
+3. Run `sh build_docs.sh --clean` to clear any outdated cached files and rebuild the site
 
 ## Writing Documentation Pages
 

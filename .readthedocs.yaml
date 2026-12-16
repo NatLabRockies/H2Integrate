@@ -2,7 +2,7 @@ version: 2
 # https://docs.readthedocs.io/en/stable/config-file/v2.html
 #
 # We use `build.commands` to fully take over the build so that Read the Docs
-# runs the same script developers use locally (docs/build_book.sh). This keeps
+# runs the same script developers use locally (docs/build_docs.sh). This keeps
 # local and hosted builds consistent: any pre-build code generation, jupyter-
 # book config, and the final HTML build all live in one place.
 build:
@@ -14,7 +14,7 @@ build:
     - pip install --upgrade pip
     - pip install .[all]
     # Build the book exactly the way we do locally.
-    - bash docs/build_book.sh
+    - bash docs/build_docs.sh
     # Read the Docs expects the built HTML under $READTHEDOCS_OUTPUT/html/.
     - mkdir -p "$READTHEDOCS_OUTPUT/html"
     - cp -R docs/_build/html/. "$READTHEDOCS_OUTPUT/html/"

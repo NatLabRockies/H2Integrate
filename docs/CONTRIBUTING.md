@@ -69,7 +69,7 @@ To build the documentation locally, the following command can be run in your ter
 directory of the repository:
 
 ```bash
-sh build_book.sh
+sh build_docs.sh
 ```
 
 In addition to generating the documentation, be sure to check the results by opening the following
