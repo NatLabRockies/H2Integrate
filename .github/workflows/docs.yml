@@ -64,4 +64,4 @@ jobs:
         run: touch .env
       - name: Check external documentation links
         shell: bash -el {0}
-        run: bash docs/build_docs.sh --builder linkcheck
+        run: bash docs/build_docs.sh --builder linkcheck -j auto
