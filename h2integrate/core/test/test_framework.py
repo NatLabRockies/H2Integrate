@@ -25,6 +25,7 @@ from h2integrate.core.model_checks import (
     check_time_marching_config,
     check_model_control_classifier,
 )
+from h2integrate.core.model_baseclass import PerformanceModelBaseClass
 from h2integrate.core.connection_utils import (
     create_technology_graph,
     check_dispatch_connections,
@@ -1664,6 +1665,211 @@ def test_check_dispatch_connections_missing_key_entirely_raises():
         "(at least): [['battery', 'battery'], ['combiner', 'battery'], "
         "['wave', 'combiner']]." in err
     )
+
+
+class QuadPerfModel(PerformanceModelBaseClass):
+    """Simple quadratic performance model for setup guard tests."""
+
+    _time_step_bounds = (3600, 3600)
+
+    def setup(self):
+        self.commodity = "electricity"
+        self.commodity_rate_units = "kW"
+        self.commodity_amount_units = "kW*h"
+        super().setup()
+        self.add_input("x", val=5.0, units="unitless")
+        self.add_output("y", val=0.0, units="unitless")
+
+    def compute(self, inputs, outputs):
+        outputs["y"] = (inputs["x"] - 2.0) ** 2 + 1.0
+
+
+@pytest.fixture
+def make_setup_guard_model(tmp_path, monkeypatch):
+    """Create independent setup guard models, optionally with optimization enabled."""
+    monkeypatch.setitem(h2i_model_module.supported_models, "QuadPerfModel", QuadPerfModel)
+
+    def make_model(optimize=False):
+        driver_config = {
+            "general": {
+                "folder_output": str(tmp_path / "outputs"),
+                "create_om_reports": False,
+            },
+        }
+        if optimize:
+            driver_config["driver"] = {
+                "optimization": {
+                    "flag": True,
+                    "solver": "SLSQP",
+                    "tol": 1.0e-6,
+                    "max_iter": 25,
+                    "step_size": 1.0e-5,
+                }
+            }
+            driver_config["design_variables"] = {
+                "quad": {
+                    "x": {
+                        "flag": True,
+                        "lower": -10.0,
+                        "upper": 10.0,
+                        "units": "unitless",
+                    }
+                }
+            }
+            driver_config["objective"] = {"name": "quad.y"}
+
+        plant_config = {
+            "plant": {
+                "plant_life": 30,
+                "simulation": {
+                    "n_timesteps": 8760,
+                    "dt": 3600,
+                },
+            }
+        }
+        tech_config = {
+            "technologies": {
+                "quad": {
+                    "performance_model": {"model": "QuadPerfModel"},
+                    "model_inputs": {},
+                }
+            }
+        }
+        return H2IntegrateModel(
+            {
+                "name": "setup_guard_test",
+                "system_summary": "Lightweight model for testing setup guard",
+                "driver_config": driver_config,
+                "plant_config": plant_config,
+                "technology_config": tech_config,
+            }
+        )
+
+    return make_model
+
+
+@pytest.mark.unit
+def test_setup_guard_blocks_direct_execution(subtests, make_setup_guard_model):
+    """Bypassing `h2i.setup()` via `h2i.prob.setup()` must block model/driver execution."""
+    h2i = make_setup_guard_model()
+
+    with subtests.test("Problem is not subclassed"):
+        assert type(h2i.prob) is om.Problem
+
+    h2i.prob.setup()
+
+    with subtests.test("Direct run_model after prob.setup raises"):
+        with pytest.raises(RuntimeError, match=r"H2IntegrateModel\.setup\(\)"):
+            h2i.prob.run_model()
+
+    with subtests.test("Direct run_driver after prob.setup raises"):
+        with pytest.raises(RuntimeError, match=r"H2IntegrateModel\.setup\(\)"):
+            h2i.prob.run_driver()
+
+    with subtests.test("Direct final_setup after prob.setup raises"):
+        with pytest.raises(RuntimeError, match=r"H2IntegrateModel\.setup\(\)"):
+            h2i.prob.final_setup()
+
+
+@pytest.mark.unit
+def test_setup_guard_blocks_after_failed_h2i_setup(subtests, make_setup_guard_model):
+    """If H2I validation fails inside `h2i.setup()`, execution must remain blocked."""
+    h2i = make_setup_guard_model()
+
+    with patch.object(
+        h2i_model_module,
+        "check_technology_connections",
+        side_effect=ValueError("Simulated validation failure"),
+    ):
+        with pytest.raises(ValueError, match="Simulated validation failure"):
+            h2i.setup()
+
+    with subtests.test("State remains INITIALIZED after failed setup"):
+        assert h2i.state == h2i_model_module.State.INITIALIZED
+
+    with subtests.test("run_model blocked after failed h2i.setup"):
+        with pytest.raises(RuntimeError, match=r"H2IntegrateModel\.setup\(\)"):
+            h2i.prob.run_model()
+
+    with subtests.test("run_driver blocked after failed h2i.setup"):
+        with pytest.raises(RuntimeError, match=r"H2IntegrateModel\.setup\(\)"):
+            h2i.prob.run_driver()
+
+
+@pytest.mark.unit
+def test_setup_guard_allows_normal_setup_and_execution(subtests, make_setup_guard_model):
+    """Normal `h2i.setup()` allows `h2i.run()`, `prob.run_model()`, and `prob.run_driver()`."""
+    h2i = make_setup_guard_model()
+    h2i.setup()
+
+    with subtests.test("prob.run_model succeeds after h2i.setup"):
+        h2i.prob.set_val("quad.x", 5.0)
+        h2i.prob.run_model()
+        assert float(h2i.prob.get_val("quad.y")[0]) == pytest.approx(10.0)
+
+    with subtests.test("prob.run_driver succeeds after h2i.setup"):
+        h2i.prob.set_val("quad.x", 4.0)
+        h2i.prob.run_driver()
+        assert float(h2i.prob.get_val("quad.y")[0]) == pytest.approx(5.0)
+
+    with subtests.test("h2i.run auto-sets up and succeeds"):
+        h2i_auto = make_setup_guard_model()
+        h2i_auto.run()
+        assert float(h2i_auto.prob.get_val("quad.y")[0]) == pytest.approx(10.0)
+
+
+@pytest.mark.unit
+def test_setup_guard_with_optimization_and_finite_differences(subtests, make_setup_guard_model):
+    """Guard works with driver optimization and finite-difference total derivatives."""
+    with subtests.test("Optimization blocked when bypassing h2i.setup"):
+        h2i_bypass = make_setup_guard_model(optimize=True)
+        h2i_bypass.prob.setup()
+        with pytest.raises(RuntimeError, match=r"H2IntegrateModel\.setup\(\)"):
+            h2i_bypass.prob.run_driver()
+
+    with subtests.test("Finite differences work after h2i.setup"):
+        h2i_fd = make_setup_guard_model()
+        h2i_fd.prob.model.approx_totals(method="fd", step=1.0e-5)
+        h2i_fd.setup()
+        h2i_fd.prob.set_val("quad.x", 5.0)
+        h2i_fd.prob.run_model()
+        totals = h2i_fd.prob.compute_totals(of=["quad.y"], wrt=["quad.x"])
+        assert float(totals[("quad.y", "quad.x")][0, 0]) == pytest.approx(6.0, rel=1e-4)
+
+    with subtests.test("Optimization with finite differences converges after h2i.setup"):
+        h2i_opt = make_setup_guard_model(optimize=True)
+        h2i_opt.setup()
+        h2i_opt.run()
+        assert float(h2i_opt.prob.get_val("quad.x")[0]) == pytest.approx(2.0, abs=1e-4)
+        assert float(h2i_opt.prob.get_val("quad.y")[0]) == pytest.approx(1.0, abs=1e-4)
+
+
+@pytest.mark.unit
+def test_setup_guard_repeated_setup(subtests, make_setup_guard_model):
+    """Repeated `h2i.setup()` works and direct `prob.setup()` re-arms the guard."""
+    h2i = make_setup_guard_model()
+
+    with subtests.test("Repeated h2i.setup before and after run succeeds"):
+        h2i.setup()
+        h2i.setup()
+        h2i.run()
+        assert float(h2i.prob.get_val("quad.y")[0]) == pytest.approx(10.0)
+        h2i.setup()
+        h2i.prob.set_val("quad.x", 3.0)
+        h2i.prob.run_model()
+        assert float(h2i.prob.get_val("quad.y")[0]) == pytest.approx(2.0)
+
+    with subtests.test("Direct prob.setup after valid h2i.setup re-arms guard"):
+        h2i.prob.setup()
+        assert h2i.state == h2i_model_module.State.INITIALIZED
+        with pytest.raises(RuntimeError, match=r"H2IntegrateModel\.setup\(\)"):
+            h2i.prob.run_model()
+        with pytest.raises(RuntimeError, match=r"H2IntegrateModel\.setup\(\)"):
+            h2i.prob.run_driver()
+
+    with subtests.test("h2i.run recovers after direct prob.setup by re-running h2i.setup"):
+        h2i.run()
+        assert float(h2i.prob.get_val("quad.y")[0]) == pytest.approx(10.0)
 
 
 @pytest.fixture
