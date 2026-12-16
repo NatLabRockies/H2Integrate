@@ -21,17 +21,62 @@ Other variables in finance_parameters vary depending on the financial analysis s
 For a plant with system-level control or a technology feedback cycle, system finance subgroups run after the plant's coupled operations are solved.
 In time-marching simulations, they run after the complete production history has been assembled.
 Finance remains part of each full H2Integrate model evaluation, including optimizer steps and parameter sweeps.
-Cost models needed by operations remain inside the plant group
+Cost models needed by operations remain inside the plant group.
 
 When finance is separated, connections that form a feedback loop between the plant group and a finance subgroup are rejected during setup.
-To use a finance result as a price for accounting only, set `run_after_plant: true` under the technology's `cost_model` and connect the finance output to the cost input in `technology_interconnections`.
+To connect a finance output (such as LCOE) to an input of a standalone technology cost model, set `run_after_plant: true` under the technology's `cost_model` and add the connection in `technology_interconnections`.
 This option moves only the standalone cost model out of the plant, keeps its promoted `technology.variable` names, and lets OpenMDAO order it between finance subgroups when needed.
-The cost model cannot feed plant operations, and cycles between downstream costs and finance are rejected.
-An acyclic, non-time-marching plant keeps finance inside the plant and can use finance-to-technology connections.
-Call `H2IntegrateModel.setup()` (or `run()`) after adding connections so H2I's connection checks run; calling `prob.setup()` directly bypasses H2I validation.
-Technology-specific finance is also not supported in these plants or inside an iterative technology group.
+Outputs of a cost model with `run_after_plant: true` cannot feed any component inside the plant group, including technology performance or control models. Cycles between post-plant cost models and finance are also rejected.
+Without system-level control, time marching, or technology feedback cycles, finance stays inside the plant group and can connect to downstream technologies.
+Call `H2IntegrateModel.setup()` (or `run()`) after adding connections. Calling `prob.setup()` alone does not allow model execution.
+Technology-specific finance is not supported when system-level finance runs outside the plant group or inside a technology group that uses a nonlinear solver because its controller reads performance outputs.
 
-When system finance follows a coupled plant solve, the plant solver raises on nonconvergence rather than evaluating finance on a failed solve. An SLC configuration must set `max_iter` to a positive value and cannot disable `err_on_non_converge` in that case. These checks do not change the failure settings of independently configured nested solvers.
+When system-level finance follows a coupled plant solve, the plant solver raises on nonconvergence. In `plant.simulation.nl_solver_options`, `maxiter` must be positive and `err_on_non_converge` cannot be disabled. These checks do not change the failure settings of nested solvers.
+
+```{code-cell} ipython3
+:tags: [remove-input]
+
+from contextlib import chdir
+from html import escape
+from pathlib import Path
+from shutil import copytree
+from tempfile import TemporaryDirectory
+
+import openmdao.api as om
+from IPython.display import HTML, Markdown, display
+
+from h2integrate import EXAMPLE_DIR, H2IntegrateModel
+from h2integrate.core.file_utils import load_yaml
+
+examples = [
+    (
+        "Finance outside the plant: nuclear reactor and HTSE",
+        "36_nuclear_reactor_htse",
+        "nuclear_reactor_thermal_htse.yaml",
+    ),
+    (
+        "Finance inside the plant: delivered LCOH feeds steel production",
+        "01_onshore_steel_mn",
+        "01_onshore_steel_mn.yaml",
+    ),
+]
+
+with TemporaryDirectory() as directory:
+    outfile = Path(directory) / "finance_n2.html"
+    for label, folder, filename in examples:
+        example = copytree(EXAMPLE_DIR / folder, Path(directory) / folder)
+        with chdir(example):
+            config = load_yaml(filename)
+            driver = load_yaml(config["driver_config"])
+            driver.setdefault("general", {})["create_om_reports"] = False
+            config["driver_config"] = driver
+            model = H2IntegrateModel(config)
+            model.setup()
+            om.n2(model.prob, outfile=str(outfile), display_in_notebook=False, show_browser=False)
+        display(Markdown(f"**{label}**"))
+        srcdoc = escape(outfile.read_text(encoding="utf-8"))
+        display(HTML(f'<iframe srcdoc="{srcdoc}" width="100%" height="600" loading="lazy"></iframe>'))
+```
 
 ### Finance Groups vs. Finance Subgroups
 Within this framework, there are two distinct layers, **finance groups** and **finance subgroups**:

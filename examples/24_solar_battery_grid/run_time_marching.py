@@ -56,7 +56,7 @@ if run_dict.get("run_sequential", False):
     outputs_seq = dict(h2i_seq.model.list_outputs(out_stream=None))
 
     # Promoted names work in both sequential and time-marching layouts.
-    lcoe_seq = h2i_seq.prob.get_val("finance_subgroup_renewables.LCOE")
+    lcoe_seq = h2i_seq.prob.get_val("finance_subgroup_renewables.LCOE", units="USD/(MW*h)")
 
 
 # Run the time-marching simulation, advancing all subsystems one window of timesteps at a time
@@ -82,7 +82,7 @@ if run_dict.get("run_time_marching", False):
     inputs_tm = dict(h2i_tm.model.list_inputs(out_stream=None))
     outputs_tm = dict(h2i_tm.model.list_outputs(out_stream=None))
 
-    lcoe_tm = h2i_tm.prob.get_val("finance_subgroup_renewables.LCOE")
+    lcoe_tm = h2i_tm.prob.get_val("finance_subgroup_renewables.LCOE", units="USD/(MW*h)")
 
 # Compare results
 if run_dict.get("run_sequential", False) and run_dict.get("run_time_marching", False):

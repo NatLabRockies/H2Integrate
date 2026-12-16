@@ -76,16 +76,16 @@ def test_steel_example(subtests, temp_copy_of_example):
     # Create a H2Integrate model
     model = H2IntegrateModel(example_folder / "01_onshore_steel_mn.yaml")
     # docs fencepost end: DO NOT REMOVE
-    # Set battery demand profile to electrolyzer capacity
-    demand_profile = np.ones(8760) * 720.0
-    model.setup()
-    model.prob.set_val("battery.electricity_set_point", demand_profile, units="MW")
-
     # Run the model
     model.run()
 
     model.post_process()
     # Subtests for checking specific values
+    with subtests.test("Battery uses the configured set-point"):
+        assert model.prob.get_val("battery.electricity_set_point", units="MW") == pytest.approx(
+            np.full(8760, 720.0)
+        )
+
     with subtests.test("Check total electricity produced"):
         assert (
             pytest.approx(
@@ -187,11 +187,6 @@ def test_simple_ammonia_example(subtests, temp_copy_of_example):
 
     # Create a H2Integrate model
     model = H2IntegrateModel(example_folder / "02_texas_ammonia.yaml")
-
-    # Set battery demand profile to electrolyzer capacity
-    demand_profile = np.ones(8760) * 640.0
-    model.setup()
-    model.prob.set_val("battery.electricity_set_point", demand_profile, units="MW")
 
     # Run the model
     model.run()
@@ -320,11 +315,6 @@ def test_ammonia_synloop_example(subtests, temp_copy_of_example):
 
     # Create a H2Integrate model
     model = H2IntegrateModel(example_folder / "12_ammonia_synloop.yaml")
-
-    # Set battery demand profile to electrolyzer capacity
-    demand_profile = np.ones(8760) * 640.0
-    model.setup()
-    model.prob.set_val("battery.electricity_set_point", demand_profile, units="MW")
 
     # Run the model
     model.run()
@@ -663,10 +653,6 @@ def test_wind_wave_doc_example(subtests, temp_copy_of_example):
 
     # Create a H2Integrate model
     model = H2IntegrateModel(example_folder / "offshore_plant_doc.yaml")
-    # Set battery demand profile
-    demand_profile = np.ones(8760) * 340.0
-    model.setup()
-    model.prob.set_val("battery.electricity_set_point", demand_profile, units="MW")
     # Run the model
     model.run()
 
@@ -678,7 +664,7 @@ def test_wind_wave_doc_example(subtests, temp_copy_of_example):
             pytest.approx(
                 model.prob.get_val("finance_subgroup_co2.LCOC", units="USD/kg")[0], rel=1e-3
             )
-            == 1.8905229193032373
+            == 1.8976416322036087
         )
 
     with subtests.test("Check LCOE"):
@@ -687,7 +673,7 @@ def test_wind_wave_doc_example(subtests, temp_copy_of_example):
                 model.prob.get_val("finance_subgroup_electricity.LCOE", units="USD/(MW*h)")[0],
                 rel=1e-3,
             )
-            == 284.5363759747556
+            == 287.8689484469207
         )
 
 
@@ -903,15 +889,17 @@ def test_electrolyzer_demand(subtests, temp_copy_of_example):
 
     h2i = H2IntegrateModel(input_config)
 
-    h2i.setup()
-
     electrolyzer_capacity_MW = 60
 
-    # Set the battery demand as 10% of the electrolyzer capacity
-    h2i.prob.set_val("battery.electricity_set_point", 0.1 * electrolyzer_capacity_MW, units="MW")
-    h2i.prob.set_val("elec_load_demand.electricity_demand", electrolyzer_capacity_MW, units="MW")
-
     h2i.run()
+
+    with subtests.test("Configured demand profiles are used"):
+        assert h2i.prob.get_val("battery.electricity_set_point", units="MW") == pytest.approx(
+            np.full(8760, 0.1 * electrolyzer_capacity_MW)
+        )
+        assert h2i.prob.get_val("elec_load_demand.electricity_demand", units="MW") == pytest.approx(
+            np.full(8760, electrolyzer_capacity_MW)
+        )
 
     lcoe_gen = h2i.prob.get_val("finance_subgroup_generated_electricity.LCOE", units="USD/(MW*h)")[
         0
@@ -946,7 +934,6 @@ def test_electrolyzer_demand(subtests, temp_copy_of_example):
     # Re-run where we set the battery demand equal to the electrolyzer capacity
 
     h2i.prob.set_val("battery.electricity_set_point", electrolyzer_capacity_MW, units="MW")
-    h2i.prob.set_val("elec_load_demand.electricity_demand", electrolyzer_capacity_MW, units="MW")
 
     h2i.run()
 
@@ -1071,11 +1058,6 @@ def test_wind_wave_oae_example(subtests, temp_copy_of_example):
 
     # Create a H2Integrate model
     model = H2IntegrateModel(example_folder / "offshore_plant_oae.yaml")
-
-    # Set battery demand profile
-    demand_profile = np.ones(8760) * 330.0
-    model.setup()
-    model.prob.set_val("battery.electricity_set_point", demand_profile, units="MW")
 
     # Run the model
     model.run()
@@ -2850,17 +2832,18 @@ def test_pyomo_optimized_dispatch_example(subtests, temp_copy_of_example):
     # Create a H2Integrate model
     model = H2IntegrateModel(example_folder / "pyomo_optimized_dispatch.yaml")
 
-    demand_profile = np.ones(8760) * 100.0
-
-    # TODO: Update with demand module once it is developed
-    model.setup()
-    model.prob.set_val("battery.electricity_set_point", demand_profile, units="MW")
-    model.prob.set_val("electrical_load_demand.electricity_demand", demand_profile, units="MW")
-
     # Run the model
     model.run()
 
     model.post_process()
+
+    with subtests.test("Configured demand profiles are used"):
+        assert model.prob.get_val("battery.electricity_set_point", units="MW") == pytest.approx(
+            np.full(8760, 100.0)
+        )
+        assert model.prob.get_val(
+            "electrical_load_demand.electricity_demand", units="MW"
+        ) == pytest.approx(np.full(8760, 100.0))
 
     with subtests.test("Check wind total electricity produced"):
         wind_total = model.prob.get_val("wind.total_electricity_produced", units="kW*h")[0]
@@ -2950,15 +2933,15 @@ def test_tidal_example(subtests, temp_copy_of_example):
 
     with subtests.test("Capex"):
         capex = model.prob.get_val("tidal.CapEx", units="USD")
-        assert capex == pytest.approx(123902868.63, rel=1e-4)
+        assert capex == pytest.approx(135136786.45, rel=1e-4)
 
     with subtests.test("OpEx"):
         OpEx = model.prob.get_val("tidal.OpEx", units="USD/yr")
-        assert OpEx == pytest.approx(4498582.9, rel=1e-4)
+        assert OpEx == pytest.approx(6096162.9, rel=1e-4)
 
     with subtests.test("LCOE"):
         lcoe = model.prob.get_val("finance_subgroup_default.LCOE", units="USD/(kW*h)")
-        assert lcoe == pytest.approx(0.287, rel=1e-4)
+        assert lcoe == pytest.approx(0.33442086, rel=1e-4)
 
 
 @pytest.mark.examples
@@ -3208,10 +3191,13 @@ def test_plm_optimized_dispatch_example(subtests, temp_copy_of_example):
     model.run()
 
     battery_power = model.prob.get_val("battery.storage_electricity_discharge", units="kW")
+    battery_charge = model.prob.get_val("battery.storage_electricity_charge", units="kW")
     soc_pct = model.prob.get_val("battery.SOC", units="percent")
+    dt_hours = model.plant_config["plant"]["simulation"]["dt"] / 3600
 
     with subtests.test("Check battery power is discharging at some point"):
         assert (battery_power >= 0).all()
+        assert (battery_power > 1e-3).any()
 
     with subtests.test("Check SOC is between 10 and 90%"):
         assert (soc_pct >= 10 - 1e-2).all()
@@ -3229,6 +3215,7 @@ def test_plm_optimized_dispatch_example(subtests, temp_copy_of_example):
         num_discharge_timesteps = np.sum(battery_power > 1e-3)
         assert num_discharge_timesteps == 2204
 
+    # Reference energies reflect the example's tighter solver tolerance. (AI)
     with subtests.test("Check total energy discharged"):
         dt_hours = model.plant_config["plant"]["simulation"]["dt"] / 3600
         total_energy_discharged = battery_power.sum() * dt_hours

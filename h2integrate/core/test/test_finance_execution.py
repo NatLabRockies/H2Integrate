@@ -321,17 +321,22 @@ def test_coupled_finance_requires_converging_solver(
 
 
 @pytest.mark.unit
-def test_local_finance_in_coupled_plant_is_rejected(coupled_model):
+def test_technology_specific_finance_in_coupled_plant_is_rejected(coupled_model):
     def add_local_finance(config):
-        config["technology_config"]["technologies"]["producer"]["finance_model"] = {
-            "model": "SentinelFinance"
-        }
+        for technology in config["technology_config"]["technologies"].values():
+            technology["finance_model"] = {"model": "SentinelFinance"}
 
-    with pytest.raises(
-        NotImplementedError,
-        match="Technology-specific finance model 'SentinelFinance' for technology 'producer'",
-    ):
+    with pytest.raises(NotImplementedError) as error:
         coupled_model(add_local_finance).setup()
+
+    messages = str(error.value).splitlines()
+    assert len(messages) == 2
+    for message, tech_name in zip(messages, ("producer", "controller"), strict=True):
+        assert (
+            f"Technology-specific finance model 'SentinelFinance' for technology '{tech_name}' "
+            "is not supported when the simulation requires system-level finance to run outside "
+            "the plant group."
+        ) in message
 
 
 @pytest.mark.unit
@@ -356,7 +361,8 @@ def test_local_finance_in_iterative_technology_is_rejected(coupled_model):
 
     with pytest.raises(
         NotImplementedError,
-        match=r"Technology-specific finance model for 'producer'.*iterative technology group",
+        match=r"Technology-specific finance model 'SentinelFinance' for technology "
+        r"'producer'.*control strategy reads performance outputs",
     ):
         coupled_model(add_local_finance).setup()
 

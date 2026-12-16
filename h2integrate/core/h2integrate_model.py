@@ -1,10 +1,15 @@
 import importlib.util
-from enum import IntEnum
 
+import numpy as np
 import networkx as nx
 import openmdao.api as om
 
-from h2integrate.core.utilities import _PostPlantCostGroup
+from h2integrate.core.utilities import (
+    State,
+    _PostPlantCostGroup,
+    merge_shared_inputs,
+    _H2IntegrateRootGroup,
+)
 from h2integrate.core.dict_utils import check_inputs
 from h2integrate.core.file_utils import get_path, find_file, load_yaml, load_component_config
 from h2integrate.core.model_checks import (
@@ -32,19 +37,13 @@ from h2integrate.postprocess.reporting import (
     create_xdsm as create_xdsm_utility,
     print_results as print_model_results,
 )
+from h2integrate.demand.demand_baseclass import DemandComponentBase
 from h2integrate.core.time_marching_solver import TimeMarchingPlantSolver
 from h2integrate.core.commodity_stream_definitions import multivariable_streams
 from h2integrate.control.control_strategies.passthrough_controller import PassthroughController
 from h2integrate.control.control_strategies.system_level.marginal_cost_tools import (
     _get_tech_buy_price_input_name,
 )
-
-
-class State(IntEnum):
-    INITIALIZED = 0
-    SETUP = 1
-    RUN = 2
-    POST_PROCESS = 3
 
 
 class H2IntegrateModel:
@@ -64,7 +63,7 @@ class H2IntegrateModel:
         )
 
         # add bool for whether or not the technology connections have feedback cycles
-        self._has_cycles = bool(list(nx.simple_cycles(self.technology_graph)))
+        self._has_cycles = not nx.is_directed_acyclic_graph(self.technology_graph)
 
         # add bool for whether running time-marching simulation
         simulation_config = self.plant_config["plant"]["simulation"]
@@ -83,7 +82,7 @@ class H2IntegrateModel:
 
         # Check if create_om_reports is specified in driver config
         create_om_reports = self.driver_config.get("general", {}).get("create_om_reports", True)
-        self.prob = om.Problem(reports=create_om_reports)
+        self.prob = om.Problem(model=_H2IntegrateRootGroup(), reports=create_om_reports)
         self.model = self.prob.model
 
         # initialize recorder_path attribute
@@ -492,15 +491,9 @@ class H2IntegrateModel:
 
         # Create the plant model group and add components
         self.plant = self.model.add_subsystem("plant", plant_group, promotes=["*"])
-        simulation = self.plant_config["plant"]["simulation"]
-        window = simulation.get("n_timesteps_window", simulation["n_timesteps"])
         # Separate finance for SLC, cyclic technology graphs, or partial time windows;
         # otherwise, keep finance inside the plant as in the original execution path
-        self._separate_finance = (
-            self.slc
-            or not nx.is_directed_acyclic_graph(self.technology_graph)
-            or window < simulation["n_timesteps"]
-        )
+        self._separate_finance = self.slc or self._has_cycles or self._is_time_marching
         # Only populated with system-level finance subgroups when finance is separated.
         self._downstream_finance_names = set()
         self._unsupported_finance = []
@@ -883,33 +876,6 @@ class H2IntegrateModel:
             f"system_level_controller.{demand_commodity}_demand",
         )
 
-    def _check_technology_names(self):
-        if any(tech == "site" for tech in self.technology_config["technologies"]):
-            msg = (
-                "'site' is an invalid technology name and is reserved for top-level "
-                "variables. Please change the technology name to something else."
-            )
-            raise NameError(msg)
-
-        reserved_techs = {"pipe", "cable"}
-        # Use set intersection to find any reserved names present in the config
-        invalid_techs = sorted(
-            set(self.technology_config["technologies"]).intersection(reserved_techs)
-        )
-
-        if invalid_techs:
-            if len(invalid_techs) == 1:
-                invalid_tech_msg = f"'{invalid_techs[0]}' is an invalid technology name and is"
-            else:
-                names_str = ", ".join(f"'{tech}'" for tech in invalid_techs)
-                invalid_tech_msg = f"{names_str} are invalid technology names and are"
-
-            msg = (
-                f"{invalid_tech_msg} reserved for internal H2I transport models. "
-                "Please change the technology name to something else."
-            )
-            raise NameError(msg)
-
     def create_technology_models(self):
         # Loop through each technology and instantiate an OpenMDAO object (assume it exists)
         # for each technology
@@ -929,17 +895,20 @@ class H2IntegrateModel:
             "ArdWindPlantModel",
         ]
 
-        self._check_technology_names()
-
         # Create a technology group for each technology
         for tech_name, individual_tech_config in self.technology_config["technologies"].items():
             perf_model = individual_tech_config.get("performance_model", {}).get("model")
             cost_config = individual_tech_config.get("cost_model", {})
             if cost_config.get("run_after_plant"):
-                if not self._separate_finance or cost_config["model"] == perf_model:
+                if not self._separate_finance:
                     raise ValueError(
-                        f"'{tech_name}' can use run_after_plant only for a standalone cost "
-                        "model in a plant with separated finance."
+                        f"'{tech_name}' can use run_after_plant only when the simulation "
+                        "requires system-level finance to run outside the plant group."
+                    )
+                if cost_config["model"] == perf_model:
+                    raise ValueError(
+                        f"'{tech_name}' cannot use run_after_plant with a combined performance "
+                        f"and cost model ('{perf_model}')."
                     )
                 self._post_plant_costs[tech_name] = self.model.add_subsystem(
                     post_plant_cost_group_name(tech_name),
@@ -954,8 +923,9 @@ class H2IntegrateModel:
             ):
                 self._unsupported_finance.append(
                     f"Technology-specific finance model '{tech_fin_model}' for "
-                    f"technology '{tech_name}' is not supported inside a coupled or "
-                    "time-marching plant. Please use a system-level finance model instead"
+                    f"technology '{tech_name}' is not supported when the simulation requires "
+                    "system-level finance to run outside the plant group. "
+                    "Use a system-level finance model instead."
                 )
 
             if "control_parameters" in individual_tech_config["model_inputs"]:
@@ -1010,20 +980,6 @@ class H2IntegrateModel:
                             "control_strategy", individual_tech_config, tech_group
                         )
                         self.control_strategies.append(control_object)
-
-                    # Local finance cannot be separated from an iterative technology group.
-                    if (
-                        tech_fin_model := individual_tech_config.get("finance_model", {}).get(
-                            "model"
-                        )
-                    ) is not None and not isinstance(
-                        tech_group.nonlinear_solver, om.NonlinearRunOnce
-                    ):
-                        self._unsupported_finance.append(
-                            f"Technology-specific finance model '{tech_fin_model}' for "
-                            f"technology '{tech_name}' is not supported "
-                            "inside an iterative technology group."
-                        )
 
                     comp = self.supported_models[perf_model](
                         driver_config=self.driver_config,
@@ -1093,12 +1049,6 @@ class H2IntegrateModel:
                     if "model" in individual_tech_config["finance_model"]:
                         finance_name = individual_tech_config["finance_model"]["model"]
 
-                        # Keep local finance out of a technology's own residual norm too
-                        if not isinstance(tech_group.nonlinear_solver, om.NonlinearRunOnce):
-                            self._unsupported_finance.append(
-                                f"Technology-specific finance model for '{tech_name}' is not "
-                                "supported inside an iterative technology group."
-                            )
                         if finance_name != individual_tech_config.get("cost_model", {}).get(
                             "model", ""
                         ):
@@ -1178,6 +1128,13 @@ class H2IntegrateModel:
         ):
             tech_group.nonlinear_solver = om.NonlinearBlockGS()
             tech_group.linear_solver = om.DirectSolver()
+            finance_name = individual_tech_config.get("finance_model", {}).get("model")
+            if finance_name is not None and not self._separate_finance:
+                self._unsupported_finance.append(
+                    f"Technology-specific finance model '{finance_name}' for technology "
+                    f"'{tech_group.name}' is not supported inside an iterative technology "
+                    "group, where the control strategy reads performance outputs."
+                )
 
         return om_model_object
 
@@ -1673,6 +1630,7 @@ class H2IntegrateModel:
 
         combiner_counts = {}
         splitter_counts = {}
+        demand_defaults = set()
 
         self_loops = list(nx.selfloop_edges(self.technology_graph))
         if self_loops:
@@ -1688,7 +1646,9 @@ class H2IntegrateModel:
                     connection, combiner_counts, splitter_counts
                 )
             elif len(connection) == 3:
-                self._connect_technologies_directly(connection, combiner_counts, splitter_counts)
+                self._connect_technologies_directly(
+                    connection, combiner_counts, splitter_counts, demand_defaults
+                )
             else:
                 err_msg = f"Invalid connection: {connection}"
                 raise ValueError(err_msg)
@@ -1798,7 +1758,9 @@ class H2IntegrateModel:
                 f"{dest_tech}.{transport_item}_in",
             )
 
-    def _connect_technologies_directly(self, connection, combiner_counts, splitter_counts):
+    def _connect_technologies_directly(
+        self, connection, combiner_counts, splitter_counts, demand_defaults
+    ):
         """Connect variables directly between two technologies.
 
         Args:
@@ -1807,6 +1769,8 @@ class H2IntegrateModel:
                 optionally with `src_indices` slicing.
             combiner_counts (dict): Tracks the next input index per combiner technology.
             splitter_counts (dict): Tracks the next output index per splitter technology.
+            demand_defaults (set): Source demand inputs already initialized, avoiding repeated
+                defaults and override warnings when one source feeds multiple destinations.
         """
         source_tech, dest_tech, connected_parameter = connection
         src_indices = None
@@ -1831,20 +1795,66 @@ class H2IntegrateModel:
                 splitter_counts,
             )
         else:
-            # Cross-boundary connections must belong to the endpoints' common ancestor.
-            connection_owner = (
-                self.model
-                if source_tech in self._downstream_finance_names
-                or dest_tech in self._downstream_finance_names
-                or source_tech in self._post_plant_costs
-                or dest_tech in self._post_plant_costs
-                else self.plant
-            )
-            connection_owner.connect(
+            # Use the top-level model, rather than self.plant, so Auto-IVC can resolve
+            # input-to-input technology connections
+            self.model.connect(
                 f"{source_tech}.{source_parameter}",
                 f"{dest_tech}.{dest_parameter}",
                 src_indices=src_indices,
             )
+            source_input = f"{source_tech}.{source_parameter}"
+            # Only demand-profile input-to-input connections need this shared default
+            if source_input not in demand_defaults and self._is_demand_input_profile(
+                source_tech, source_parameter
+            ):
+                profile, units = self._get_demand_input_profile(source_tech)
+                # Set metadata for the shared Auto-IVC output, not the component input itself.
+                # Register once per input port to avoid override warnings when it feeds
+                # multiple destinations.
+                self.model.set_input_defaults(source_input, val=profile, units=units)
+                demand_defaults.add(source_input)
+
+    def _is_demand_input_profile(self, tech_name: str, parameter: str) -> bool:
+        """Check whether a connection source is a demand component's demand input.
+
+        Args:
+            tech_name (str): Source technology name.
+            parameter (str): Source parameter name with any slice notation removed.
+
+        Returns:
+            bool: Whether the source is a DemandComponentBase demand input whose configured
+            profile should initialize the shared input.
+        """
+        tech_config = self.technology_config["technologies"].get(tech_name)
+        if tech_config is None or self.tech_control_classifiers.get(tech_name) != "demand":
+            return False
+
+        model_name = tech_config["performance_model"]["model"]
+        if not issubclass(self.supported_models[model_name], DemandComponentBase):
+            return False
+
+        params = merge_shared_inputs(tech_config["model_inputs"], "performance")
+        commodity = params["commodity"].strip()
+        return parameter == f"{commodity}_demand"
+
+    def _get_demand_input_profile(self, tech_name: str) -> tuple[np.ndarray, str]:
+        """Read a demand component's configured profile and units.
+
+        Args:
+            tech_name (str): Demand technology identified by ``_is_demand_input_profile``.
+
+        Returns:
+            tuple[np.ndarray, str]: Full simulation-length demand profile and commodity rate
+            units, including shared parameters and performance-specific overrides.
+
+        Raises:
+            ValueError: If the configured profile cannot broadcast to the simulation length.
+        """
+        tech_config = self.technology_config["technologies"][tech_name]
+        params = merge_shared_inputs(tech_config["model_inputs"], "performance")
+        n_timesteps = int(self.plant_config["plant"]["simulation"]["n_timesteps"])
+        profile = np.broadcast_to(np.asarray(params["demand_profile"]), (n_timesteps,))
+        return profile, params["commodity_rate_units"].strip()
 
     def connect_sites_to_techs(self):
         """Connect site resource models to technologies via `site_to_tech_connections`."""
@@ -2084,18 +2094,30 @@ class H2IntegrateModel:
         if "recorder" in self.driver_config:
             self.recorder_path = myopt.set_recorders(self.prob)
 
+    @property
+    def state(self):
+        """Current lifecycle state of the model."""
+        if hasattr(self, "model"):
+            return self.model.state
+        return self._state
+
+    @state.setter
+    def state(self, value):
+        if hasattr(self, "model"):
+            self.model.state = value
+        else:
+            self._state = value
+
     def setup(self):
-        """
-        Set up the OpenMDAO problem, validate connections, and track setup status.
-        """
-        # Preserve topology errors before reporting unsupported finance arrangements.
+        """Set up the OpenMDAO problem, run H2Integrate validations, and mark setup complete."""
+        self.state = State.INITIALIZED
         validate_technology_interconnections(
             self.plant_config.get("technology_interconnections", []),
             self.technology_graph,
             self.tech_control_classifiers,
         )
         if self._unsupported_finance:
-            raise NotImplementedError(self._unsupported_finance[0])
+            raise NotImplementedError("\n".join(self._unsupported_finance))
 
         self.prob.setup()
 
