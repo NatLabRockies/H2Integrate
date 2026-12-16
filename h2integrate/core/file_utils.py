@@ -559,3 +559,26 @@ update_wrapper(check_resource_dir, check_data_dir)
 
 check_feedstock_dir = partial(check_data_dir, data_type="feedstock")
 update_wrapper(check_feedstock_dir, check_data_dir)
+
+
+import os
+from contextlib import contextmanager
+
+
+@contextmanager
+def temp_chdir(path: str | Path):
+    """Set :py:attr:`path` as the new working directory within a context.
+
+    Args:
+        path (str | Path): Target directory for the new working directory.
+
+    Yields:
+        None
+    """
+
+    original = Path().absolute()
+    try:
+        os.chdir(path)
+        yield
+    finally:
+        os.chdir(original)

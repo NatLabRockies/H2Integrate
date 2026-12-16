@@ -698,7 +698,7 @@ def test_wave_pysam_with_lifetime_performance(plant_config, wave_config, pysam_o
     pysam_options["Lifetime"] = {
         "system_use_lifetime_output": 1,
         "analysis_period": 30,
-        "generic_degradation": [0.025, 0.05, 0.075],
+        "ac_degradation": [0.025, 0.05, 0.075],
     }
 
     prob = om.Problem()

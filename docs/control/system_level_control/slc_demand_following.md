@@ -19,7 +19,7 @@ aims to fully meet the demand and does not have any inputs related to cost. It i
 technology and demand interface from
 {py:class}`~h2integrate.control.control_strategies.system_level.system_level_control_baseclass.SystemLevelControlBase`.
 Its nonlinear solver settings use
-{py:class}`~h2integrate.control.control_strategies.system_level.solver_options.SLCSolverOptionsConfig`.
+{py:class}`~h2integrate.core.solver_options.NLSolverOptionsConfig`.
 
 The N2 diagram below shows an example system using the demand following controller with wind, natural gas, and battery storage technologies.
 The full example in `examples/35_system_level_control/demand_following` runs the same plant with no battery, with a battery, and with a battery that has its own open-loop controller.
@@ -78,11 +78,11 @@ split **evenly** across them (each receives ``demand / n_storage``).
 ```yaml
 system_level_control:
   control_strategy: DemandFollowingControl
-  solver_options: # solver options for resolving feedback
-    solver_name: gauss_seidel
-    max_iter: 20
-    convergence_tolerance: 1.0e-6
+  demand_component: electrical_load_demand
 ```
+
+Configure the plant solver separately under `plant.simulation.nl_solver_options`; see
+[Solver Options](#plant-solver-options).
 
 ## Inputs and Outputs
 
