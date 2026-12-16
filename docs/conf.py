@@ -61,7 +61,7 @@ source_suffix = {
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This patterns also effect to html_static_path and html_extra_path
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "jupyter_execute"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "jupyter_execute", "auto_examples/**/*.py"]
 
 # The name of the Pygments (syntax highlighting) style to use.
 pygments_style = "sphinx"
@@ -184,7 +184,7 @@ sphinx_gallery_conf = {
         # "../examples/system_level_control",
         # "../examples/grid_and_demand",
         # "../examples/misc_tech",
-        "*",
+        # "*",
     ],
     "minigallery_sort_order": preserve_order,
     "within_subsection_order": subsection_order,
