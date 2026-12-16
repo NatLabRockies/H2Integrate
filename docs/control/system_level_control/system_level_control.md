@@ -76,6 +76,11 @@ available. Additional OpenMDAO options can be supplied in `solver_option_kwargs`
 duplicating explicitly defined options. See
 {py:class}`~h2integrate.core.solver_options.NLSolverOptionsConfig` for the available settings.
 
+System finance is evaluated after this coupled solve, not in its convergence norm.
+When downstream finance is present, `maxiter` must be positive and
+`solver_option_kwargs.err_on_non_converge` cannot be set to `false`.
+See [finance execution and model paths](financeparameters:execution) for supported connections and absolute-path changes.
+
 The former `system_level_control.solver_options` location is rejected. Move its settings to
 `plant.simulation.nl_solver_options`, rename `max_iter` to `maxiter`, and replace
 `convergence_tolerance` with `atol` and `rtol`.
