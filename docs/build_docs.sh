@@ -19,13 +19,15 @@ cd "$SCRIPT_DIR"
 SHOW=false
 CLEAN=false
 BUILDER=html
+JOBS=1
 
 usage() {
-    echo "Usage: $0 [-c|--clean] [-s|--show] [--builder BUILDER]"
+    echo "Usage: $0 [-c|--clean] [-s|--show] [--builder BUILDER] [-j|--jobs JOBS]"
     echo ""
     echo "Options:"
     echo "  -c, --clean      Create a build with no cached documents"
     echo "  -s, --show       Open the local site in new browser tab after creation"
+    echo "  -j, --jobs       Number of jobs for sphinx-build to use; 'auto' is all CPUs (default: 1)"
     echo "  --builder        Sphinx builder to use (default: html)"
     echo "  -h               Show this help message"
     exit 1
@@ -35,6 +37,12 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     -c|--clean) CLEAN=true; shift;;
     -s|--show) SHOW=true; shift;;
+    -j|--jobs)
+      if [[ -z "${2:-}" || "${2}" == -* ]]; then
+        echo "Error: --jobs requires the number of CPUs to use" >&2
+        exit 1
+      fi
+      JOBS="$2"; shift 2;;
     --builder)
       if [[ -z "${2:-}" || "${2}" == -* ]]; then
         echo "Error: --builder requires a builder name" >&2
@@ -74,7 +82,7 @@ python generate_class_hierarchy.py
 python generate_model_overview.py
 
 # jupyter-book build --keep-going --warningiserror "$@" .
-sphinx-build -M "${BUILDER}" . _build
+sphinx-build -M "${BUILDER}" . _build -j "${JOBS}"
 
 # Open the documentation in a new browser tab if desired
 if ${SHOW}; then
