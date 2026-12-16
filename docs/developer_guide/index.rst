@@ -11,3 +11,4 @@ Developer's Guide
     class_structure
     technology_model_types
     testing
+    documentation
