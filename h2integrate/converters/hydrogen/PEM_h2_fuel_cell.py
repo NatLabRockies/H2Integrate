@@ -16,15 +16,16 @@ class PEMH2FuelCellPerformanceConfig(BaseConfig):
         n_stacks (int): The number of stacks in the fuel cell system.
         stack_temperature_K (float): The operating temperature of the fuel cell stack in Kelvin (K).
         hhv (float): Higher heating value of hydrogen in kWh/kg.
-        eol_eff_percent_loss (float): End-of-life (EOL) defined as a percent change in efficiency
-            from beginning-of-life (BOL).
         uptime_hours_until_eol (int): Number of "on" hours until the fuel cell reaches EOL.
             Defaults to "80000.0" hours.
         include_degradation_penalty (bool): Flag to include degradation of the fuel cell due to
             operational wear.
         degradation_penalty (float): Degradation penalty applied to the fuel cell performance due to
-            operational wear. Defaults to "0.0".
-
+            operational wear. Degradation is defined in units of voltage drop per hour of operation.
+            Degradation is defined as a positive value that is subtracted from fuel cell voltage.
+            Defaults to "0.0".
+        eol_eff_percent_loss (float): End-of-life (EOL) defined as a percent change in efficiency
+            from beginning-of-life (BOL). Defaults to "10".
     See :class:`PEMH2FuelCellPerformanceModel` and :doc:`/technology_models/PEM_h2_fuel_cell`.
     """
 
@@ -32,14 +33,13 @@ class PEMH2FuelCellPerformanceConfig(BaseConfig):
     n_stacks: int = field(validator=validators.ge(0))
     stack_temperature_K: float = field(validator=validators.ge(0))
     hhv: float = field(validator=validators.ge(0))
-    eol_eff_percent_loss: float = field(validator=validators.ge(0))
     uptime_hours_until_eol: int = field(default=80000.0, validator=validators.ge(0))
-    include_degradation_penalty: bool = field()
+    include_degradation_penalty: bool = field(default=False)
     degradation_penalty: float = field(default=0.0, validator=validators.ge(0))
+    eol_eff_percent_loss: float = field(
+        default=10.0, validator=validators.and_(validators.ge(0), validators.le(100))
+    )
     # min_system_power_fraction_kw: float
-    # fuel_cell_efficiency_hhv: float = field(validator=range_val(0, 1))
-
-    # TODO: decide if degradation penalty is negative or positive
 
 
 @register
@@ -228,7 +228,7 @@ class PEMH2FuelCellPerformanceModel(PerformanceModelBaseClass):
         # Degradation parameters
         include_degradation_penalty = self.config.include_degradation_penalty
         degradation_penalty = self.config.degradation_penalty
-        if include_degradation_penalty and degradation_penalty <= 0:
+        if include_degradation_penalty and degradation_penalty == 0:
             # Raise an error if degradation penalty is enabled but not positive
             raise ValueError(
                 "Degradation penalty must be greater than 0 if include_degradation_penalty is True."
