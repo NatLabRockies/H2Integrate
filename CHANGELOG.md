@@ -1,7 +1,12 @@
 # Changelog
 
+## 0.10.1 - [December 14, 2026]
+
+- Pins PySAM to the v7 release cycle until v8 can be properly adopted, and pins ProFAST to 1.0.6. [PR 1036](https://github.com/NatLabRockies/H2Integrate/pull/1036)
+
 ## Unreleased [TBD]
 
+- Updated H2Integrate's PySAM integration for NREL-PySAM 8.0 and newer. [PR 1031](https://github.com/NatLabRockies/H2Integrate/pull/1031)
 - Updated the pull request template and contribution guide with AI-use disclosure, author accountability, reviewer guidance, and branch-specific pre-commit instructions. [PR 996](https://github.com/NatLabRockies/H2Integrate/pull/996)
 - Added registered shell-and-tube heat exchanger performance and cost models with multivariable fluid-stream connections. [PR 418](https://github.com/NatLabRockies/H2Integrate/pull/418)
 - Add time-marching simulation capability to all rule-based system level controls, wind pysam model, and natural gas model [PR 983](https://github.com/NatLabRockies/H2Integrate/pull/983)
@@ -53,6 +58,7 @@
 - Constrains NREL-PySAM to 7.x pending PySAM 8 compatibility work. [PR 1026](https://github.com/NatLabRockies/H2Integrate/pull/1026)
 - Added `load_profast_from_config` to rebuild and re-run a ProFAST object from a config saved with `save_profast_config` and choose whether or not to run a solve (to get LCO). Outputs the profast object for plotting and also outputs some basic results from the profast run. [PR 1001](https://github.com/NatLabRockies/H2Integrate/pull/1001)
 - Added a simple degradation model to PEM fuel cell. [PR 1033](https://github.com/NatLabRockies/H2Integrate/pull/1033)
+- Added a runtime setup guard on the root OpenMDAO group so executing `run_model()`, `run_driver()`, or `final_setup()` requires a successful `H2IntegrateModel.setup()` call. [PR 1025](https://github.com/NatLabRockies/H2Integrate/pull/1025)
 
 ## 0.10.0 [October 12, 2026]
 

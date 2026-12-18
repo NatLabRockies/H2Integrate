@@ -43,7 +43,7 @@ dependencies = [
   "jsonschema",
   "marine-carbon-management",
   "matplotlib",
-  "NREL-PySAM>=7.0.0,<8.0.0",
+  "NREL-PySAM>=8.0.0",
   "numpy",
   "numpy-financial",
   "openmdao[doe]>=3.45.0",
