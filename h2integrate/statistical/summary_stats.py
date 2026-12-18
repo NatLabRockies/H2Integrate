@@ -38,6 +38,9 @@ class SummaryStatisticsPerformanceModel(om.ExplicitComponent):
     The available statistics are currently: mean, stdev, median, min, max, and
     percentiles (with the ability to set user-defined percentile targets).
 
+    This observer reads its input through a three-element direct technology connection
+    and does not consume the physical commodity stream.
+
     Inputs:
         commodity_in (array): timeseries of commodity values (e.g., electricity flow in MW)
 
@@ -56,6 +59,7 @@ class SummaryStatisticsPerformanceModel(om.ExplicitComponent):
         1,
         1e9,
     )  # (min, max) time step lengths (in seconds) compatible with this model
+    _control_classifier = "observer"
 
     def initialize(self):
         self.options.declare("driver_config", types=dict)

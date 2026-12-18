@@ -8,7 +8,9 @@ These classifications are for specific H2I dispatch formulations and are based o
 This is a useful and necessary distinction that delineates different model capabilities clearly.
 ```
 
-We have identified five key classifiers that are able to represent the different behaviors that we can expect from the models. Each performance model includes a parameter setting the classifier `_control_classifier`.
+Five key classifiers describe how production models participate in system-level control.
+The additional `observer` classifier identifies analysis models that do not consume a physical
+stream or receive a set-point. Each classified model sets `_control_classifier`.
 
 Classifier | Meaning | Example Technology Models
 -- | -- | --
@@ -17,11 +19,16 @@ flexible | Resource-driven; can only be *reduced* (curtailed) below the resource
 dispatchable | Can modulate production within bounds in response to a set-point | grid, electrolyzer, NG turbine
 storage | Can modulate consumption/production within bounds while tracking SOC | battery, h2 storage, any storage
 feedstock | Are not directly controlled, but useful for SLC to make dispatch decisions | feedstocks
+observer | Reads connected values without physically consuming a stream or receiving a set-point | summary and threshold statistics
 
 To add a classifier for a particular model it would look something like this in the class:
 ```python
 _control_classifier = "flexible"
 ```
+
+Observers must use three-element direct connections. Their signal paths are excluded from the
+SLC's physical topology, although their outputs can still be used by an optimization driver.
+See {ref}`observer connections <observer-connections>`.
 
 ```{note}
 **Flexible vs. dispatchable.** Both classifiers receive a `{commodity}_set_point` from the system-level controller, so the distinction is about *what the set-point can do*. A flexible model is a strictly more restricted case of a dispatchable one: the set-point can only *cap* the output below whatever the underlying resource (sun, wind, etc.) makes available. A dispatchable model, by contrast, can be ramped up or down anywhere within its operating bounds in direct response to the set-point.
