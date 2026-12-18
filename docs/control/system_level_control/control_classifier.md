@@ -28,7 +28,7 @@ _control_classifier = "flexible"
 
 Observers must use three-element direct connections. Their signal paths are excluded from the
 SLC's physical topology, although their outputs can still be used by an optimization driver.
-See [observer connections](../../user_guide/connecting_technologies.md#observer-connections).
+See {ref}`observer connections <observer-connections>`.
 
 ```{note}
 **Flexible vs. dispatchable.** Both classifiers receive a `{commodity}_set_point` from the system-level controller, so the distinction is about *what the set-point can do*. A flexible model is a strictly more restricted case of a dispatchable one: the set-point can only *cap* the output below whatever the underlying resource (sun, wind, etc.) makes available. A dispatchable model, by contrast, can be ramped up or down anywhere within its operating bounds in direct response to the set-point.

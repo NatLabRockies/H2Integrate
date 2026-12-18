@@ -66,6 +66,7 @@ directly to a consumer and through a demand component to another consumer would 
 - **source_parameter**: The name of the parameter within ``"source_tech"``
 - **destination_parameter**: The name of the parameter within ``"destination_tech"``
 
+(observer-connections)=
 ##### Observer connections
 
 Observer models, including the summary and threshold statistics models, read data without

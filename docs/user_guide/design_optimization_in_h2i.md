@@ -155,7 +155,7 @@ Consider a simulation that requires the 5th percentile value of a timeseries to 
 In `h2integrate/statistical` there are special components that can be used to pose optimization problems of this type.
 The `SummaryStatisticsPerformanceModel` and `ThresholdStatisticsPerformanceModel` are observers:
 they read a stream without consuming it, while their outputs remain available to the optimization
-driver. Connect them using the [three-element observer format](connecting_technologies.md#observer-connections).
+driver. Connect them using the {ref}`three-element observer format <observer-connections>`.
 
 ### Summary statistics
 
