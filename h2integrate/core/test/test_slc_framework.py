@@ -198,6 +198,34 @@ def test_slc_topology_system(plant_config, tech_control_classifiers, subtests):
 
 
 @pytest.mark.unit
+def test_slc_topology_ignores_observer_paths():
+    # Observer signal paths must not make unrelated sources controllable. (AI)
+    connections = [
+        ["main", "demand", "electricity", "cable"],
+        ["other_source", "other_consumer", "hydrogen", "pipe"],
+        ["other_source", "statistics", ["electricity_out", "electricity_in"]],
+        ["statistics", "demand", ["electricity_mean", "electricity_demand"]],
+    ]
+    model = object.__new__(H2IntegrateModel)
+    model.plant_config = {
+        "system_level_control": {"demand_component": "demand"},
+        "technology_interconnections": connections,
+    }
+    model.technology_config = make_mock_tech_config("demand", [])
+    model.tech_control_classifiers = {
+        "main": "dispatchable",
+        "other_source": "dispatchable",
+        "statistics": "observer",
+    }
+    model.technology_graph = create_technology_graph(connections)
+
+    topology = model._classify_slc_technologies()
+    assert topology["tech_to_commodity"] == {("main", "electricity")}
+    assert "statistics" not in topology["technology_graph"]
+    assert "other_source" not in topology["tech_control_classifiers"]
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize("connection_case", ["ammonia_system_nh3_dmd_with_upstream_demand"])
 def test_slc_topology_nh3_system_upstream_demand(plant_config, tech_control_classifiers, subtests):
     # theres a demand component upstream of the demand_tech

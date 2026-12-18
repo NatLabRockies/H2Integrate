@@ -66,6 +66,24 @@ directly to a consumer and through a demand component to another consumer would 
 - **source_parameter**: The name of the parameter within ``"source_tech"``
 - **destination_parameter**: The name of the parameter within ``"destination_tech"``
 
+##### Observer connections
+
+Observer models, including the summary and threshold statistics models, read data without
+consuming a physical commodity stream. All connections involving an observer must use the
+three-element direct format; four-element transport connections are rejected. For example:
+
+```yaml
+technology_interconnections:
+  - [generator, consumer, electricity, cable]
+  - [generator, statistics, [electricity_out, electricity_in]]
+```
+
+The observer does not count as another physical consumer and does not cause the system-level
+controller to dispatch an additional commodity. To observe a splitter branch, specify its
+numbered output, such as `electricity_out1`, in the direct connection. A feedstock's
+`{commodity}_out` observes its available supply; use a consuming technology's
+`{commodity}_consumed` output to observe actual consumption instead.
+
 ```{note}
 The `source_parameter` and `destination_parameter` should be input into the array as another array. If it's input as a tuple the model will raise an error.
 ```

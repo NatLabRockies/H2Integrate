@@ -256,10 +256,41 @@ def check_dispatch_connections(
         )
 
 
-def _check_legacy_commodity_connections(technology_interconnections):
+def check_observer_connections(
+    technology_interconnections: list, tech_control_classifiers: dict[str, str]
+) -> None:
+    """Require direct connections for observer technologies.
+
+    Args:
+        technology_interconnections: Configured technology connections.
+        tech_control_classifiers: Technology names mapped to their control classifiers.
+
+    Returns:
+        None: Returns when all observer connections are direct.
+
+    Raises:
+        ValueError: If a four-element transport connection involves an observer.
+    """
+    for connection in technology_interconnections:
+        if len(connection) != 4:
+            continue
+        observers = [
+            tech for tech in connection[:2] if tech_control_classifiers.get(tech) == "observer"
+        ]
+        if observers:
+            raise ValueError(
+                f"Connection {connection!r} involves observer technology {observers}. "
+                "An observer requires three-element direct connections, not four-element "
+                "transport connections."
+            )
+
+
+def _check_legacy_commodity_connections(technology_interconnections, tech_control_classifiers):
     """Reject legacy length-3 commodity output/input connections."""
     for connection in technology_interconnections:
         if len(connection) != 3 or not isinstance(connection[2], list | tuple):
+            continue
+        if tech_control_classifiers.get(connection[1]) == "observer":
             continue
         if len(connection[2]) != 2 or not all(isinstance(p, str) for p in connection[2]):
             continue
@@ -282,8 +313,6 @@ def _commodity_topology(technology_graph, classifiers):
     for source, destination, commodities in technology_graph.edges(data="commodity"):
         if not commodities:
             continue
-        if classifiers.get(destination) == "statistical":
-            continue
         in_degrees[destination] = in_degrees.get(destination, 0) + 1
         for commodity in commodities:
             inputs.setdefault(destination, {})[commodity] = (
@@ -298,8 +327,6 @@ def _commodity_topology(technology_graph, classifiers):
 
 def _resolves_to_real_consumer(node, commodity, technology_graph, classifiers, visited):
     """Follow a chain of demand-classified components to see if they lead to a real consumer."""
-    if classifiers.get(node) == "statistical":
-        return False
     if classifiers.get(node) != "demand":
         return True
     if node in visited:
@@ -356,9 +383,10 @@ def validate_technology_interconnections(
         None: Returns when all topology rules pass.
 
     Raises:
-        ValueError: If a legacy connection or commodity topology rule is invalid.
+        ValueError: If an observer, legacy connection, or commodity topology rule is invalid.
     """
-    _check_legacy_commodity_connections(technology_interconnections)
+    check_observer_connections(technology_interconnections, tech_control_classifiers)
+    _check_legacy_commodity_connections(technology_interconnections, tech_control_classifiers)
     in_degrees, inputs, outputs = _commodity_topology(technology_graph, tech_control_classifiers)
     # Maps a storage-upstream tech to the specific commodities it sends to storage; only
     # those commodities are exempt from the per-tech output-multiplicity check below, so

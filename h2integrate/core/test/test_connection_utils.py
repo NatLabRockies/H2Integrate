@@ -8,14 +8,13 @@ from h2integrate.core.connection_utils import (
 
 
 @pytest.mark.unit
-def test_statistical_connections_do_not_count_as_consumers():
+def test_observer_connections_do_not_count_as_consumers():
+    # Direct observer connections do not bypass physical flow validation. (AI)
     connections = [
         ["source", "consumer", "electricity", "cable"],
-        ["source", "statistics", "electricity", "cable"],
-        ["source", "demand", "electricity", "cable"],
-        ["demand", "statistics", "electricity", "cable"],
+        ["source", "statistics", ["electricity_out", "electricity_in"]],
     ]
-    classifiers = {"statistics": "statistical", "demand": "demand"}
+    classifiers = {"statistics": "observer"}
     validate_technology_interconnections(
         connections, create_technology_graph(connections), classifiers
     )
