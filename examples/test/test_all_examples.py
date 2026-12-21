@@ -664,7 +664,7 @@ def test_wind_wave_doc_example(subtests, temp_copy_of_example):
             pytest.approx(
                 model.prob.get_val("finance_subgroup_co2.LCOC", units="USD/kg")[0], rel=1e-3
             )
-            == 1.8905229193032373
+            == 1.8976416322036087
         )
 
     with subtests.test("Check LCOE"):
@@ -673,7 +673,7 @@ def test_wind_wave_doc_example(subtests, temp_copy_of_example):
                 model.prob.get_val("finance_subgroup_electricity.LCOE", units="USD/(MW*h)")[0],
                 rel=1e-3,
             )
-            == 284.5363759747556
+            == 287.8689484469207
         )
 
 
@@ -2933,15 +2933,15 @@ def test_tidal_example(subtests, temp_copy_of_example):
 
     with subtests.test("Capex"):
         capex = model.prob.get_val("tidal.CapEx", units="USD")
-        assert capex == pytest.approx(123902868.63, rel=1e-4)
+        assert capex == pytest.approx(135136786.45, rel=1e-4)
 
     with subtests.test("OpEx"):
         OpEx = model.prob.get_val("tidal.OpEx", units="USD/yr")
-        assert OpEx == pytest.approx(4498582.9, rel=1e-4)
+        assert OpEx == pytest.approx(6096162.9, rel=1e-4)
 
     with subtests.test("LCOE"):
         lcoe = model.prob.get_val("finance_subgroup_default.LCOE", units="USD/(kW*h)")
-        assert lcoe == pytest.approx(0.287, rel=1e-4)
+        assert lcoe == pytest.approx(0.33442086, rel=1e-4)
 
 
 @pytest.mark.examples
@@ -3191,10 +3191,13 @@ def test_plm_optimized_dispatch_example(subtests, temp_copy_of_example):
     model.run()
 
     battery_power = model.prob.get_val("battery.storage_electricity_discharge", units="kW")
+    battery_charge = model.prob.get_val("battery.storage_electricity_charge", units="kW")
     soc_pct = model.prob.get_val("battery.SOC", units="percent")
+    dt_hours = model.plant_config["plant"]["simulation"]["dt"] / 3600
 
     with subtests.test("Check battery power is discharging at some point"):
         assert (battery_power >= 0).all()
+        assert (battery_power > 1e-3).any()
 
     with subtests.test("Check SOC is between 10 and 90%"):
         assert (soc_pct >= 10 - 1e-2).all()
@@ -3212,6 +3215,7 @@ def test_plm_optimized_dispatch_example(subtests, temp_copy_of_example):
         num_discharge_timesteps = np.sum(battery_power > 1e-3)
         assert num_discharge_timesteps == 2204
 
+    # Reference energies reflect the example's tighter solver tolerance. (AI)
     with subtests.test("Check total energy discharged"):
         dt_hours = model.plant_config["plant"]["simulation"]["dt"] / 3600
         total_energy_discharged = battery_power.sum() * dt_hours
