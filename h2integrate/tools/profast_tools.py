@@ -125,7 +125,7 @@ def load_profast_from_config(config_fpath, solve=True):
     else:
         results = {"npv": pf.cash_flow(price=np.array(pf.vals["commodity"]["initial price"]))}
         results["summary"] = pf.get_summary_vals()
-        results["price_breakdown"] = pf.get_cost_breakdown()
+        results["price_breakdown"] = pf.get_cost_breakdown(sorted=False)
     return pf, results
 
 
