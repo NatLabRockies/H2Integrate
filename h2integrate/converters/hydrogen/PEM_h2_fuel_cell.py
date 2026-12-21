@@ -307,31 +307,36 @@ class PEMH2FuelCellPerformanceModel(PerformanceModelBaseClass):
         J_cell = I_stack / (self.cell_active_area)  # in A/cm^2
         V_cell = V_J_curve(J_cell)  # in V
 
-        # 5a. Apply voltage degradation
-        V_bol = np.copy(V_cell)
-        degradation_penalty = self.config.degradation_penalty
-        voltage_degradation, self.n_operating = self.calculate_degradation(
-            degradation_penalty, V_cell
-        )
-        V_cell -= voltage_degradation
-        V_cell = np.maximum(V_cell, 0.0)  # Ensure voltage does not go below 0
-        # Update current with voltage change with eol adjusted curve
-        I_with_deg = self.current_efficiency_adjustment_for_degradation(I_stack, V_bol, V_cell)
+        if self.config.include_degradation_penalty:
+            # 5a. Apply voltage degradation
+            V_bol = np.copy(V_cell)
+            degradation_penalty = self.config.degradation_penalty
+            voltage_degradation, self.n_operating = self.calculate_degradation(
+                degradation_penalty, V_cell
+            )
+            V_cell -= voltage_degradation
+            V_cell = np.maximum(V_cell, 0.0)  # Ensure voltage does not go below 0
+            # Update current with voltage change with eol adjusted curve
+            I_for_power = self.current_efficiency_adjustment_for_degradation(
+                I_stack, I_stack_from_h2, I_stack_from_o2, V_bol, V_cell
+            )
+        else:
+            I_for_power = I_stack
 
         # 6. Calculate power output from current and voltage
-        power_out = V_cell * I_with_deg * n_cells * self.config.n_stacks / 1e3
+        power_out = V_cell * I_for_power * n_cells * self.config.n_stacks / 1e3
         # power_out = V_cell * I_stack * n_cells * self.config.n_stacks / 1e3
         # Calculated in Watts, then converted to kW
 
         # 7. Calculate hydrogen and oxygen consumed and water produced
         #       based on electrochemical reactions
-        h2_consumed = ((I_with_deg * M_H2 * n_cells) / (n_h2 * faraday)) * (
+        h2_consumed = ((I_for_power * M_H2 * n_cells) / (n_h2 * faraday)) * (
             self.dt * self.config.n_stacks
         )  # kg/time step
-        o2_consumed = ((I_with_deg * M_O2 * n_cells) / (n_o2 * faraday)) * (
+        o2_consumed = ((I_for_power * M_O2 * n_cells) / (n_o2 * faraday)) * (
             self.dt * self.config.n_stacks
         )  # kg/time step
-        h2o_generated = ((I_with_deg * M_H2O * n_cells) / (n_h2o * faraday)) * (
+        h2o_generated = ((I_for_power * M_H2O * n_cells) / (n_h2o * faraday)) * (
             self.dt * self.config.n_stacks
         )  # kg/time step
 
@@ -339,7 +344,7 @@ class PEMH2FuelCellPerformanceModel(PerformanceModelBaseClass):
         heat_generated = h2_consumed * self.config.hhv - power_out  # in kW
 
         # 9. Calculate stack replacement information based on voltage degradation
-        if include_degradation_penalty:
+        if self.config.include_degradation_penalty:
             # If voltage degradation penalty is applied, calculate stack replacement info
             _time_until_replacement, _stack_life = self.calc_stack_replacement_info(
                 voltage_degradation
@@ -378,7 +383,7 @@ class PEMH2FuelCellPerformanceModel(PerformanceModelBaseClass):
 
         # Set replacement parameters
         refurb_schedule = np.zeros(self.plant_life)
-        if include_degradation_penalty:
+        if self.config.include_degradation_penalty:
             # replacement outputs based on uptime hours until EOL
             refurb_period = round(_time_until_replacement / (24 * 365))
             outputs["time_until_replacement"] = _time_until_replacement
@@ -474,12 +479,16 @@ class PEMH2FuelCellPerformanceModel(PerformanceModelBaseClass):
 
         return v_d_eol, i_d_eol
 
-    def current_efficiency_adjustment_for_degradation(self, I_in, V_bol, V_deg):
+    def current_efficiency_adjustment_for_degradation(
+        self, I_in, I_stack_from_h2, I_stack_from_o2, V_bol, V_deg
+    ):
         """
         Adjust the input current based on the voltage degradation.
 
         Args:
             I_in (np.ndarray): input current
+            I_stack_from_h2 (np.ndarray): max current allowed from hydrogen supply
+            I_stack_from_o2 (np.ndarray): max current allowed from oxygen supply
             V_bol (np.ndarray): voltage at beginning of life
             V_deg (np.ndarray): degraded voltage
 
@@ -489,6 +498,8 @@ class PEMH2FuelCellPerformanceModel(PerformanceModelBaseClass):
         # Adjust current with an efficiency factor based on voltage degradation
         V_ratio = V_deg / V_bol
         I_adj = I_in / V_ratio
+        # Ensure the adjusted current does not exceed the max allowed from H2 and O2
+        I_adj = np.minimum.reduce([I_adj, I_stack_from_h2, I_stack_from_o2])
         return I_adj
 
     def calculate_degradation(self, degradation_penalty, voltage_signal):
