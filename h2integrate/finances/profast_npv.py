@@ -128,7 +128,7 @@ class ProFastNPV(ProFastBase):
         conversion_ratio = convert_units(1, rate_units_from_price, rate_units_capacity)
 
         non_pos_prod = inputs[f"rated_{self.options['commodity_type']}_production"][0] <= 0
-        has_zero_cf = np.all(inputs["capacity_factor"] == 0.0)
+        has_zero_cf = np.any(inputs["capacity_factor"] == 0.0)
 
         if non_pos_prod or has_zero_cf:
             # Has either zero rated production or zero capacity factor

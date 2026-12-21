@@ -584,3 +584,47 @@ def test_profast_lco_warnings(
 
     with subtests.test("Test zero capacity factor value"):
         assert prob.get_val("pf.LCOE_no1", units="TUSD/(kW*h)")[0] == 1.0
+
+
+@pytest.mark.regression
+def test_profast_lco_warnings_one_yr_zero(
+    profast_inputs_no1, fake_filtered_tech_config, fake_cost_dict, subtests
+):
+    mean_hourly_production = 500000.0
+    prob = om.Problem()
+    plant_config = {
+        "plant": {
+            "plant_life": 30,
+        },
+        "finance_parameters": {"model_inputs": profast_inputs_no1},
+    }
+    pf = ProFastLCO(
+        driver_config={},
+        plant_config=plant_config,
+        tech_config=fake_filtered_tech_config,
+        commodity_type="electricity",
+        description="no1",
+    )
+    ivc = om.IndepVarComp()
+
+    cf = [1.0] * plant_config["plant"]["plant_life"]
+    cf[5] = 0.0
+    ivc.add_output("rated_electricity_production", mean_hourly_production, units="kW")
+    ivc.add_output("capacity_factor", cf, units="unitless")
+
+    prob.model.add_subsystem("ivc", ivc, promotes=["*"])
+    prob.model.add_subsystem("pf", pf, promotes=["rated_electricity_production", "capacity_factor"])
+    prob.setup()
+    for variable, cost in fake_cost_dict.items():
+        units = "USD" if "capex" in variable else "USD/year"
+        prob.set_val(f"pf.{variable}", cost, units=units)
+
+    with subtests.test("Test zero capacity factor warning"):
+        expected_str = "has a zero capacity factor."
+        with pytest.warns(UserWarning) as excinfo:
+            prob.run_model()
+        assert expected_str in str(excinfo.list[0].message)
+        assert "default value of 1e12" in str(excinfo.list[0].message)
+
+    with subtests.test("Test zero capacity factor value"):
+        assert prob.get_val("pf.LCOE_no1", units="TUSD/(kW*h)")[0] == 1.0

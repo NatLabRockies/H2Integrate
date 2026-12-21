@@ -688,7 +688,7 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
         if len(operating_ratio) > (len(lifetime_arr) + 1):
             msg = (
                 f"Cannot do weighted array with when `operating_ratio`"
-                f"islength {len(operating_ratio)} (should be length {len(lifetime_arr)} "
+                f"is length {len(operating_ratio)} (should be length {len(lifetime_arr)} "
                 f"or {len(lifetime_arr) + 1})"
             )
             raise ValueError(msg)
