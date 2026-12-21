@@ -24,8 +24,8 @@ class PEMH2FuelCellPerformanceConfig(BaseConfig):
             operational wear. Degradation is defined in units of voltage drop per hour of operation.
             Degradation is defined as a positive value that is subtracted from fuel cell voltage.
             Defaults to "0.0".
-        eol_eff_percent_loss (float): End-of-life (EOL) defined as a percent change in efficiency
-            from beginning-of-life (BOL). Defaults to "10".
+        eol_eff_fraction_loss (float): End-of-life (EOL) defined as a fraction change in efficiency
+            from beginning-of-life (BOL). Defaults to "0.1".
     See :class:`PEMH2FuelCellPerformanceModel` and :doc:`/technology_models/PEM_h2_fuel_cell`.
     """
 
@@ -36,8 +36,8 @@ class PEMH2FuelCellPerformanceConfig(BaseConfig):
     uptime_hours_until_eol: int = field(default=80000.0, validator=validators.ge(0))
     include_degradation_penalty: bool = field(default=False)
     degradation_penalty: float = field(default=0.0, validator=validators.ge(0))
-    eol_eff_percent_loss: float = field(
-        default=10.0, validator=validators.and_(validators.ge(0), validators.le(100))
+    eol_eff_fraction_loss: float = field(
+        default=0.1, validator=validators.and_(validators.ge(0), validators.le(1))
     )
     # min_system_power_fraction_kw: float
 
@@ -270,7 +270,7 @@ class PEMH2FuelCellPerformanceModel(PerformanceModelBaseClass):
             rated_h2_consumed, rated_I_stack, rated_power_production, n_cells, self.config.n_stacks
         )
         self.eol_voltage_drop, self.eol_current_drop = self.calculate_eol_drops(
-            self.config.eol_eff_percent_loss, n_cells, self.config.n_stacks
+            self.config.eol_eff_fraction_loss, n_cells, self.config.n_stacks
         )
 
         ################## Model Calculations ##################
@@ -444,13 +444,13 @@ class PEMH2FuelCellPerformanceModel(PerformanceModelBaseClass):
         }
         self.stack_info["BOL Efficiency Curve Info"] = data
 
-    def calculate_eol_drops(self, eol_rated_eff_drop_percent, n_cells, n_stacks):
+    def calculate_eol_drops(self, eol_rated_eff_drop_fraction, n_cells, n_stacks):
         """
         Calculate the voltage and current drops at the end of life (EOL) based on the
         rated efficiency drop.
 
         Args:
-            eol_rated_eff_drop_percent (float): efficiency drop at EOL in percent
+            eol_rated_eff_drop_fraction (float): efficiency drop at EOL as a fraction
             n_cells (int): number of cells in the stack
             n_stacks (int): number of stacks in the system
 
@@ -464,7 +464,7 @@ class PEMH2FuelCellPerformanceModel(PerformanceModelBaseClass):
         rated_h2_consumed = self.stack_info["BOL Efficiency Curve Info"]["H2 Consumed"]
         bol_eff_kg_per_kWh = self.stack_info["BOL Efficiency Curve Info"]["Efficiency [kg/kWh]"]
         # Calculate the EOL efficiency from the BOL efficiency and the rated efficiency drop
-        eol_eff_kg_per_kWh = bol_eff_kg_per_kWh * (1 - eol_rated_eff_drop_percent / 100)
+        eol_eff_kg_per_kWh = bol_eff_kg_per_kWh * (1 - eol_rated_eff_drop_fraction)
         # Apply the EOL efficiency to calculate the consumed hydrogen at EOL
         eol_h2_consumed = (
             eol_eff_kg_per_kWh * rated_power
