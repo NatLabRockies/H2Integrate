@@ -46,7 +46,7 @@ Load the tech config file that we want to update the turbine model for:
 
 ```{code-cell} ipython3
 # Create a path object for the data folder
-config_path = EXAMPLE_DIR / "getting_started/data/wind_electrolyzer/"
+config_path = EXAMPLE_DIR / "custom_models/wind_electrolyzer/"
 
 # Load the tech config file
 tech_config_path = config_path / "tech_config.yaml"
@@ -55,7 +55,7 @@ tech_config = load_tech_yaml(tech_config_path)
 
 This example uses the `PYSAMWindPlantPerformanceModel` performance model for the wind plant. Currently, the performance model is using an 8.3MW wind turbine with a rotor diameter of 196 meters and a hub-height of 130 meters. This information is defined in the `tech_config` file:
 
-```{literalinclude} ../../examples/getting_started/data/wind_electrolyzer/tech_config.yaml
+```{literalinclude} ../../examples/custom_models/wind_electrolyzer/tech_config.yaml
 :language: yaml
 :lineno-start: 4
 :linenos: true
@@ -147,7 +147,7 @@ h2i_config_dict["technology_config"] = tech_config_path_new.name
 write_readable_yaml(h2i_config_dict, h2i_config_path_new)
 
 # Temporarily change the CWD to the example folder since filepaths in h2i_config_dict are
-# relative to the "getting_started/data/wind_electrolyzer" folder
+# relative to the "custom_models/wind_electrolyzer" folder
 with temp_chdir(config_path):
 
     # Create and run a H2Integrate model with the updated tech config

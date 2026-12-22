@@ -36,7 +36,7 @@ from h2integrate.postprocess.reporting import create_xdsm
 
 
 ONSHORE_STEEL_PATH = "mn_hydrogen_and_steel"
-INTRO_WIND_H2_PATH = "getting_started/data/wind_electrolyzer"
+INTRO_WIND_H2_PATH = "custom_models/wind_electrolyzer"
 
 
 @pytest.mark.integration

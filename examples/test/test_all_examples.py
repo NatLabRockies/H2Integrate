@@ -1193,7 +1193,7 @@ def test_electrolyzer_om_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("getting_started/data/wind_electrolyzer", None)]
+    "example_folder,resource_example_folder", [("custom_models/wind_electrolyzer", None)]
 )
 def test_wombat_electrolyzer_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
