@@ -2,22 +2,27 @@
 Wind & Battery Dispatch Optimization
 ====================================
 
-Thumbnail Alt Text.
+Wind plant with battery storage and a demand open loop controller.
 
 Longer Description.
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["wind", "battery", "storage", "combiner", "pysam", "pyomo", "dispatch", "demand"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 import matplotlib.pyplot as plt
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
+from h2integrate.core.file_utils import temp_chdir
 
 
-h2i = H2IntegrateModel(EXAMPLE_DIR / "19_simple_dispatch/wind_battery_dispatch.yaml")
+with temp_chdir(EXAMPLE_DIR / "getting_started/simple_dispatch"):
+    h2i = H2IntegrateModel("wind_battery_dispatch.yaml")
+    h2i.run()
 
-# Run the model
-h2i.run()
-
-h2i.post_process()
+# %%
+# Plot the Results
+# ----------------
 
 # Battery dispatch plotting
 model = h2i

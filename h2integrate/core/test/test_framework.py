@@ -2301,7 +2301,7 @@ def test_invalid_shared_demand_profile_shape(demand_threshold_config):
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("36_nuclear_reactor_htse", None)]
+    "example_folder,resource_example_folder", [("getting_started/nuclear_reactor_htse", None)]
 )
 def test_nonlinear_solver_options(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example

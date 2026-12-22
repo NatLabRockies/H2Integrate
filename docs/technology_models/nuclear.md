@@ -123,5 +123,8 @@ inconsistency when interpreting `VarOpEx`. Both components require one-hour time
 
 ## Integrated nuclear and HTSE example
 
-[Example 36: Nuclear Reactor and HTSE](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/36_nuclear_reactor_htse)
-connects thermal nuclear output to the high-temperature steam electrolyzer.
+```{eval-rst}
+.. minigallery::
+
+   ../examples/getting_started/run_nuclear_reactor_thermal.py
+```

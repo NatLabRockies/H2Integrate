@@ -744,7 +744,9 @@ def test_parameter_validation_duplicate_parameters():
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("19_simple_dispatch", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("getting_started/simple_dispatch", None)]
+)
 def test_save_profast_file_with_multi_finance_groups(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
     tech_config = load_tech_yaml(example_folder / "tech_config.yaml")
@@ -843,7 +845,9 @@ def test_save_profast_file_with_multi_finance_groups(subtests, temp_copy_of_exam
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("19_simple_dispatch", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("getting_started/simple_dispatch", None)]
+)
 def test_save_profast_folder_with_multi_finance_groups(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
     tech_config = load_tech_yaml(example_folder / "tech_config.yaml")

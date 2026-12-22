@@ -117,7 +117,7 @@ def test_example_script_runs(script, tmp_path):
     "example_folder,resource_example_folder,script,input_name,axis,label,expected",
     [
         (
-            "19_simple_dispatch",
+            "getting_started/simple_dispatch",
             None,
             "run_wind_battery.py",
             "battery.electricity_set_point",

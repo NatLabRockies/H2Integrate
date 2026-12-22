@@ -1331,7 +1331,9 @@ def test_pyomo_heuristic_dispatch_example(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("19_simple_dispatch", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("getting_started/simple_dispatch", None)]
+)
 def test_simple_dispatch_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
@@ -2716,7 +2718,9 @@ def test_pyomo_optimized_dispatch_example(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("31_tidal", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("getting_started/tidal", None)]
+)
 def test_tidal_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
@@ -3028,7 +3032,7 @@ def test_plm_optimized_dispatch_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("36_nuclear_reactor_htse", None)]
+    "example_folder,resource_example_folder", [("getting_started/nuclear_reactor_htse", None)]
 )
 def test_nuclear_reactor_htse_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example

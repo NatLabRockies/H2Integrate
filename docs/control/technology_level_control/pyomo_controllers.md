@@ -98,7 +98,6 @@ The simple heuristic method is specified by setting the storage control to `Heur
 
 For an example of how to use the heuristic Pyomo control framework with the `HeuristicLoadFollowingStorageController`, see
 
-
 ```{eval-rst}
 .. minigallery::
 

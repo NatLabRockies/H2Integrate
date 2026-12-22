@@ -19,7 +19,7 @@ from h2integrate.core.file_utils import temp_chdir
 
 
 # Create and run an H2Integrate model
-with temp_chdir(EXAMPLE_DIR / "pyomo_heuristic_dispatch"):
+with temp_chdir(EXAMPLE_DIR / "getting_started/pyomo_heuristic_dispatch"):
     model = H2IntegrateModel("pyomo_heuristic_dispatch.yaml")
 
     # TODO: Update with demand module once it is developed

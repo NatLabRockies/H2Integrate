@@ -122,11 +122,18 @@ display(
 ```
 
 For examples of how to use the `DemandOpenLoopStorageController` open-loop control framework, see the following:
+
 - `examples/14_wind_hydrogen_dispatch/`
-- `examples/19_simple_dispatch/`
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/getting_started/run_wind_battery.py
+```
 
 (peak-load-management-open-loop-storage-controller)=
 ### Peak Load Management Open-Loop Storage Controller
+
 The `PeakLoadManagementHeuristicOpenLoopStorageController` computes and executes a peak-shaving dispatch schedule assuming perfect forecasting. It is designed for reducing peak loads, not meeting a specific demand, using either one or two loads for determining peaks.
 See
 {py:class}`~h2integrate.control.control_strategies.storage.plm_openloop_storage_controller.PeakLoadManagementHeuristicOpenLoopStorageController`

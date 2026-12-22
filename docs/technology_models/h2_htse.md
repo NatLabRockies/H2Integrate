@@ -112,8 +112,11 @@ For API details, see the [`HTSEPerformanceModel` and `HTSECostModel` API documen
    :no-index:
 ```
 
-The nuclear heat and electricity integration is demonstrated in
-[Example 36: Nuclear Reactor and HTSE](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/36_nuclear_reactor_htse).
+```{eval-rst}
+.. minigallery::
+
+   ../examples/getting_started/run_nuclear_reactor_thermal.py
+```
 
 ## Cost Model
 

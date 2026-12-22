@@ -2,3 +2,6 @@ run_wind_solar_electrolyzer
 run_natural_gas
 run_splitter_wind_doc_h2
 run_pyomo_heuristic_dispatch
+run_wind_battery
+run_tidal
+run_nuclear_reactor_thermal
