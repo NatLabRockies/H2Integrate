@@ -79,6 +79,9 @@ technology_interconnections:
   - [generator, statistics, [electricity_out, electricity_in]]
 ```
 
+To migrate an existing configuration, replace a four-element statistics connection such as
+`[generator, statistics, electricity, cable]` with the direct connection shown above.
+
 The observer does not count as another physical consumer and does not cause the system-level
 controller to dispatch an additional commodity. To observe a splitter branch, specify its
 numbered output, such as `electricity_out1`, in the direct connection. A feedstock's
