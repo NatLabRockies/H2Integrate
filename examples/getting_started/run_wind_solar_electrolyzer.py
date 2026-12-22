@@ -14,7 +14,7 @@ from h2integrate import EXAMPLE_DIR, H2IntegrateModel
 
 
 # Create a H2Integrate model
-data_path = EXAMPLE_DIR / "hybrid_to_steel/wind_solar_electrolyzer"
+data_path = EXAMPLE_DIR / "getting_started/wind_solar_electrolyzer"
 model = H2IntegrateModel(data_path / "wind_solar_electrolyzer.yaml")
 
 # Run the model

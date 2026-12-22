@@ -1087,7 +1087,7 @@ def test_natural_gas_example(subtests, temp_copy_of_example):
 @pytest.mark.examples
 @pytest.mark.parametrize(
     "example_folder,resource_example_folder",
-    [("hybrid_to_steel/wind_solar_electrolyzer", None)],
+    [("getting_started/wind_solar_electrolyzer", None)],
 )
 def test_wind_solar_electrolyzer_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example

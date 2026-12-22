@@ -9,7 +9,7 @@ from h2integrate.tools.run_cases import modify_tech_config, load_tech_config_cas
 @pytest.mark.regression
 @pytest.mark.parametrize(
     "example_folder,resource_example_folder",
-    [("hybrid_to_steel/wind_solar_electrolyzer", None)],
+    [("getting_started/wind_solar_electrolyzer", None)],
 )
 def test_tech_config_modifier(subtests, temp_copy_of_example):
     """Test cases for modifying and running tech_config from csv.
