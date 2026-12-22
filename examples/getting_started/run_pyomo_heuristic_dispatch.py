@@ -2,31 +2,37 @@
 Pyomo Heuristic Dispatching
 ===========================
 
-Thumbnail Alt Text.
+Hybrid energy generation and storage controlled for a specified load profile.
 
-Longer Description.
+This hybrid plant contains wind and battery storage technologies. The system is designed to meet a
+specific electrical load.
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["wind", "battery", "combiner", "pysam", "pyomo", "dispatch"]
+# sphinx_gallery_end_ignore
 
 import numpy as np
 from matplotlib import pyplot as plt
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
+from h2integrate.core.file_utils import temp_chdir
 
 
-# Create an H2Integrate model
-model = H2IntegrateModel(EXAMPLE_DIR / "18_pyomo_heuristic_dispatch/pyomo_heuristic_dispatch.yaml")
+# Create and run an H2Integrate model
+with temp_chdir(EXAMPLE_DIR / "pyomo_heuristic_dispatch"):
+    model = H2IntegrateModel("pyomo_heuristic_dispatch.yaml")
 
-demand_profile = np.ones(8760) * 50.0
+    # TODO: Update with demand module once it is developed
+    model.setup()
+    demand_profile = np.ones(8760) * 50.0
+    model.prob.set_val("battery.electricity_set_point", demand_profile, units="MW")
 
+    model.run()
 
-# TODO: Update with demand module once it is developed
-model.setup()
-model.prob.set_val("battery.electricity_set_point", demand_profile, units="MW")
-
-# Run the model
-model.run()
-
-# Plot the results
+# %%
+# Plot the Results
+# ----------------
+#
 fig, ax = plt.subplots(2, 1, sharex=True)
 
 start_hour = 0

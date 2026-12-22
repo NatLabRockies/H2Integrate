@@ -1231,7 +1231,7 @@ def test_wombat_electrolyzer_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("18_pyomo_heuristic_dispatch", None)]
+    "example_folder,resource_example_folder", [("getting_started/pyomo_heuristic_dispatch", None)]
 )
 def test_pyomo_heuristic_dispatch_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example

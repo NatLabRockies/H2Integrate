@@ -24,40 +24,42 @@ Open `h2i_n2.html` in a browser to explore model groups, components, and variabl
 ```{code-cell} ipython3
 :tags: [remove-input]
 
-from h2integrate.core.h2integrate_model import H2IntegrateModel
-import openmdao.api as om
 import os
-
 import html
 from pathlib import Path
+
+import openmdao.api as om
 from IPython.display import HTML, display
 
-# Change to an example directory
-os.chdir("../../../examples/18_pyomo_heuristic_dispatch/")
+from h2integrate import H2IntegrateModel, EXAMPLE_DIR
+from h2integrate.core.file_utils import temp_chdir
 
-# Build and set up the model
-h2i_model = H2IntegrateModel("pyomo_heuristic_dispatch.yaml")
-h2i_model.setup()
+# Temporarily to an example directory to avoid saving in the documentation folder
+with temp_chdir(EXAMPLE_DIR / "pyomo_heuristic_dispatch"):
 
-# Write interactive N2 HTML diagram
-om.n2(
-    h2i_model.prob,
-    outfile="h2i_n2.html",
-    display_in_notebook=False, # set to True to display in-line in a notebook
-    show_browser=False, # set to True to open in a browser at run time
-)
+  # Build and set up the model
+  h2i_model = H2IntegrateModel("pyomo_heuristic_dispatch.yaml")
+  h2i_model.setup()
 
-n2_html = "h2i_n2.html"
-n2_srcdoc = html.escape(Path(n2_html).read_text(encoding="utf-8"))
-display(
-    HTML(
-        f'<div style="width:100%; height:600px; overflow:auto; margin:0; padding:0; border:0;">'
-        f'<iframe srcdoc="{n2_srcdoc}" '
-        'style="display:block; width:200%; height:600px; border:0; margin:0; padding:0; background:transparent;" '
-        'loading="lazy"></iframe>'
-        '</div>'
-    )
-)
+  # Write interactive N2 HTML diagram
+  om.n2(
+      h2i_model.prob,
+      outfile="h2i_n2.html",
+      display_in_notebook=False, # set to True to display in-line in a notebook
+      show_browser=False, # set to True to open in a browser at run time
+  )
+
+  n2_html = "h2i_n2.html"
+  n2_srcdoc = html.escape(Path(n2_html).read_text(encoding="utf-8"))
+  display(
+      HTML(
+          f'<div style="width:100%; height:600px; overflow:auto; margin:0; padding:0; border:0;">'
+          f'<iframe srcdoc="{n2_srcdoc}" '
+          'style="display:block; width:200%; height:600px; border:0; margin:0; padding:0; background:transparent;" '
+          'loading="lazy"></iframe>'
+          '</div>'
+      )
+  )
 ```
 
 The Pyomo control framework currently supports both a simple heuristic method and an optimized dispatch method for load following control.
@@ -95,7 +97,13 @@ The storage controllers inherit common parameters from
 The simple heuristic method is specified by setting the storage control to `HeuristicLoadFollowingStorageController`. When using the Pyomo framework, a `dispatch_rule_set` for each technology connected to the storage technology must also be specified. These will typically be `PyomoDispatchGenericConverter` for generating technologies, and `PyomoRuleStorageBaseclass` for storage technologies. More complex rule sets may be developed as needed.
 
 For an example of how to use the heuristic Pyomo control framework with the `HeuristicLoadFollowingStorageController`, see
-- `examples/18_pyomo_heuristic_dispatch`
+
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/getting_started/run_pyomo_heuristic_dispatch.py
+```
 
 
 (optimized-load-following-controller)=
