@@ -276,7 +276,7 @@ from h2integrate.tools.profast_tools import run_profast, create_and_populate_pro
 from h2integrate.core.file_utils import temp_chdir
 
 
-data_path = EXAMPLE_DIR / "chemicals/data/texas_ammonia"
+data_path = EXAMPLE_DIR / "chemicals/texas_ammonia"
 
 with temp_chdir(data_path):
   model = H2IntegrateModel("texas_ammonia.yaml")

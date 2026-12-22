@@ -19,7 +19,7 @@ from h2integrate.core.file_utils import temp_chdir
 
 
 # Create a H2Integrate model within the data folder to ensure relative file references are found
-data_path = EXAMPLE_DIR / "hybrid_to_steel/data/mn_hydrogen_and_steel"
+data_path = EXAMPLE_DIR / "hybrid_to_steel/mn_hydrogen_and_steel"
 with temp_chdir(data_path):
     model = H2IntegrateModel("onshore_steel_mn.yaml")
 

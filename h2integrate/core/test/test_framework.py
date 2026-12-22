@@ -34,7 +34,7 @@ from h2integrate.core.connection_utils import (
 from h2integrate.postprocess.reporting import create_xdsm
 
 
-ONSHORE_STEEL_PATH = "hybrid_to_steel/data/mn_hydrogen_and_steel"
+ONSHORE_STEEL_PATH = "hybrid_to_steel/mn_hydrogen_and_steel"
 INTRO_WIND_H2_PATH = "getting_started/data/wind_electrolyzer"
 
 

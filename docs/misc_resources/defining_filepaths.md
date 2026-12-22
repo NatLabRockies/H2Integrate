@@ -24,15 +24,15 @@ The main input files are searched for in H2I in the following order (with exampl
     ```
 3. Relative to the H2Integrate root directory:
     ```yaml
-    plant_config: "examples/hybrid_to_steel/data/mn_hydrogen_and_steel/plant_config.yaml"
-    technology_config: "examples/hybrid_to_steel/data/mn_hydrogen_and_steel/tech_config.yaml"
-    driver_config: "examples/hybrid_to_steel/data/mn_hydrogen_and_steel/driver_config.yaml"
+    plant_config: "examples/hybrid_to_steel/mn_hydrogen_and_steel/plant_config.yaml"
+    technology_config: "examples/hybrid_to_steel/mn_hydrogen_and_steel/tech_config.yaml"
+    driver_config: "examples/hybrid_to_steel/mn_hydrogen_and_steel/driver_config.yaml"
     ```
 4. As an absolute filepath:
     ```yaml
-    plant_config: "/Users/myname/H2Integrate/examples/hybrid_to_steel/data/mn_hydrogen_and_steel/plant_config.yaml"
-    technology_config: "/Users/myname/H2Integrate/examples/hybrid_to_steel/data/mn_hydrogen_and_steel/tech_config.yaml"
-    driver_config: "/Users/myname/H2Integrate/examples/hybrid_to_steel/data/mn_hydrogen_and_steel/driver_config.yaml"
+    plant_config: "/Users/myname/H2Integrate/examples/hybrid_to_steel/mn_hydrogen_and_steel/plant_config.yaml"
+    technology_config: "/Users/myname/H2Integrate/examples/hybrid_to_steel/mn_hydrogen_and_steel/tech_config.yaml"
+    driver_config: "/Users/myname/H2Integrate/examples/hybrid_to_steel/mn_hydrogen_and_steel/driver_config.yaml"
     ```
 
 > **Note:** If none of the search methods find a single matching file (search methods find multiple files with matching names or no files with a matching name), H2I will raise an error. A filepath is only returned if exactly one matching file is found for a given search method.

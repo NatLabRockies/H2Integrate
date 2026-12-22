@@ -41,7 +41,7 @@ def run_example_02_sql_fpath(configuration):
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("chemicals/data/texas_ammonia", None)]
+    "example_folder,resource_example_folder", [("chemicals/texas_ammonia", None)]
 )
 def test_save_csv_all_results(subtests, configuration, run_example_02_sql_fpath):
     expected_csv_fpath = (
@@ -61,7 +61,7 @@ def test_save_csv_all_results(subtests, configuration, run_example_02_sql_fpath)
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("chemicals/data/texas_ammonia", None)]
+    "example_folder,resource_example_folder", [("chemicals/texas_ammonia", None)]
 )
 def test_make_df_from_varname_list(subtests, run_example_02_sql_fpath):
     vars_to_save = [
@@ -88,7 +88,7 @@ def test_make_df_from_varname_list(subtests, run_example_02_sql_fpath):
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("chemicals/data/texas_ammonia", None)]
+    "example_folder,resource_example_folder", [("chemicals/texas_ammonia", None)]
 )
 def test_make_df_from_varname_unit_dict(subtests, run_example_02_sql_fpath):
     vars_units_to_save = {
@@ -116,7 +116,7 @@ def test_make_df_from_varname_unit_dict(subtests, run_example_02_sql_fpath):
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("chemicals/data/texas_ammonia", None)]
+    "example_folder,resource_example_folder", [("chemicals/texas_ammonia", None)]
 )
 def test_alternative_column_names(subtests, run_example_02_sql_fpath):
     vars_to_save = {

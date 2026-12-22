@@ -17,7 +17,7 @@ from h2integrate.core.file_utils import temp_chdir
 from h2integrate.postprocess.sql_timeseries_to_csv import save_case_timeseries_as_csv
 
 
-data_path = EXAMPLE_DIR / "chemicals/data/texas_ammonia"
+data_path = EXAMPLE_DIR / "chemicals/texas_ammonia"
 
 with temp_chdir(data_path):
     # Create a H2Integrate model

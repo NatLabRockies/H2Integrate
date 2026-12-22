@@ -70,7 +70,7 @@ def test_ngct_statistical_example(subtests, temp_copy_of_example):
 # docs fencepost start: DO NOT REMOVE
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("hybrid_to_steel/data/mn_hydrogen_and_steel", None)]
+    "example_folder,resource_example_folder", [("hybrid_to_steel/mn_hydrogen_and_steel", None)]
 )
 def test_steel_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
@@ -184,7 +184,7 @@ def test_steel_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("chemicals/data/texas_ammonia", None)]
+    "example_folder,resource_example_folder", [("chemicals/texas_ammonia", None)]
 )
 def test_simple_ammonia_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
@@ -314,7 +314,7 @@ def test_simple_ammonia_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("chemicals/data/ammonia_synloop", None)]
+    "example_folder,resource_example_folder", [("chemicals/ammonia_synloop", None)]
 )
 def test_ammonia_synloop_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
@@ -1201,7 +1201,7 @@ def test_natural_gas_example(subtests, temp_copy_of_example):
 @pytest.mark.examples
 @pytest.mark.parametrize(
     "example_folder,resource_example_folder",
-    [("hybrid_to_steel/data/wind_solar_electrolyzer", None)],
+    [("hybrid_to_steel/wind_solar_electrolyzer", None)],
 )
 def test_wind_solar_electrolyzer_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
