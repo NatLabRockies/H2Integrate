@@ -31,6 +31,7 @@ from h2integrate.core.connection_utils import (
     check_dispatch_connections,
     validate_technology_interconnections,
 )
+from h2integrate.feedstocks.feedstocks import FeedstockPerformanceModel
 from h2integrate.postprocess.reporting import create_xdsm
 
 
@@ -1943,6 +1944,33 @@ def test_observer_transport_rejected_before_wiring(demand_threshold_config, sour
     )
     with pytest.raises(ValueError, match=r"observer.*three-element"):
         H2IntegrateModel(demand_threshold_config)
+
+
+@pytest.mark.integration
+def test_observer_reads_custom_feedstock(demand_threshold_config, monkeypatch, temp_dir):
+    # Custom feedstocks use their technology group, not the built-in source component. (AI)
+    class CustomFeedstock(FeedstockPerformanceModel):
+        _control_classifier = "feedstock"
+
+    monkeypatch.setitem(h2i_model_module.supported_models, "CustomFeedstock", CustomFeedstock)
+    monkeypatch.chdir(temp_dir)
+    demand_threshold_config["technology_config"]["technologies"]["feed"] = {
+        "performance_model": {"model": "CustomFeedstock"},
+        "model_inputs": {
+            "performance_parameters": {
+                "commodity": "electricity",
+                "commodity_rate_units": "MW",
+                "rated_capacity": 10.0,
+            }
+        },
+    }
+    demand_threshold_config["plant_config"]["technology_interconnections"].append(
+        ["feed", "threshold_stats", ["electricity_out", "electricity_in"]]
+    )
+
+    h2i = H2IntegrateModel(demand_threshold_config)
+    h2i.run()
+    np.testing.assert_allclose(h2i.prob.get_val("threshold_stats.electricity_in"), 10.0)
 
 
 @pytest.mark.integration

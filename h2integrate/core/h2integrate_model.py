@@ -1756,8 +1756,12 @@ class H2IntegrateModel:
             source_parameter = dest_parameter = connected_parameter
 
         if (
-            self.tech_control_classifiers.get(source_tech) == "feedstock"
-            and self.tech_control_classifiers.get(dest_tech) == "observer"
+            self.tech_control_classifiers.get(dest_tech) == "observer"
+            and self.technology_config["technologies"]
+            .get(source_tech, {})
+            .get("performance_model", {})
+            .get("model")
+            == "FeedstockPerformanceModel"
         ):
             model_inputs = self.technology_config["technologies"][source_tech]["model_inputs"]
             commodity = merge_shared_inputs(model_inputs, "performance")["commodity"]
