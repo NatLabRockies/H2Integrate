@@ -224,4 +224,8 @@ finance_parameters:
       technologies: [grid]
 ```
 
-- [Example 17](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/17_splitter_wind_doc_h2/plant_config.yaml)
+```{eval-rst}
+.. minigallery::
+
+   ../examples/getting_started/run_splitter_wind_doc_h2.py
+```

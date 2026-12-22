@@ -136,7 +136,7 @@ def test_combiner_naming_dependency(temp_copy_of_integration_data):
 
 @pytest.mark.integration
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("17_splitter_wind_doc_h2", None)]
+    "example_folder,resource_example_folder", [("getting_started/splitter_wind_doc_h2", None)]
 )
 def test_use_commodity_stream_timeseries_finances_error(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example

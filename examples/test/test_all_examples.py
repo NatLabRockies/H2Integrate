@@ -474,7 +474,7 @@ def test_wind_wave_doc_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("17_splitter_wind_doc_h2", None)]
+    "example_folder,resource_example_folder", [("getting_started/splitter_wind_doc_h2", None)]
 )
 def test_splitter_wind_doc_h2_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
