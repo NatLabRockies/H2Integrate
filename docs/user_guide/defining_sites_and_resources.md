@@ -181,8 +181,9 @@ Some examples that define a single site with multiple resources are:
    ../examples/chemicals/run_texas_ammonia.py
 ```
 
-Additionally, configured models are available in our integration tests
-[`test/integration/co2h_methanol/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/co2h_methanol).
+Additionally, configured models are available in our integration tests:
+
+- [`test/integration/co2h_methanol/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/co2h_methanol)
 
 ### Multiple sites with resources
 If multiple technologies, named `"distributed_wind_plant"` and `"utility_wind_plant"` in this example (examples/26_floris), require resource data from different locations, then the `sites` configuration and `site_to_tech_connections` may look like:
