@@ -31,6 +31,7 @@ from h2integrate.core.connection_utils import (
     check_dispatch_connections,
     validate_technology_interconnections,
 )
+from h2integrate.feedstocks.feedstocks import FeedstockPerformanceModel
 from h2integrate.postprocess.reporting import create_xdsm
 
 
@@ -1929,6 +1930,187 @@ def demand_threshold_config():
             ],
         },
     }
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "source,destination",
+    [("electrical_load_demand", "threshold_stats"), ("threshold_stats", "electrical_load_demand")],
+)
+def test_observer_transport_rejected_before_wiring(demand_threshold_config, source, destination):
+    # Reject transport connections before they can create invalid OpenMDAO wiring. (AI)
+    demand_threshold_config["plant_config"]["technology_interconnections"].append(
+        [source, destination, "electricity", "cable"]
+    )
+    with pytest.raises(ValueError, match=r"observer.*three-element"):
+        H2IntegrateModel(demand_threshold_config)
+
+
+@pytest.mark.integration
+def test_observer_reads_custom_feedstock(demand_threshold_config, monkeypatch, temp_dir):
+    # Custom feedstocks use their technology group, not the built-in source component. (AI)
+    class CustomFeedstock(FeedstockPerformanceModel):
+        _control_classifier = "feedstock"
+
+    monkeypatch.setitem(h2i_model_module.supported_models, "CustomFeedstock", CustomFeedstock)
+    monkeypatch.chdir(temp_dir)
+    demand_threshold_config["technology_config"]["technologies"]["feed"] = {
+        "performance_model": {"model": "CustomFeedstock"},
+        "model_inputs": {
+            "performance_parameters": {
+                "commodity": "electricity",
+                "commodity_rate_units": "MW",
+                "rated_capacity": 10.0,
+            }
+        },
+    }
+    demand_threshold_config["plant_config"]["technology_interconnections"].append(
+        ["feed", "threshold_stats", ["electricity_out", "electricity_in"]]
+    )
+
+    h2i = H2IntegrateModel(demand_threshold_config)
+    h2i.run()
+    np.testing.assert_allclose(h2i.prob.get_val("threshold_stats.electricity_in"), 10.0)
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("38_natural_gas_statistical", None)]
+)
+def test_observers_read_producer_feedstock_and_splitter(temp_copy_of_example, subtests):
+    # Observers read physical streams without altering consumers or feedstock costs. (AI)
+    plant_config = load_plant_yaml(temp_copy_of_example / "plant_config.yaml")
+    tech_config = load_tech_yaml(temp_copy_of_example / "tech_config.yaml")
+    driver_config = load_driver_yaml(temp_copy_of_example / "driver_config.yaml")
+    technologies = tech_config["technologies"]
+    technologies["split"] = {
+        "performance_model": {"model": "GenericSplitterPerformanceModel"},
+        "model_inputs": {
+            "performance_parameters": {
+                "split_mode": "fraction",
+                "commodity": "electricity",
+                "commodity_rate_units": "MW",
+                "fraction_to_priority_tech": 0.5,
+            }
+        },
+    }
+    for tech_name in ("consumer_a", "consumer_b"):
+        technologies[tech_name] = {
+            "performance_model": {"model": "GenericDemandComponent"},
+            "model_inputs": {
+                "performance_parameters": {
+                    "commodity": "electricity",
+                    "commodity_rate_units": "MW",
+                    "demand_profile": 100.0,
+                }
+            },
+        }
+    for tech_name, commodity, units in (
+        ("split_stats", "electricity", "MW"),
+        ("feed_stats", "natural_gas", "MMBtu/h"),
+    ):
+        technologies[tech_name] = {
+            "performance_model": {"model": "SummaryStatisticsPerformanceModel"},
+            "model_inputs": {
+                "performance_parameters": {
+                    "commodity": commodity,
+                    "commodity_rate_units": units,
+                }
+            },
+        }
+
+    plant_config["technology_interconnections"].extend(
+        [
+            ["natural_gas_plant", "split", "electricity", "cable"],
+            ["split", "consumer_a", "electricity", "cable"],
+            ["split", "consumer_b", "electricity", "cable"],
+            ["split", "split_stats", ["electricity_out1", "electricity_in"]],
+            ["ng_feedstock", "feed_stats", ["natural_gas_out", "natural_gas_in"]],
+        ]
+    )
+    h2i = H2IntegrateModel(
+        {
+            "plant_config": plant_config,
+            "technology_config": tech_config,
+            "driver_config": driver_config,
+        }
+    )
+    h2i.run()
+    producer = h2i.prob.get_val("natural_gas_plant.electricity_out", units="MW")
+    with subtests.test("threshold statistics observe the producer"):
+        np.testing.assert_allclose(h2i.prob.get_val("output_stats.electricity_in"), producer)
+    with subtests.test("the splitter observer shares the first physical output"):
+        split_out = h2i.prob.get_val("split.electricity_out1", units="MW")
+        np.testing.assert_allclose(h2i.prob.get_val("split_stats.electricity_in"), split_out)
+        np.testing.assert_allclose(h2i.prob.get_val("consumer_a.electricity_in"), split_out)
+        np.testing.assert_allclose(
+            h2i.prob.get_val("consumer_b.electricity_in"),
+            h2i.prob.get_val("split.electricity_out2", units="MW"),
+        )
+    with subtests.test("the feedstock observer reads availability without duplicating costs"):
+        np.testing.assert_allclose(
+            h2i.prob.get_val("feed_stats.natural_gas_in"),
+            h2i.prob.get_val("ng_feedstock_source.natural_gas_out"),
+        )
+        np.testing.assert_allclose(
+            h2i.prob.get_val("ng_feedstock.natural_gas_consumed", units="MMBtu/h"),
+            h2i.prob.get_val("natural_gas_plant.natural_gas_consumed", units="MMBtu/h"),
+        )
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("example_folder,resource_example_folder", [("12_ammonia_synloop", None)])
+def test_slc_observer_does_not_add_controlled_commodity(temp_copy_of_example):
+    # Observing an unused commodity must not create another SLC set-point. (AI)
+    ammonia = load_tech_yaml(temp_copy_of_example / "tech_config.yaml")["technologies"]["ammonia"]
+    ammonia.pop("cost_model")
+    ammonia["model_inputs"].pop("cost_parameters")
+    config = {
+        "driver_config": {"name": "driver_config", "description": "", "general": {}},
+        "technology_config": {
+            "name": "technology_config",
+            "description": "",
+            "technologies": {
+                "ammonia": ammonia,
+                "demand": {
+                    "performance_model": {"model": "GenericDemandComponent"},
+                    "model_inputs": {
+                        "performance_parameters": {
+                            "commodity": "ammonia",
+                            "commodity_rate_units": "kg/h",
+                            "demand_profile": 10.0,
+                        }
+                    },
+                },
+                "statistics": {
+                    "performance_model": {"model": "SummaryStatisticsPerformanceModel"},
+                    "model_inputs": {
+                        "performance_parameters": {
+                            "commodity": "electricity",
+                            "commodity_rate_units": "kW",
+                        }
+                    },
+                },
+            },
+        },
+        "plant_config": {
+            "name": "plant_config",
+            "description": "",
+            "plant": {"plant_life": 30, "simulation": {"n_timesteps": 8760, "dt": 3600}},
+            "system_level_control": {
+                "control_strategy": "DemandFollowingControl",
+                "demand_component": "demand",
+            },
+            "technology_interconnections": [
+                ["ammonia", "demand", "ammonia", "pipe"],
+                ["ammonia", "statistics", ["electricity_out", "electricity_in"]],
+            ],
+        },
+    }
+    h2i = H2IntegrateModel(config)
+    h2i.setup()
+    h2i.prob.final_setup()
+    assert h2i._classify_slc_technologies()["tech_to_commodity"] == {("ammonia", "ammonia")}
 
 
 @pytest.mark.integration

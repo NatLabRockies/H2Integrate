@@ -26,7 +26,7 @@ AUTOCLASS_RE = re.compile(r"(?m)^[ \t]*\.\. autoclass::[ \t]+(\S+)[ \t]*\n((?:[ 
 CONFIGURATION_CLASS_NAMES = {"FlorisTurbineDefaults", "PySAMPowerCurveCalculationInputs"}
 
 # Keep this allowlist current as model documentation is added.
-UNDOCUMENTED_MODELS = {"SummaryStatisticsPerformanceModel"}
+UNDOCUMENTED_MODELS = set()
 UNREFERENCED_EXAMPLES = set()
 CUSTOM_MODEL_NAMES = {"CustomRiverResource", "SimpleLCOFinance"}
 KNOWN_MISSING_PATHS = set()

@@ -37,6 +37,9 @@ class ThresholdStatisticsPerformanceModel(om.ExplicitComponent):
     The available statistics are currently: net deficit, net surplus, fraction of timesteps
     below threshold, and fraction of timesteps above threshold.
 
+    This observer reads its input through a three-element direct technology connection
+    and does not consume the physical commodity stream.
+
     A threshold can be set directly, connected from an output, or receive an input-to-input
     connection from a demand component's demand input. For the latter, connect it in
     ``technology_interconnections`` as
@@ -63,6 +66,7 @@ class ThresholdStatisticsPerformanceModel(om.ExplicitComponent):
         1,
         1e9,
     )  # (min, max) time step lengths (in seconds) compatible with this model
+    _control_classifier = "observer"
 
     def initialize(self):
         self.options.declare("driver_config", types=dict)

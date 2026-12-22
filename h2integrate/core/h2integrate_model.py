@@ -17,6 +17,7 @@ from h2integrate.core.solver_options import NLSolverOptionsConfig
 from h2integrate.core.connection_utils import (
     create_technology_graph,
     check_dispatch_connections,
+    check_observer_connections,
     check_technology_connections,
     check_resource_models_are_connected,
     validate_technology_interconnections,
@@ -95,6 +96,11 @@ class H2IntegrateModel:
         # these are OpenMDAO groups that contain all the components for each technology
         # they will need tech_config but not driver or plant config
         self.create_technology_models()
+
+        check_observer_connections(
+            self.plant_config.get("technology_interconnections", []),
+            self.tech_control_classifiers,
+        )
 
         # validate `tech_to_dispatch_connections` against `dispatch_rule_set`/
         # `control_strategy` declarations before building any further OpenMDAO connections
@@ -575,17 +581,22 @@ class H2IntegrateModel:
             )
             raise ValueError(msg)
 
+        slc_graph = nx.subgraph_view(
+            self.technology_graph,
+            filter_node=lambda tech: self.tech_control_classifiers.get(tech) != "observer",
+        )
+
         # Classify technologies based on their output commodity (or commodities)
         # Use a set to remove duplicates (in case one tech produces multiple commodities)
         # get list of technologies upstream of the demand technology
-        upstream_techs = nx.ancestors(self.technology_graph, demand_tech)
+        upstream_techs = nx.ancestors(slc_graph, demand_tech)
         # only connect the technologies that are connected to the demand tech
         upstream_controllable_techs = {
-            tech for tech in upstream_techs if nx.has_path(self.technology_graph, tech, demand_tech)
+            tech for tech in upstream_techs if nx.has_path(slc_graph, tech, demand_tech)
         }
 
         sources_to_commodities = set()
-        for source, _, commodities in self.technology_graph.edges(data="commodity"):
+        for source, _, commodities in slc_graph.edges(data="commodity"):
             if source not in upstream_controllable_techs or commodities is None:
                 continue
 
@@ -597,6 +608,7 @@ class H2IntegrateModel:
             connection
             for connection in tech_interconnections
             if connection[0] in upstream_controllable_techs
+            and self.tech_control_classifiers.get(connection[1]) != "observer"
         ]
 
         upstream_tech_graph = create_technology_graph(upstream_interconnections)
@@ -1742,6 +1754,19 @@ class H2IntegrateModel:
             source_parameter, dest_parameter = connected_parameter
         else:
             source_parameter = dest_parameter = connected_parameter
+
+        if (
+            self.tech_control_classifiers.get(dest_tech) == "observer"
+            and self.technology_config["technologies"]
+            .get(source_tech, {})
+            .get("performance_model", {})
+            .get("model")
+            == "FeedstockPerformanceModel"
+        ):
+            model_inputs = self.technology_config["technologies"][source_tech]["model_inputs"]
+            commodity = merge_shared_inputs(model_inputs, "performance")["commodity"]
+            if source_parameter == f"{commodity}_out":
+                source_tech = f"{source_tech}_source"
 
         if source_parameter in multivariable_streams:
             self._connect_multivariable_stream(
