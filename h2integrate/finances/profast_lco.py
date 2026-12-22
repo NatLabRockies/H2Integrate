@@ -117,7 +117,7 @@ class ProFastLCO(ProFastBase):
         self.commodity_amount_units = simplify_unit(f"USD/({self.price_units})")
 
         non_pos_prod = inputs[f"rated_{self.options['commodity_type']}_production"][0] <= 0
-        has_zero_cf = np.all(inputs["capacity_factor"] == 0.0)
+        has_zero_cf = np.any(inputs["capacity_factor"] == 0.0)
 
         if non_pos_prod or has_zero_cf:
             bug_desc = "capacity" if non_pos_prod else "capacity factor"
