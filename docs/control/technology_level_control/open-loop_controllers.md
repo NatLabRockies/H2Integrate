@@ -52,10 +52,14 @@ For examples of how to use the `SimpleStorageOpenLoopController` open-loop contr
 ```{eval-rst}
 .. minigallery::
 
-   ../examples/hybrid_to_steel/run_onshore_steel.py
    ../examples/chemicals/run_texas_ammonia.py
    ../examples/misc_tools/run_ammonia_synloop.py
 ```
+
+Configured models are also available in our integration tests:
+
+- [`test/integration/mn_hydrogen_and_steel/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/mn_hydrogen_and_steel)
+
 
 (demand-open-loop-storage-controller)=
 ### Demand Open-Loop Storage Controller
