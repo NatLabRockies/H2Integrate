@@ -4,7 +4,12 @@ import numpy as np
 import networkx as nx
 import openmdao.api as om
 
-from h2integrate.core.utilities import State, merge_shared_inputs, _H2IntegrateRootGroup
+from h2integrate.core.utilities import (
+    State,
+    _PostPlantCostGroup,
+    merge_shared_inputs,
+    _H2IntegrateRootGroup,
+)
 from h2integrate.core.dict_utils import check_inputs
 from h2integrate.core.file_utils import get_path, find_file, load_yaml, load_component_config
 from h2integrate.core.model_checks import (
@@ -17,6 +22,7 @@ from h2integrate.core.solver_options import NLSolverOptionsConfig
 from h2integrate.core.connection_utils import (
     create_technology_graph,
     check_dispatch_connections,
+    post_plant_cost_group_name,
     check_technology_connections,
     check_resource_models_are_connected,
     validate_technology_interconnections,
@@ -57,7 +63,7 @@ class H2IntegrateModel:
         )
 
         # add bool for whether or not the technology connections have feedback cycles
-        self._has_cycles = bool(list(nx.simple_cycles(self.technology_graph)))
+        self._has_cycles = not nx.is_directed_acyclic_graph(self.technology_graph)
 
         # add bool for whether running time-marching simulation
         simulation_config = self.plant_config["plant"]["simulation"]
@@ -485,6 +491,12 @@ class H2IntegrateModel:
 
         # Create the plant model group and add components
         self.plant = self.model.add_subsystem("plant", plant_group, promotes=["*"])
+        # Separate finance for SLC, cyclic technology graphs, or partial time windows;
+        # otherwise, keep finance inside the plant as in the original execution path
+        self._separate_finance = self.slc or self._has_cycles or self._is_time_marching
+        # Only populated with system-level finance subgroups when finance is separated.
+        self._downstream_finance_names = set()
+        self._unsupported_finance = []
 
     def _classify_slc_technologies(self):
         """Classify technologies for system-level control.
@@ -873,6 +885,7 @@ class H2IntegrateModel:
         self.control_strategies = []
         self.dispatch_rule_sets = []
         self.cost_models = []
+        self._post_plant_costs: dict[str, _PostPlantCostGroup] = {}
         self.finance_models = []
         self.tech_control_classifiers = {}  # for system-level control
 
@@ -882,35 +895,38 @@ class H2IntegrateModel:
             "ArdWindPlantModel",
         ]
 
-        if any(tech == "site" for tech in self.technology_config["technologies"]):
-            msg = (
-                "'site' is an invalid technology name and is reserved for top-level "
-                "variables. Please change the technology name to something else."
-            )
-            raise NameError(msg)
-
-        reserved_techs = {"pipe", "cable"}
-        # Use set intersection to find any reserved names present in the config
-        invalid_techs = sorted(
-            set(self.technology_config["technologies"]).intersection(reserved_techs)
-        )
-
-        if invalid_techs:
-            if len(invalid_techs) == 1:
-                invalid_tech_msg = f"'{invalid_techs[0]}' is an invalid technology name and is"
-            else:
-                names_str = ", ".join(f"'{tech}'" for tech in invalid_techs)
-                invalid_tech_msg = f"{names_str} are invalid technology names and are"
-
-            msg = (
-                f"{invalid_tech_msg} reserved for internal H2I transport models. "
-                "Please change the technology name to something else."
-            )
-            raise NameError(msg)
-
         # Create a technology group for each technology
         for tech_name, individual_tech_config in self.technology_config["technologies"].items():
             perf_model = individual_tech_config.get("performance_model", {}).get("model")
+            cost_config = individual_tech_config.get("cost_model", {})
+            if cost_config.get("run_after_plant"):
+                if not self._separate_finance:
+                    raise ValueError(
+                        f"'{tech_name}' can use run_after_plant only when the simulation "
+                        "requires system-level finance to run outside the plant group."
+                    )
+                if cost_config["model"] == perf_model:
+                    raise ValueError(
+                        f"'{tech_name}' cannot use run_after_plant with a combined performance "
+                        f"and cost model ('{perf_model}')."
+                    )
+                self._post_plant_costs[tech_name] = self.model.add_subsystem(
+                    post_plant_cost_group_name(tech_name),
+                    _PostPlantCostGroup(tech_name, cost_config["model"]),
+                    promotes=["*"],
+                )
+            # Defer this error so topology validation can report invalid connections first
+            if (
+                self._separate_finance
+                and (tech_fin_model := individual_tech_config.get("finance_model", {}).get("model"))
+                is not None
+            ):
+                self._unsupported_finance.append(
+                    f"Technology-specific finance model '{tech_fin_model}' for "
+                    f"technology '{tech_name}' is not supported when the simulation requires "
+                    "system-level finance to run outside the plant group. "
+                    "Use a system-level finance model instead."
+                )
 
             if "control_parameters" in individual_tech_config["model_inputs"]:
                 if "tech_name" in individual_tech_config["model_inputs"]["control_parameters"]:
@@ -970,7 +986,6 @@ class H2IntegrateModel:
                         plant_config=self.plant_config,
                         tech_config=individual_tech_config,
                     )
-
                     check_model_control_classifier(perf_model, comp, self.slc)
                     self.tech_control_classifiers.update({tech_name: comp._control_classifier})
                     check_model_time_step(
@@ -999,8 +1014,13 @@ class H2IntegrateModel:
                 perf_om_object = None
                 for model_type in model_types:
                     if model_type in individual_tech_config:
+                        model_group = (
+                            self._post_plant_costs.get(tech_name, tech_group)
+                            if model_type == "cost_model"
+                            else tech_group
+                        )
                         om_model_object = self._process_model(
-                            model_type, individual_tech_config, tech_group
+                            model_type, individual_tech_config, model_group
                         )
                         if "control_strategy" in model_type:
                             plural_model_type_name = "control_strategies"
@@ -1058,7 +1078,10 @@ class H2IntegrateModel:
                     comp,
                     self.plant_config["plant"]["simulation"]["dt"],
                 )
-                self.plant.add_subsystem(tech_name, comp)
+                if tech_name in self._post_plant_costs:
+                    self._post_plant_costs[tech_name].add_subsystem(cost_model, comp)
+                else:
+                    self.plant.add_subsystem(tech_name, comp)
         n_non_transport_techs = sum(
             1 for v in self.tech_control_classifiers.values() if v != "transport"
         )
@@ -1092,7 +1115,7 @@ class H2IntegrateModel:
                 plant_config=self.plant_config,
                 tech_config=individual_tech_config,
             ),
-            promotes=["*"],
+            promotes=None if isinstance(tech_group, _PostPlantCostGroup) else ["*"],
         )
 
         # Some controllers read performance-model outputs (e.g.
@@ -1105,6 +1128,13 @@ class H2IntegrateModel:
         ):
             tech_group.nonlinear_solver = om.NonlinearBlockGS()
             tech_group.linear_solver = om.DirectSolver()
+            finance_name = individual_tech_config.get("finance_model", {}).get("model")
+            if finance_name is not None and not self._separate_finance:
+                self._unsupported_finance.append(
+                    f"Technology-specific finance model '{finance_name}' for technology "
+                    f"'{tech_group.name}' is not supported inside an iterative technology "
+                    "group, where the control strategy reads performance outputs."
+                )
 
         return om_model_object
 
@@ -1233,8 +1263,8 @@ class H2IntegrateModel:
         Side Effects:
             * Updates ``self.plant_config["finance_parameters"]["finance_group"]`` if only a
               single finance model is provided (wraps it in a default finance subgroup).
-            * Constructs and attaches OpenMDAO finance subsystem groups to the
-              plant model under names ``finance_subgroup_<subgroup_name>``.
+            * Constructs OpenMDAO finance subsystem groups under names
+              ``finance_subgroup_<subgroup_name>``.
             * Stores processed subgroup configurations in
               ``self.finance_subgroups``.
 
@@ -1536,8 +1566,14 @@ class H2IntegrateModel:
                 # add the finance component to the finance group
                 finance_subgroup.add_subsystem(finance_subsystem_name, fin_comp, promotes=["*"])
 
-            # add the finance group to the subgroup
-            self.plant.add_subsystem(f"finance_subgroup_{subgroup_name}", finance_subgroup)
+            subgroup_system_name = f"finance_subgroup_{subgroup_name}"
+            if self._separate_finance:
+                # Add the finance subgroup to model, not plant, so it runs after the plant
+                # without entering the plant's residual norm.
+                self.model.add_subsystem(subgroup_system_name, finance_subgroup)
+                self._downstream_finance_names.add(subgroup_system_name)
+            else:
+                self.plant.add_subsystem(subgroup_system_name, finance_subgroup)
 
         self.finance_subgroups = finance_subgroups
 
@@ -1596,6 +1632,12 @@ class H2IntegrateModel:
         splitter_counts = {}
         demand_defaults = set()
 
+        self_loops = list(nx.selfloop_edges(self.technology_graph))
+        if self_loops:
+            raise NotImplementedError(
+                f"Technology self-connections are not supported: {self_loops}"
+            )
+
         # loop through each linkage and instantiate an OpenMDAO object (assume it exists) for
         # the connection type (e.g. cable, pipeline, etc)
         for connection in technology_interconnections:
@@ -1648,12 +1690,13 @@ class H2IntegrateModel:
         # If the source is a feedstock, make sure to connect the amount of
         # feedstock consumed from the technology back to the feedstock cost model
         if "FeedstockCostModel" in cost_model_name:
-            self.plant.connect(
+            connection_owner = self.model if source_tech in self._post_plant_costs else self.plant
+            connection_owner.connect(
                 f"{dest_tech}.{transport_item}_consumed",
                 f"{source_tech}.{transport_item}_consumed",
             )
             # Connect the feedstock performance model output to the cost model input
-            self.plant.connect(
+            connection_owner.connect(
                 f"{source_tech}_source.{transport_item}_out",
                 f"{source_tech}.{transport_item}_out",
             )
@@ -1882,6 +1925,9 @@ class H2IntegrateModel:
         if "finance_parameters" not in self.plant_config:
             return
 
+        # Finance and technology may be siblings rather than children of the plant.
+        connection_owner = self.model if self._separate_finance else self.plant
+
         # Connect the outputs of the technology models to the appropriate finance groups
         for group_id, group_configs in self.finance_subgroups.items():
             tech_configs = group_configs.get("tech_configs")
@@ -1892,19 +1938,19 @@ class H2IntegrateModel:
             if is_system_finance_model:
                 if group_configs.get("use_commodity_stream_timeseries", False):
                     # TODO: finish this logic
-                    self.plant.connect(
+                    connection_owner.connect(
                         f"{commodity_stream}.{group_configs.get('commodity_stream_output')}",
                         f"finance_subgroup_{group_id}.{primary_commodity_type}_produced",
                     )
                 else:
                     # Connect the rated commodity production and capacity factor
                     # for system-level finance models
-                    self.plant.connect(
+                    connection_owner.connect(
                         f"{commodity_stream}.rated_{primary_commodity_type}_production",
                         f"finance_subgroup_{group_id}.rated_{primary_commodity_type}_production",
                     )
 
-                    self.plant.connect(
+                    connection_owner.connect(
                         f"{commodity_stream}.capacity_factor",
                         f"finance_subgroup_{group_id}.capacity_factor",
                     )
@@ -1917,24 +1963,24 @@ class H2IntegrateModel:
                 if perf_model in no_cost_models and cost_model is None:
                     continue
 
-                self.plant.connect(
+                connection_owner.connect(
                     f"{tech_name}.CapEx",
                     f"finance_subgroup_{group_id}.capex_{tech_name}",
                 )
-                self.plant.connect(
+                connection_owner.connect(
                     f"{tech_name}.OpEx", f"finance_subgroup_{group_id}.opex_{tech_name}"
                 )
-                self.plant.connect(
+                connection_owner.connect(
                     f"{tech_name}.VarOpEx", f"finance_subgroup_{group_id}.varopex_{tech_name}"
                 )
-                self.plant.connect(
+                connection_owner.connect(
                     f"{tech_name}.cost_year",
                     f"finance_subgroup_{group_id}.cost_year_{tech_name}",
                 )
 
                 if is_system_finance_model and perf_model not in no_replacement_schedule_models:
                     # connect replacement schedule to system-level finance models
-                    self.plant.connect(
+                    connection_owner.connect(
                         f"{tech_name}.replacement_schedule",
                         f"finance_subgroup_{group_id}.replacement_schedule_{tech_name}",
                     )
@@ -1971,6 +2017,9 @@ class H2IntegrateModel:
     def finalize_connections(self):
         """Let OpenMDAO order the plant and add solvers if the technology graph has loops."""
         self.plant.options["auto_order"] = True
+        if self._separate_finance:
+            # Order site, operations, and finance by their actual dependencies.
+            self.model.options["auto_order"] = True
 
     def set_plant_solver(self):
         """Configures solvers on the plant group according to the needs of the run case.
@@ -2006,6 +2055,19 @@ class H2IntegrateModel:
             solver_cls = solver_config.return_nonlinear_solver()
             solver = solver_cls()
             solver_options = solver_config.get_solver_options()
+            if self._downstream_finance_names:
+                # Do not evaluate finance after an unconverged plant solve.
+                if solver_options["maxiter"] <= 0:
+                    raise ValueError(
+                        "maxiter must be positive when finance is evaluated "
+                        "after a coupled plant solve."
+                    )
+                if solver_options.get("err_on_non_converge") is False:
+                    raise ValueError(
+                        "err_on_non_converge cannot be disabled when finance is evaluated "
+                        "after a coupled plant solve."
+                    )
+                solver_options["err_on_non_converge"] = True
             for k, v in solver_options.items():
                 solver.options[k] = v
             self.plant.nonlinear_solver = solver
@@ -2049,22 +2111,42 @@ class H2IntegrateModel:
     def setup(self):
         """Set up the OpenMDAO problem, run H2Integrate validations, and mark setup complete."""
         self.state = State.INITIALIZED
-        self.prob.setup()
-
-        for tech, tech_info in self.technology_config["technologies"].items():
-            check_inputs(self.prob, tech, tech_info, self.tech_config_path)
         validate_technology_interconnections(
             self.plant_config.get("technology_interconnections", []),
             self.technology_graph,
             self.tech_control_classifiers,
         )
+        if self._unsupported_finance:
+            raise NotImplementedError("\n".join(self._unsupported_finance))
+
+        self.prob.setup()
+
+        if self._downstream_finance_names or self._post_plant_costs:
+            # Use resolved connections so this also covers programmatic connections.
+            graph = self.model.compute_sys_graph()
+            cost_groups = {post_plant_cost_group_name(name) for name in self._post_plant_costs}
+            downstream = self._downstream_finance_names | cost_groups
+            for cycle in nx.strongly_connected_components(graph):
+                if len(cycle) < 2 or not cycle.intersection(downstream):
+                    continue
+                if "plant" in cycle and cycle.intersection(self._downstream_finance_names):
+                    message = "Feedback between the plant and separated finance is not supported."
+                else:
+                    message = "Feedback involving post-plant costs or finance is not supported."
+                raise ValueError(
+                    f"{message} Break the cycle involving: {', '.join(sorted(cycle))}."
+                )
+            if nx.ancestors(graph, "plant").intersection(cost_groups):
+                raise ValueError("A cost model with run_after_plant cannot feed the plant.")
+
+        for tech, tech_info in self.technology_config["technologies"].items():
+            check_inputs(self.prob, tech, tech_info, self.tech_config_path)
         check_technology_connections(
             self.prob,
             self.technology_config,
             self.technology_graph,
             self.plant_config_path,
         )
-
         self.state = State.SETUP
 
     def run(self):

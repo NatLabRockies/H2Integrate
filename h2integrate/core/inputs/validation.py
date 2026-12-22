@@ -146,7 +146,22 @@ def _validate(finput, fschema, defaults=True):
 
 # ---------------------
 def load_tech_yaml(finput):
-    return _validate(finput, fschema_tech)
+    config = _validate(finput, fschema_tech)
+    names = config["technologies"]
+    if "site" in names:
+        raise NameError(
+            "'site' is an invalid technology name and is reserved for top-level "
+            "variables. Please change the technology name to something else."
+        )
+
+    invalid_names = sorted({"pipe", "cable"}.intersection(names))
+    if invalid_names:
+        quoted_names = ", ".join(f"'{name}'" for name in invalid_names)
+        raise NameError(
+            f"Invalid technology names: {quoted_names}. These names are reserved for "
+            "internal H2I transport models. Please change the technology names."
+        )
+    return config
 
 
 def load_plant_yaml(finput):
