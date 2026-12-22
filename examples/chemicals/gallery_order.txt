@@ -1,2 +1,1 @@
 run_texas_ammonia
-run_ammonia_synloop

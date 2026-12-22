@@ -16,7 +16,7 @@ from h2integrate.core.file_utils import temp_chdir
 from h2integrate.tools.run_cases import modify_tech_config, load_tech_config_cases
 
 
-data_path = EXAMPLE_DIR / "chemicals/ammonia_synloop"
+data_path = EXAMPLE_DIR / "misc_tools/ammonia_synloop"
 
 with temp_chdir(data_path):
     # Create a H2Integrate model

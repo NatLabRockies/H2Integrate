@@ -200,7 +200,7 @@ def test_simple_ammonia_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("chemicals/ammonia_synloop", None)]
+    "example_folder,resource_example_folder", [("misc_tools/ammonia_synloop", None)]
 )
 def test_ammonia_synloop_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example

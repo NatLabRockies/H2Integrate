@@ -54,7 +54,7 @@ For examples of how to use the `SimpleStorageOpenLoopController` open-loop contr
 
    ../examples/hybrid_to_steel/run_onshore_steel.py
    ../examples/chemicals/run_texas_ammonia.py
-   ../examples/chemicals/run_ammonia_synloop.py
+   ../examples/misc_tools/run_ammonia_synloop.py
 ```
 
 (demand-open-loop-storage-controller)=

@@ -28,8 +28,8 @@ To set up the inputs for each case, the input .csv should be set up like so:
 
 ## Example: Two different sizes of Haber Bosch ammonia plant
 
-To demonstrate this capability, we include a short example that modifies the size and hydrogen storage type for a Haber Bosch ammonia plant in [the ammonia synloop example](../auto_examples/chemicals/run_ammonia_synloop.py).
-The example spreadsheet `hb_inputs.csv` (found in `examples/chemicals/ammonia_synloop/`) shows the format:
+To demonstrate this capability, we include a short example that modifies the size and hydrogen storage type for a Haber Bosch ammonia plant in [the ammonia synloop example](../auto_examples/misc_tools/run_ammonia_synloop.py).
+The example spreadsheet `hb_inputs.csv` (found in `examples/misc_tools/ammonia_synloop/`) shows the format:
 
 |Index 0|Index 1|Index 2|Index 3|Index 4|Index 5|Type|Haber Bosch Big|Haber Bosch Small
 |---    |---    |---    |---    |---    |---    |---    |---    |---    |
@@ -42,7 +42,7 @@ technologies|electrolyzer|model_inputs|financial_parameters|capital_items|replac
 ```{eval-rst}
 .. minigallery::
 
-   ../examples/chemicals/run_ammonia_synloop.py
+   ../examples/misc_tools/run_ammonia_synloop.py
 ```
 
 
@@ -61,5 +61,5 @@ An example is shown in `run_ammonia_synloop.py`:
 ```{eval-rst}
 .. minigallery::
 
-   ../examples/chemicals/run_ammonia_synloop.py
+   ../examples/misc_tools/run_ammonia_synloop.py
 ```
