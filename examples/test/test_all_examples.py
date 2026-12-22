@@ -912,7 +912,9 @@ def test_wind_wave_oae_example_with_finance(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("16_natural_gas", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("getting_started/natural_gas", None)]
+)
 def test_natural_gas_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 

@@ -1,1 +1,2 @@
 run_wind_solar_electrolyzer
+run_natural_gas

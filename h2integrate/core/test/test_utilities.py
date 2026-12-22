@@ -36,8 +36,9 @@ from h2integrate.core.supported_models import supported_models
 
 @pytest.mark.unit
 def test_driver_schema_path_validator(subtests):
-    driver_config = load_yaml(EXAMPLE_DIR / "16_natural_gas" / "driver_config.yaml")
-    driver_config["general"]["folder_output"] = EXAMPLE_DIR / "16_natural_gas" / "outputs"
+    ng_dir = EXAMPLE_DIR / "getting_started/natural_gas"
+    driver_config = load_yaml(ng_dir / "driver_config.yaml")
+    driver_config["general"]["folder_output"] = ng_dir / "outputs"
     driver_config_validated = load_driver_yaml(driver_config)
     with subtests.test("folder output is a path object"):
         assert isinstance(driver_config_validated["general"]["folder_output"], Path)

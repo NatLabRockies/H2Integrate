@@ -7,18 +7,17 @@ Thumbnail Alt Text.
 Longer Description.
 """
 # sphinx_gallery_start_ignore
-# sphinx_gallery_tags = ["wind", "solar", "electrolyzer", "hydrogen", "steel", "pysam"]
+# sphinx_gallery_tags = ["wind", "solar", "electrolyzer", "hydrogen", "steel", "pysam", "finance", "feedstock"]  # noqa: E501
 # sphinx_gallery_end_ignore
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
+from h2integrate.core.file_utils import temp_chdir
 
 
-# Create a H2Integrate model
-data_path = EXAMPLE_DIR / "getting_started/wind_solar_electrolyzer"
-model = H2IntegrateModel(data_path / "wind_solar_electrolyzer.yaml")
-
-# Run the model
-model.run()
+# Create and run an H2Integrate model
+with temp_chdir(EXAMPLE_DIR / "getting_started/wind_solar_electrolyzer"):
+    model = H2IntegrateModel("wind_solar_electrolyzer.yaml")
+    model.run()
 
 # %%
 # Compare three ways of financing the hydrogen produced by the same physical plant:
