@@ -7,7 +7,7 @@ import openmdao.api as om
 from pytest import approx
 
 from h2integrate import (
-    EXAMPLE_DIR,
+    INTEGRATION_TEST_DIR,
     H2IntegrateModel,
     load_tech_yaml,
     load_plant_yaml,
@@ -205,7 +205,7 @@ def test_electrolyzer_refurb_results_18_months(subtests, model_configs, temp_dir
 @pytest.mark.regression
 def test_modified_lcoe_calc():
     # Set up paths
-    example_case_dir = EXAMPLE_DIR / "hybrid_to_steel/mn_hydrogen_and_steel"
+    example_case_dir = INTEGRATION_TEST_DIR / "mn_hydrogen_and_steel"
 
     tech_config = load_tech_yaml(example_case_dir / "tech_config.yaml")
     plant_config = load_plant_yaml(example_case_dir / "plant_config.yaml")
@@ -255,7 +255,7 @@ def test_modified_lcoe_calc():
 @pytest.mark.regression
 def test_lcoe_with_selected_technologies():
     # Set up paths
-    example_case_dir = EXAMPLE_DIR / "hybrid_to_steel/mn_hydrogen_and_steel"
+    example_case_dir = INTEGRATION_TEST_DIR / "mn_hydrogen_and_steel"
 
     tech_config = load_tech_yaml(example_case_dir / "tech_config.yaml")
     plant_config = load_plant_yaml(example_case_dir / "plant_config.yaml")
