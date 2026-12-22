@@ -1,9 +1,5 @@
 import os
-import shutil
 
-import pytest
-
-from h2integrate import ROOT_DIR
 from h2integrate.resource.utilities.nlr_developer_api_keys import get_nlr_developer_api_credential
 
 # ruff: disable[F401]
@@ -17,18 +13,6 @@ from test.conftest import (
 
 
 # ruff: enable[F401]
-
-
-@pytest.fixture(scope="function")
-def temp_copy_of_data(temp_dir, data_folder, resource_data_folder, monkeypatch):  # noqa: F811
-    source_parent = ROOT_DIR.parent / "test/integration"
-    original = source_parent / data_folder
-    shutil.copytree(original, temp_dir / data_folder, dirs_exist_ok=True)
-    if resource_data_folder is not None:
-        secondary = source_parent / data_folder
-        shutil.copytree(secondary, temp_dir / resource_data_folder, dirs_exist_ok=True)
-    monkeypatch.chdir(temp_dir / data_folder)
-    return temp_dir / data_folder
 
 
 def pytest_sessionstart(session):
