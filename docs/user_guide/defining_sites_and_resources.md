@@ -142,8 +142,10 @@ Some examples whose plant configurations define a single site with a single reso
 .. minigallery::
 
    ../examples/getting_started/run_wind_electrolyzer.py
-   ../examples/chemicals/run_co2h_methanol_doc.py
 ```
+
+Additionally, configured models are available in our integration tests
+[`test/integration/co2h_methanol_doc/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/co2h_methanol_doc).
 
 ### Single site with multiple resources
 If multiple technologies (named `"wind"` and `"solar"` in this example) require resource data from the same location, then the `sites` configuration and `site_to_tech_connections` may look like:
@@ -177,8 +179,10 @@ Some examples that define a single site with multiple resources are:
 
    ../examples/hybrid_to_steel/run_onshore_steel.py
    ../examples/chemicals/run_texas_ammonia.py
-   ../examples/chemicals/run_co2h_methanol.py
 ```
+
+Additionally, configured models are available in our integration tests
+[`test/integration/co2h_methanol/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/co2h_methanol).
 
 ### Multiple sites with resources
 If multiple technologies, named `"distributed_wind_plant"` and `"utility_wind_plant"` in this example (examples/26_floris), require resource data from different locations, then the `sites` configuration and `site_to_tech_connections` may look like:

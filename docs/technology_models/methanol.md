@@ -11,15 +11,10 @@ Methanol is an essential precursor to many chemicals, and is also used as a fuel
 
 This modeling is further documented in a journal publication by [Martin et al.](https://doi.org/10.1021/acs.est.4c02589)
 
-```{eval-rst}
-.. minigallery::
-
-   ../examples/chemicals/run_co2h_methanol.py
-   ../examples/chemicals/run_co2h_methanol_doc.py
-   ../examples/chemicals/run_smr_methanol.py
-```
 
 ## Registered models and configuration
+
+To view working models, please see the `co2h_methanol`, `co2h_methanol_doc`, and `smr_methanol` data folders in `test/integration/`.
 
 | Route | Performance model | Cost model | Finance model |
 |---|---|---|---|

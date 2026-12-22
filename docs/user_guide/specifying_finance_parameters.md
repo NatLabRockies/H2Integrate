@@ -121,8 +121,10 @@ Examples:
 .. minigallery::
 
    ../examples/chemicals/run_texas_ammonia.py
-   ../examples/chemicals/run_co2h_methanol.py
 ```
+
+Additionally, configured models are available in our integration tests
+[`test/integration/co2h_methanol/`]([https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/co2h_methanol).
 
 ```{note}
 Within `finance_groups`, the `commodity`, `finance_model`, and `model_inputs` may be placed under a named key for the finance group and indented one level deeper. This structure is optional when only a single finance model is used, but it is supported for consistency with the format required when specifying multiple finance models (see [Specifying Multiple Finance Groups](finparams:multimodelsubgroups)).
