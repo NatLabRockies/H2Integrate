@@ -219,5 +219,5 @@ Some examples that define multiple sites with resources are:
 ```{eval-rst}
 .. minigallery::
 
-   ../examples/hybrid_to_steel/run_wind_solar_electrolyzer.py
+   ../examples/getting_started/run_wind_solar_electrolyzer.py
 ```
