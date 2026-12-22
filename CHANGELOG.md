@@ -57,6 +57,7 @@
 - Adds a context manager to temporarily change directories [PR 1026](https://github.com/NatLabRockies/H2Integrate/pull/1026)
 - Constrains NREL-PySAM to 7.x pending PySAM 8 compatibility work. [PR 1026](https://github.com/NatLabRockies/H2Integrate/pull/1026)
 - Added `load_profast_from_config` to rebuild and re-run a ProFAST object from a config saved with `save_profast_config` and choose whether or not to run a solve (to get LCO). Outputs the profast object for plotting and also outputs some basic results from the profast run. [PR 1001](https://github.com/NatLabRockies/H2Integrate/pull/1001)
+- Sped up `ShellTubeHXPerformanceModel` by more than 99% (a year of hourly timesteps drops from about 16 minutes to about 1-2 seconds) by solving all timesteps at once with SciPy's vectorized `find_root` and a vectorized segment march, and by looking up liquid properties from spline tables of CoolProp data with an exact CoolProp fallback. Results agree with the previous implementation to about 1e-7 relative. [PR TBD](https://github.com/NatLabRockies/H2Integrate/pull/TBD)
 - Added a runtime setup guard on the root OpenMDAO group so executing `run_model()`, `run_driver()`, or `final_setup()` requires a successful `H2IntegrateModel.setup()` call. [PR 1025](https://github.com/NatLabRockies/H2Integrate/pull/1025)
 - Documented VS Code exception breakpoint settings for debugging tests with lazy imports. [PR TBD](https://github.com/NatLabRockies/H2Integrate/pull/TBD)
 
