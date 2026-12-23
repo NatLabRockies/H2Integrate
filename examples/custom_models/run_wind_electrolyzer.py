@@ -14,8 +14,8 @@ from h2integrate import EXAMPLE_DIR, H2IntegrateModel
 from h2integrate.core.file_utils import temp_chdir
 
 
-top_level_fpath = EXAMPLE_DIR / "getting_started"
-data_path = top_level_fpath / "data/wind_electrolyzer"
+top_level_fpath = EXAMPLE_DIR / "custom_models"
+data_path = top_level_fpath / "wind_electrolyzer"
 
 # Run H2I in the data folder to ensure the output SQL file is saved to the data directory
 with temp_chdir(data_path):

@@ -42,7 +42,7 @@ except UserWarning as e:
 
 # Step 1
 new_csv_filename = check_file_format_for_csv_generator(
-    csv_config_fn,
+    example_path / csv_config_fn,
     driver_config,
     check_only=False,
     overwrite_file=False,
@@ -61,5 +61,6 @@ print(f"New parameter sweep driver CSV file: {new_csv_filename}")
 config["driver_config"] = driver_config
 
 # Rerun the model
-model = H2IntegrateModel(config)
-model.run()
+with temp_chdir(example_path):
+    model = H2IntegrateModel(config)
+    model.run()

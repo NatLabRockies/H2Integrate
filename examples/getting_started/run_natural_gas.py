@@ -16,7 +16,7 @@ from h2integrate.core.file_utils import temp_chdir
 
 # Create and run an H2Integrate model
 with temp_chdir(EXAMPLE_DIR / "getting_started/natural_gas"):
-    h2i = H2IntegrateModel(EXAMPLE_DIR / "natgas.yaml")
+    h2i = H2IntegrateModel("natgas.yaml")
     h2i.run()
 
 # Post-process the results

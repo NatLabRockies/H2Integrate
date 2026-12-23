@@ -35,17 +35,18 @@ with temp_chdir(data_path):
 model.post_process()
 
 # Save all timeseries data to a csv file
-timeseries_data = save_case_timeseries_as_csv(model.recorder_path)
+with temp_chdir(data_path):
+    timeseries_data = save_case_timeseries_as_csv(model.recorder_path)
 
-# Get a subset of timeseries data
-vars_to_save = [
-    "electrolyzer.hydrogen_out",
-    "combiner.electricity_out",
-    "ammonia.ammonia_out",
-    "h2_storage.hydrogen_out",
-]
+    # Get a subset of timeseries data
+    vars_to_save = [
+        "electrolyzer.hydrogen_out",
+        "combiner.electricity_out",
+        "ammonia.ammonia_out",
+        "h2_storage.hydrogen_out",
+    ]
 
-# Don't save subset of timeseries to a csv file using save_to_file=False
-timeseries_data = save_case_timeseries_as_csv(
-    model.recorder_path, vars_to_save=vars_to_save, save_to_file=False
-)
+    # Don't save subset of timeseries to a csv file using save_to_file=False
+    timeseries_data = save_case_timeseries_as_csv(
+        model.recorder_path, vars_to_save=vars_to_save, save_to_file=False
+    )
