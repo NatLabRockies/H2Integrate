@@ -61,7 +61,7 @@ source_suffix = {
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This patterns also effect to html_static_path and html_extra_path
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "jupyter_execute", "auto_examples/**/*.py"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "jupyter_execute"]
 
 # The name of the Pygments (syntax highlighting) style to use.
 pygments_style = "sphinx"
@@ -166,9 +166,6 @@ autoclass_content = "both"
 
 # -- Options for Sphinx Gallery --------------------------------------------------------------------
 
-from docs.sphinxext.gallery_order import preserve_order, subsection_order
-
-
 sphinx_gallery_conf = {
     "examples_dirs": ["../examples"],
     "gallery_dirs": ["auto_examples"],
@@ -182,7 +179,9 @@ sphinx_gallery_conf = {
         # "../examples/advanced",
         # "*",
     ],
-    "minigallery_sort_order": preserve_order,
-    "within_subsection_order": subsection_order,
+    "minigallery_sort_order": "docs.sphinxext.gallery_order.preserve_order",
+    "within_subsection_order": "docs.sphinxext.gallery_order.subsection_order",
     "parallel": True,
+    "plot_gallery": True,
+    "filename_pattern": "/run_",
 }
