@@ -319,7 +319,9 @@ def test_ammonia_synloop_example(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("05_wind_h2_opt", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("design_studies/wind_h2_opt", None)]
+)
 def test_wind_h2_opt_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
@@ -1591,13 +1593,13 @@ def test_windard_pv_battery_dispatch_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("20_solar_electrolyzer_doe", None)]
+    "example_folder,resource_example_folder", [("design_studies/solar_electrolyzer_doe", None)]
 )
 def test_csvgen_parameter_sweep(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     with pytest.raises(UserWarning) as excinfo:
-        model = H2IntegrateModel(example_folder / "20_solar_electrolyzer_doe.yaml")
+        model = H2IntegrateModel(example_folder / "solar_electrolyzer_doe.yaml")
     assert "There may be issues with the csv file csv_doe_cases.csv" in str(excinfo.value)
 
     from h2integrate import write_yaml
@@ -1620,11 +1622,11 @@ def test_csvgen_parameter_sweep(subtests, temp_copy_of_example):
 
     # save the updated driver to a new file
     new_driver_fpath = example_folder / "driver_config_test.yaml"
-    new_toplevel_fpath = example_folder / "20_solar_electrolyzer_doe_test.yaml"
+    new_toplevel_fpath = example_folder / "solar_electrolyzer_doe_test.yaml"
     write_yaml(driver_config, new_driver_fpath)
 
     # update the driver config filename in the top-level config
-    main_config = load_yaml("20_solar_electrolyzer_doe.yaml")
+    main_config = load_yaml("solar_electrolyzer_doe.yaml")
     main_config["driver_config"] = new_driver_fpath.name
 
     # save the updated top-level config file to a new file
@@ -1737,18 +1739,20 @@ def test_csvgen_parameter_sweep(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("22_site_doe", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("design_studies/solar_site_doe", None)]
+)
 def test_sweeping_solar_sites_doe(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create the model
-    model = H2IntegrateModel(example_folder / "22_solar_site_doe.yaml")
+    model = H2IntegrateModel(example_folder / "solar_site_doe.yaml")
 
     # Run the model
     model.run()
 
     # Specify the filepath to the sql file, the folder and filename are in the driver_config
-    sql_fpath = example_folder / "ex_22_out" / "cases.sql"
+    sql_fpath = example_folder / "ex_out" / "cases.sql"
 
     # load the cases
     cr = om.CaseReader(sql_fpath)
@@ -2507,18 +2511,20 @@ def test_iron_electrowinning_example(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("27_site_doe_diff", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("design_studies/wind_solar_site_doe", None)]
+)
 def test_sweeping_different_resource_sites_doe(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create the model
-    model = H2IntegrateModel(example_folder / "27_wind_solar_site_doe.yaml")
+    model = H2IntegrateModel(example_folder / "wind_solar_site_doe.yaml")
 
     # # Run the model
     model.run()
 
     # Specify the filepath to the sql file, the folder and filename are in the driver_config
-    sql_fpath = example_folder / "ex_27_out" / "cases.sql"
+    sql_fpath = example_folder / "ex_out" / "cases.sql"
 
     # load the cases
     cr = om.CaseReader(sql_fpath)

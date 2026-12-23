@@ -1,7 +1,7 @@
 description: Driver config for CSVGen parameter sweep
 name: driver_config
 general:
-  folder_output: ex_20_out
+  folder_output: ex_out
   create_om_reports: true
 driver:
   parameter_sweep:

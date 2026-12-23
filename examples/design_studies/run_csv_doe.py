@@ -6,22 +6,26 @@ Minimal working example from the parameter sweep user guide docs.
 
 Longer Description.
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["solar", "hydrogen", "electrolyzer", "pysam", "goes-aggregated", "resource", "optimization"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
 from h2integrate.core.dict_utils import update_defaults
-from h2integrate.core.file_utils import load_yaml, check_file_format_for_csv_generator
+from h2integrate.core.file_utils import load_yaml, temp_chdir, check_file_format_for_csv_generator
 
 
 # Load the configurations and run the model
-example_path = EXAMPLE_DIR / "20_solar_electrolyzer_doe"
-config = load_yaml(example_path / "20_solar_electrolyzer_doe.yaml")
+example_path = EXAMPLE_DIR / "design_studies/solar_electrolyzer_doe"
+config = load_yaml(example_path / "solar_electrolyzer_doe.yaml")
 
 driver_config = load_yaml(example_path / config["driver_config"])
 csv_config_fn = driver_config["driver"]["parameter_sweep"]["filename"]
 
 try:
-    model = H2IntegrateModel(config)
-    model.run()
+    with temp_chdir(example_path):
+        model = H2IntegrateModel(config)
+        model.run()
 except UserWarning as e:
     print(f"Caught UserWarning: {e}")
 
