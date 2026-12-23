@@ -711,7 +711,7 @@ def test_validate_interconnections_demand_component_not_counted_as_destination(s
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("07_run_of_river_plant", None)]
+    "example_folder,resource_example_folder", [("custom_models/run_of_river_plant", None)]
 )
 def test_custom_resource_model(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
@@ -1154,17 +1154,17 @@ def test_no_resource_connection_error_resource_to_multiple_techs(temp_dir):
 @pytest.mark.unit
 def test_reports_turned_off(temp_dir):
     # Path to the original config files in the example directory
-    orig_plant_config = EXAMPLE_DIR / "07_run_of_river_plant" / "plant_config.yaml"
-    orig_driver_config = EXAMPLE_DIR / "07_run_of_river_plant" / "driver_config.yaml"
-    orig_tech_config = EXAMPLE_DIR / "07_run_of_river_plant" / "tech_config.yaml"
-    orig_highlevel_yaml = EXAMPLE_DIR / "07_run_of_river_plant" / "07_run_of_river.yaml"
-    orig_csv = EXAMPLE_DIR / "07_run_of_river_plant" / "river_data.csv"
+    orig_plant_config = EXAMPLE_DIR / "custom_models/run_of_river_plant" / "plant_config.yaml"
+    orig_driver_config = EXAMPLE_DIR / "custom_models/run_of_river_plant" / "driver_config.yaml"
+    orig_tech_config = EXAMPLE_DIR / "custom_models/run_of_river_plant" / "tech_config.yaml"
+    orig_highlevel_yaml = EXAMPLE_DIR / "custom_models/run_of_river_plant" / "run_of_river.yaml"
+    orig_csv = EXAMPLE_DIR / "custom_models/run_of_river_plant" / "river_data.csv"
 
     # Create temporary config files
     temp_plant_config = temp_dir / "temp_plant_config.yaml"
     temp_driver_config = temp_dir / "temp_driver_config.yaml"
     temp_tech_config = temp_dir / "temp_tech_config.yaml"
-    temp_highlevel_yaml = temp_dir / "temp_07_run_of_river.yaml"
+    temp_highlevel_yaml = temp_dir / "temp_run_of_river.yaml"
     temp_csv = temp_dir / "river_data.csv"
 
     # Copy the original config files to temp files

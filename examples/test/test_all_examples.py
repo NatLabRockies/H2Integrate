@@ -421,7 +421,9 @@ def test_wind_h2_opt_example(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("06_custom_tech", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("custom_models/wind_paper", None)]
+)
 def test_paper_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
@@ -633,13 +635,13 @@ def test_splitter_wind_doc_h2_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("07_run_of_river_plant", None)]
+    "example_folder,resource_example_folder", [("custom_models/run_of_river_plant", None)]
 )
 def test_hydro_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "07_run_of_river.yaml")
+    model = H2IntegrateModel(example_folder / "run_of_river.yaml")
 
     # Run the model
     model.run()

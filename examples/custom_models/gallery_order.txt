@@ -1,1 +1,3 @@
+run_wind_paper
 run_wind_electrolyzer
+run_river

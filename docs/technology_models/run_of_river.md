@@ -105,7 +105,8 @@ Please check the site information to ensure that the site you selected has disch
 ## Using the downloaded river data
 
 Now that you have the river data, you can use it in H2Integrate.
-Follow the `07_run_of_river_plant` example script and yaml files to see how to use the river data in H2Integrate.
+Follow the [`custom_models/run_of_river_plant`](../auto_examples/custom_models/run_river)
+example script and yaml files to see how to use the river data in H2Integrate.
 
 You will need to specify the path to the downloaded river data file in the `plant_config` yaml and also specify the resource being used for the river technology model in the `tech_config` yaml.
 Also within the `tech_config` yaml, you can set the performance and cost parameters for the hydroelectric plant.
@@ -113,3 +114,9 @@ Also within the `tech_config` yaml, you can set the performance and cost paramet
 For additional information regarding hydropower technology and performance see
 [New Stream-reach Development: A Comprehensive Assessment of Hydropower Energy Potential in the United States](https://info.ornl.gov/sites/publications/Files/Pub46481.pdf) and
 for relevant performance and cost assumptions see the [Annual Technology Baseline - Hydropower](https://atb.nlr.gov/electricity/2024/hydropower).
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/custom_models/run_river.py
+```

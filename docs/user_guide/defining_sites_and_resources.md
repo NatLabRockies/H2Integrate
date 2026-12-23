@@ -137,7 +137,6 @@ site_to_tech_connections: [
 
 Some examples whose plant configurations define a single site with a single resource:
 
-- `examples/07_run_of_river_plant/plant_config.yaml`
 - `examples/10_electrolyzer_om/plant_config.yaml`
 - `examples/14_wind_hydrogen_dispatch/inputs/plant_config.yaml`
 - `examples/design_studies/solar_site_doe/plant_config.yaml`
@@ -146,6 +145,7 @@ Some examples whose plant configurations define a single site with a single reso
 .. minigallery::
 
    ../examples/getting_started/run_wind_electrolyzer.py
+   ../examples/custom_models/run_river.py
 ```
 
 Additionally, configured models are available in our integration tests
