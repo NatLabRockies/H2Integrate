@@ -130,10 +130,10 @@ A shared cost model for both EAF variants, calibrated to decarbSTEEL v5 with cos
 
 ## Example configurations
 
-Two example configurations are included under `examples/21_iron_examples/iron_cmu/`:
+Two example configurations are included in the integration tests:
 
-- **`scrap_only/`** - a scrap-charged EAF with all required feedstocks and the `CMUElectricArcFurnaceCostModel`.
-- **`dri/`** - a DRI + scrap EAF with an additional sponge iron feedstock, using BF-grade pellets with hot charging.
+- [`iron_cmu_dri`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/iron_cmu_dri): a DRI + scrap EAF with an additional sponge iron feedstock, using BF-grade pellets with hot charging.
+- [`iron_cmu_scrap_only`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/iron_cmu_scrap_only): a scrap-charged EAF with all required feedstocks and the `CMUElectricArcFurnaceCostModel`.
 
 ## References
 

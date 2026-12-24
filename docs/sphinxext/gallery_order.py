@@ -11,60 +11,6 @@ from sphinx_gallery.sorting import ExplicitOrder
 
 logger = sphinx_logging.getLogger(__name__)
 
-# Gallery sections shall be displayed in the following order.
-# Non-matching sections are inserted at the unsorted position
-
-examples_dir_order = [
-    # basic demonstration of concepts
-    # hybrid generation feeding a downstream product
-    "../examples/01_onshore_steel_mn",
-    "../examples/15_wind_solar_electrolyzer",
-    "../examples/02_texas_ammonia",
-    "../examples/03_methanol",
-    "../examples/12_ammonia_synloop",
-    # product chains
-    # studies: design optimization, parameter/site sweeps, sizing, several cases in sequence
-    "../examples/05_wind_h2_opt",
-    "../examples/20_solar_electrolyzer_doe",
-    "../examples/22_site_doe",
-    "../examples/27_site_doe_diff",
-    # controllers
-    "../examples/13_dispatch_for_electrolyzer",
-    "../examples/14_wind_hydrogen_dispatch",
-    "../examples/18_pyomo_heuristic_dispatch",
-    "../examples/19_simple_dispatch",
-    "../examples/30_pyomo_optimized_dispatch",
-    "../examples/33_peak_load_management_heuristics",
-    "../examples/34_plm_optimized_dispatch",
-    "../examples/35_system_level_control",
-    # demand, combiners and splitters, grid buy and sell, feedstocks
-    "../examples/16_natural_gas",
-    "../examples/23_solar_wind_ng_demand",
-    "../examples/24_solar_battery_grid",
-    # user-defined models
-    "../examples/06_custom_tech",
-    "../examples/08_wind_electrolyzer",
-    # simulation modes
-    # post-processing
-    # miscellaneous
-    "../examples/04_geo_h2",
-    "../examples/07_run_of_river_plant",
-    "../examples/09_co2",
-    "../examples/10_electrolyzer_om",
-    "../examples/17_splitter_wind_doc_h2",
-    # "../examples/21_iron_examples",
-    "../examples/25_sizing_modes",
-    "../examples/26_floris",
-    "../examples/29_wind_ard",
-    "../examples/31_tidal",
-    "../examples/32_multivariable_streams",
-    "../examples/36_nuclear_reactor_htse",
-    "../examples/37_paper_mill",
-    "*",  # TODO: iron examples break for unknown reasons, fix this during example reorg
-]
-
-folder_lists = [*examples_dir_order]  # placeholder in case we decide to add other structures
-
 
 class ExampleSorter(ExplicitOrder):
     """Explicit class ordering that reads the order of examples from a subfolder's
@@ -144,7 +90,6 @@ class ExampleSorter(ExplicitOrder):
 
 
 # Provide the above classes for use in conf.py
-section_order = folder_lists
 subsection_order = ExampleSorter
 
 _preserve_count = itertools.count()

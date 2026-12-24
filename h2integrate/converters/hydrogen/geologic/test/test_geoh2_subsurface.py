@@ -11,7 +11,7 @@ from h2integrate.converters.hydrogen.geologic.templeton_serpentinization import 
 
 PLANT_LIFE = 20
 N_TIMESTEPS = 8760
-# Matches the stimulated case in examples/04_geo_h2
+# Matches the stimulated case in test/integration/geo_h2
 STIMULATED_H2_RATE = 155.03934945719536  # kg/h
 
 

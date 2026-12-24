@@ -211,7 +211,7 @@ Alternatively, mini galleries can be produced to highlight one or more related e
 .. minigallery::
 
    ../examples/08_wind_electrolyzer/run_wind_electrolyzer.py
-   ../examples/15_wind_solar_electrolyzer/run_wind_solar_electrolyzer.py
+   ../examples/getting_started/run_wind_solar_electrolyzer.py
 ```
 ````
 
@@ -219,5 +219,5 @@ Alternatively, mini galleries can be produced to highlight one or more related e
 .. minigallery::
 
    ../examples/08_wind_electrolyzer/run_wind_electrolyzer.py
-   ../examples/15_wind_solar_electrolyzer/run_wind_solar_electrolyzer.py
+   ../examples/getting_started/run_wind_solar_electrolyzer.py
 ```

@@ -7,7 +7,7 @@ import openmdao.api as om
 from pytest import approx
 
 from h2integrate import (
-    EXAMPLE_DIR,
+    INTEGRATION_TEST_DIR,
     H2IntegrateModel,
     load_tech_yaml,
     load_plant_yaml,
@@ -205,7 +205,7 @@ def test_electrolyzer_refurb_results_18_months(subtests, model_configs, temp_dir
 @pytest.mark.regression
 def test_modified_lcoe_calc():
     # Set up paths
-    example_case_dir = EXAMPLE_DIR / "01_onshore_steel_mn"
+    example_case_dir = INTEGRATION_TEST_DIR / "mn_hydrogen_and_steel"
 
     tech_config = load_tech_yaml(example_case_dir / "tech_config.yaml")
     plant_config = load_plant_yaml(example_case_dir / "plant_config.yaml")
@@ -255,7 +255,7 @@ def test_modified_lcoe_calc():
 @pytest.mark.regression
 def test_lcoe_with_selected_technologies():
     # Set up paths
-    example_case_dir = EXAMPLE_DIR / "01_onshore_steel_mn"
+    example_case_dir = INTEGRATION_TEST_DIR / "mn_hydrogen_and_steel"
 
     tech_config = load_tech_yaml(example_case_dir / "tech_config.yaml")
     plant_config = load_plant_yaml(example_case_dir / "plant_config.yaml")
@@ -744,7 +744,9 @@ def test_parameter_validation_duplicate_parameters():
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("19_simple_dispatch", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("getting_started/simple_dispatch", None)]
+)
 def test_save_profast_file_with_multi_finance_groups(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
     tech_config = load_tech_yaml(example_folder / "tech_config.yaml")
@@ -843,7 +845,9 @@ def test_save_profast_file_with_multi_finance_groups(subtests, temp_copy_of_exam
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("19_simple_dispatch", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("getting_started/simple_dispatch", None)]
+)
 def test_save_profast_folder_with_multi_finance_groups(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
     tech_config = load_tech_yaml(example_folder / "tech_config.yaml")

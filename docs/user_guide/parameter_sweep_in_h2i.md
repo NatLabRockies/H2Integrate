@@ -24,7 +24,7 @@ If you see "DOE" or "Design of Experiments" in OpenMDAO documentation, it refers
 
 The parameter sweep is configured through the `driver_config.yaml` file, which defines the sweep settings, design variables, constraints, and objective functions.
 Detailed information on setting up the `driver_config.yaml` file can be found in the
-[user guide](https://h2integrate.readthedocs.io/en/latest/user_guide/design_optimization_in_h2i.html).
+[user guide](./design_optimization_in_h2i.md).
 
 ```{tip}
 Parameter sweeps are the **recommended way** to run multiple cases with different design variable values.
@@ -37,7 +37,7 @@ If you need to change technology configuration values (not just design variables
 The driver config file defines the analysis type and the parameter sweep settings.
 For completeness, here is an example of a driver config file for a parameter sweep:
 
-```{literalinclude} ../../examples/22_site_doe/driver_config.yaml
+```{literalinclude} ../../examples/design_studies/solar_site_doe/driver_config.yaml
 :language: yaml
 :linenos: true
 ```
@@ -140,27 +140,27 @@ driver:
 The **filename** input is the filepath to the csv file to read cases from. The first row of the csv file should contain the names of the design variables. The rest of the rows should contain the values of that design variable you want to run (such as `solar.system_capacity_DC` or `electrolyzer.n_clusters`). **The values in the csv file are expected to be in the same units specified for that design variable**.
 
 ```{note}
-You should check the CSV file for potential formatting issues before running a simulation. Use the {py:func}`~h2integrate.core.file_utils.check_file_format_for_csv_generator` function for this check. Usage is shown in the `20_solar_electrolyzer_doe` example.
+You should check the CSV file for potential formatting issues before running a simulation. Use the {py:func}`~h2integrate.core.file_utils.check_file_format_for_csv_generator` function for this check. Usage is shown in the [`design_studies/solar_electrolyzer_doe`](../auto_examples/design_studies/run_csv_doe) example.
 ```
 
 #### Demonstration Using Solar and Electrolyzer Capacities
 
-This `csvgen` generator example reflects the work to produce the `examples/20_solar_electrolyzer_doe`
+This `csvgen` generator example reflects the work to produce the `examples/design_studies/solar_electrolyzer_doe`
 example.
 
-We use the `examples/20_solar_electrolyzer_doe/driver_config.yaml` to run a parameter sweep for
+We use the `examples/design_studies/solar_electrolyzer_doe/driver_config.yaml` to run a parameter sweep for
 varying combinations of solar power and hydrogen electrolyzer capacities.
 
-```{literalinclude} ../../examples/20_solar_electrolyzer_doe/driver_config.yaml
+```{literalinclude} ../../examples/design_studies/solar_electrolyzer_doe/driver_config.yaml
 :language: yaml
 :lineno-start: 4
 :linenos: true
 :lines: 4-26
 ```
 
-The different combinations of solar and electrolyzer capacities are listed in the csv file `examples/20_solar_electrolyzer_doe/csv_doe_cases.csv`:
+The different combinations of solar and electrolyzer capacities are listed in the csv file `examples/design_studies/solar_electrolyzer_doe/csv_doe_cases.csv`:
 
-```{literalinclude} ../../examples/20_solar_electrolyzer_doe/csv_doe_cases.csv
+```{literalinclude} ../../examples/design_studies/solar_electrolyzer_doe/csv_doe_cases.csv
 :language: text
 ```
 
@@ -170,8 +170,8 @@ Next, we'll import the required models and functions to run a parameter sweep.
 # Import necessary methods and packages
 from pathlib import Path
 
-from h2integrate import H2IntegrateModel, load_driver_yaml, write_yaml
-from h2integrate.core.file_utils import check_file_format_for_csv_generator, load_yaml
+from h2integrate import H2IntegrateModel, load_driver_yaml, write_yaml, EXAMPLE_DIR
+from h2integrate.core.file_utils import check_file_format_for_csv_generator, load_yaml, temp_chdir
 from h2integrate.core.dict_utils import update_defaults
 ```
 
@@ -180,17 +180,17 @@ from h2integrate.core.dict_utils import update_defaults
 First, we need to update the relative file references to ensure the demonstration works.
 
 ```{code-cell} ipython3
-EXAMPLE_DIR = Path("../../examples/20_solar_electrolyzer_doe").resolve()
+doe_example_dir = EXAMPLE_DIR / "design_studies/solar_electrolyzer_doe"
 
-config = load_yaml(EXAMPLE_DIR / "20_solar_electrolyzer_doe.yaml")
+config = load_yaml(doe_example_dir / "solar_electrolyzer_doe.yaml")
 
-driver_config = load_yaml(EXAMPLE_DIR / config["driver_config"])
-csv_config_fn = EXAMPLE_DIR / driver_config["driver"]["parameter_sweep"]["filename"]
+driver_config = load_yaml(doe_example_dir / config["driver_config"])
+csv_config_fn = doe_example_dir / driver_config["driver"]["parameter_sweep"]["filename"]
 config["driver_config"] = driver_config
 config["driver_config"]["driver"]["parameter_sweep"]["filename"] = csv_config_fn
 
-config["technology_config"] = load_yaml(EXAMPLE_DIR / config["technology_config"])
-config["plant_config"] = load_yaml(EXAMPLE_DIR / config["plant_config"])
+config["technology_config"] = load_yaml(doe_example_dir / config["technology_config"])
+config["plant_config"] = load_yaml(doe_example_dir / config["plant_config"])
 ```
 
 As-is, the model produces a `UserWarning` that it will not successfully run with the existing
@@ -199,8 +199,9 @@ configuration, as shown below.
 ```{code-cell} ipython3
 :tags: [raises-exception]
 
-model = H2IntegrateModel(config)
-model.run()
+with temp_chdir(doe_example_dir):
+  model = H2IntegrateModel(config)
+  model.run()
 ```
 
 ##### Fixing the bug
@@ -236,7 +237,7 @@ print(new_csv_filename.read_text())
 updated_driver = update_defaults(
   driver_config["driver"],
   "filename",
-  str(EXAMPLE_DIR / new_csv_filename.name),
+  str(doe_example_dir / new_csv_filename.name),
 )
 driver_config["driver"].update(updated_driver)
 
@@ -249,6 +250,13 @@ config["driver_config"] = driver_config
 Now that we've completed the debugging and fixing steps, lets try to run the simulation again but with our new files.
 
 ```{code-cell} ipython3
-model = H2IntegrateModel(config)
-model.run()
+with temp_chdir(doe_example_dir):
+  model = H2IntegrateModel(config)
+  model.run()
+```
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/design_studies/solar_electrolyzer_doe.py
 ```

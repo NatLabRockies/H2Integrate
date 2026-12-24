@@ -100,5 +100,5 @@ electricity and water consumption and prices, labor rate, and overhead to comput
 
 ## Example
 
-[Example 04: Geologic Hydrogen](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/04_geo_h2)
+The [geologic hydrogen integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/geo_h2)
 contains separate configurations for natural and stimulated subsurface hydrogen models.

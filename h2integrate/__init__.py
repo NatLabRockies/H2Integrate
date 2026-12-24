@@ -7,6 +7,7 @@ EXAMPLE_DIR = ROOT_DIR.parent / "examples"
 RESOURCE_DEFAULT_DIR = ROOT_DIR.parent / "resource_files"
 FEEDSTOCK_DEFAULT_DIR = RESOURCE_DEFAULT_DIR / "feedstock_files"
 H2I_LIBRARY_DIR = ROOT_DIR.parent / "library"
+INTEGRATION_TEST_DIR = ROOT_DIR.parent / "test/integration"
 
 # isort: off
 from h2integrate.core.h2integrate_model import H2IntegrateModel

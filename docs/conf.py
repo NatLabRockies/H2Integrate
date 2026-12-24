@@ -166,14 +166,22 @@ autoclass_content = "both"
 
 # -- Options for Sphinx Gallery --------------------------------------------------------------------
 
-from docs.sphinxext.gallery_order import section_order, preserve_order, subsection_order
-
-
 sphinx_gallery_conf = {
     "examples_dirs": ["../examples"],
     "gallery_dirs": ["auto_examples"],
-    "minigallery_sort_order": preserve_order,
-    "subsection_order": section_order,
-    "within_subsection_order": subsection_order,
+    "subsection_order": [
+        "../examples/getting_started",
+        "../examples/chemicals",  # TODO: remove
+        "../examples/design_studies",
+        "../examples/custom_models",
+        # "../examples/system_level_control",
+        "../examples/misc_tools",
+        # "../examples/advanced",
+        # "*",
+    ],
+    "minigallery_sort_order": "docs.sphinxext.gallery_order.preserve_order",
+    "within_subsection_order": "docs.sphinxext.gallery_order.subsection_order",
     "parallel": True,
+    "plot_gallery": True,
+    "filename_pattern": "/run_",
 }

@@ -46,15 +46,18 @@ site_to_tech_connections: [
 - **resource_name**: Name of the resource model outputting the resource data. This can be any name defined by the user ('wind_resource' is the name of the resource model in the above example).
 - **tech_name**: Name of the technology receiving the input resource data. This should be the name of a technology defined in the technology configuration file (the technology is named 'wind' in the above example).
 - **variable_name**: The resource variable name to pass from the site to the technology, this entry is not user defined. The variable names for different resource and corresponding technology models are:
-    - "wind_resource_data" for wind technology models and wind resource models
-    - "solar_resource_data" for solar technology models and solar resource models
-    - "discharge" for river resource models and water power technology models
+  - "wind_resource_data" for wind technology models and wind resource models
+  - "solar_resource_data" for solar technology models and solar resource models
+  - "discharge" for river resource models and water power technology models
 
 ### Connecting Site Data to Technologies
-Some technologies may have calculations that depend on the latitude and longitude of the site but not require resource data (for example, the `LinearDistanceCostModel` used in Example 22 `22_site_doe`). Length-3 connections are still used to connect site location information to a technology and are similar to length-3 connections in `technology_interconnections`, which is documented [here](#connecting_technologies:overview).
+
+Some technologies may have calculations that depend on the latitude and longitude of the site but not require resource data (for example, the `LinearDistanceCostModel` used in the [solar site DOE example](../auto_examples/design_studies/run_solar_site_doe)). Length-3 connections are still used to connect site location information to a technology and are similar to length-3 connections in `technology_interconnections`, which is documented [here](#connecting_technologies:overview).
 
 #### 3-element connections (direct connections)
+
 ##### Same shared location names
+
 ```yaml
 site_to_tech_connections:
 # connect the latitude and longitude from site_name to destination_tech
@@ -67,6 +70,7 @@ site_to_tech_connections:
 - **latitude** and **longitude**: The location parameters to connect from the site to the technology
 
 ##### Different shared parameter names
+
 ```yaml
 site_to_tech_connections:
   - ["site_name", "destination_tech", ["latitude", "dest_latitude_parameter"]]
@@ -106,7 +110,12 @@ sites:
 ```
 
 Some examples that define a single site without resource data are:
-- `examples/03_methanol/smr/plant_config_smr.yaml`
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/chemicals/run_smr_methanol.py
+```
 
 ### Single site with a single resource
 If a single technology (named `"wind"` in this example) requires resource data, then the `sites` configuration and `site_to_tech_connections` may look like:
@@ -126,13 +135,21 @@ site_to_tech_connections: [
 ]
 ```
 
-Some examples that define a single site with a single resource are:
-- `examples/03_methanol/co2_hydrogenation_doc/plant_config_co2h.yaml`
-- `examples/07_run_of_river_plant/plant_config.yaml`
-- `examples/08_wind_electrolyzer/plant_config.yaml`
-- `examples/10_electrolyzer_om/plant_config.yaml`
-- `examples/14_wind_hydrogen_dispatch/inputs/plant_config.yaml`
-- `examples/22_site_doe/plant_config.yaml`
+Some examples whose plant configurations define a single site with a single resource:
+
+- [Electrolyzer O&M integration test]((https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/electrolyzer_om))
+- [Wind hydrogen dispatch integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/wind_hydrogen_dispatch)
+- `examples/design_studies/solar_site_doe/plant_config.yaml`
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/getting_started/run_wind_electrolyzer.py
+   ../examples/custom_models/run_river.py
+```
+
+Additionally, configured models are available in our integration tests
+[`test/integration/co2h_methanol_doc/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/co2h_methanol_doc).
 
 ### Single site with multiple resources
 If multiple technologies (named `"wind"` and `"solar"` in this example) require resource data from the same location, then the `sites` configuration and `site_to_tech_connections` may look like:
@@ -158,10 +175,19 @@ site_to_tech_connections: [
 ```
 
 Some examples that define a single site with multiple resources are:
-- `examples/01_onshore_steel_mn/plant_config.yaml`
-- `examples/02_texas_ammonia/plant_config.yaml`
-- `examples/03_methanol/co2_hydrogenation/plant_config_co2h.yaml`
-- `examples/23_solar_wind_ng_demand/plant_config.yaml`
+
+- [Wind, solar, and natural gas with flexible demand integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/solar_wind_ng_demand)
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/chemicals/run_texas_ammonia.py
+```
+
+Additionally, configured models are available in our integration tests:
+
+- [`test/integration/co2h_methanol/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/co2h_methanol)
+- [`test/integration/mn_hydrogen_and_steel/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/mn_hydrogen_and_steel)
 
 ### Multiple sites with resources
 If multiple technologies, named `"distributed_wind_plant"` and `"utility_wind_plant"` in this example (examples/26_floris), require resource data from different locations, then the `sites` configuration and `site_to_tech_connections` may look like:
@@ -191,6 +217,11 @@ site_to_tech_connections: [
 ```
 
 Some examples that define multiple sites with resources are:
-- `examples/15_wind_solar_electrolyzer/plant_config.yaml`
 - `examples/26_floris/plant_config.yaml`
-- `examples/27_site_doe_diff/plant_config.yaml`
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/getting_started/run_wind_solar_electrolyzer.py
+   ../examples/design_studies/run_wind_solar_site_doe.py
+```

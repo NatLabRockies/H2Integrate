@@ -35,7 +35,9 @@ def recorded_case(temp_copy_of_example_module_scope):
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("19_simple_dispatch", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("getting_started/simple_dispatch", None)]
+)
 def test_summarize_case(recorded_case, subtests):
     case = list(om.CaseReader(str(recorded_case)).get_cases())[0]
     values, units = summarize_case(case, return_units=True)
@@ -59,7 +61,9 @@ def test_file_not_found(tmp_path):
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("19_simple_dispatch", None)])
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("getting_started/simple_dispatch", None)]
+)
 def test_convert_summary(recorded_case, subtests):
     csv_path = recorded_case.with_suffix(".csv")
     result = convert_sql_to_csv_summary(str(recorded_case), save_to_file=False)

@@ -24,7 +24,9 @@ def plant_config():
             "resources": {
                 "river_resource": {
                     "resource_parameters": {
-                        "filename": EXAMPLE_DIR / "07_run_of_river_plant" / "river_data.csv"
+                        "filename": EXAMPLE_DIR
+                        / "custom_models/run_of_river_plant"
+                        / "river_data.csv"
                     }
                 }
             }

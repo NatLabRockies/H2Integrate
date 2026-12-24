@@ -75,21 +75,28 @@ finance_parameters:
 ```
 
 Outputs are named:
+
 ```
 finance_subgroup_default.<finance_model_output>
 ```
 
-Examples:
-- [Example 7](https://github.com/NatLabRockies/H2Integrate/blob/develop/examples/07_run_of_river_plant/plant_config.yaml)
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/custom_models/run_river.py
+```
 
 
 (finparams:singlemodelsubgroups)=
 ### Single finance model with subgroups
+
 If `finance_groups` contains a single model definition, you may split technologies into multiple subgroups. Each subgroup defines its own `commodity` and list of `technologies` but uses the shared finance model.
 
 In this case you see that the commodity is not defined within the `finance_groups` and is instead defined within the `finance_subgroups`. In this example there are two separate financial calculations one for `subgroup_a`, which is for the hydrogen commodity and one for `subgroup_b`, which is for the ammonia commodity and includes the "electrolyzer" and "asu". If you had additional technologies in your `tech_config` besides those, they would have to be included in the `finance_subgroups` to be included in the financial calculations.
 
 General format:
+
 ```yaml
 finance_parameters:
   finance_groups:
@@ -106,17 +113,22 @@ finance_parameters:
       technologies: ["electrolyzer", "asu"]
 ```
 
-Outputs are named:
-```
-finance_subgroup_<subgroup_name>.<finance_model_output>
-```
+Outputs are named: `finance_subgroup_<subgroup_name>.<finance_model_output>`
 
 Examples:
-- [Example 02](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/02_texas_ammonia/plant_config.yaml)
-- [Example 03 - CO2H](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/03_methanol/co2_hydrogenation/plant_config_co2h.yaml)
-- [Example 09 - DOC](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/09_co2/direct_ocean_capture/plant_config.yaml)
+
+- [Direct ocean capture integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/direct_ocean_capture/plant_config.yaml)
   <!-- - [Example 05](/examples/)
   - 11, 12, 13, 14, 15, 17 -->
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/chemicals/run_texas_ammonia.py
+```
+
+Additionally, configured models are available in our integration tests
+[`test/integration/co2h_methanol/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/co2h_methanol).
 
 ```{note}
 Within `finance_groups`, the `commodity`, `finance_model`, and `model_inputs` may be placed under a named key for the finance group and indented one level deeper. This structure is optional when only a single finance model is used, but it is supported for consistency with the format required when specifying multiple finance models (see [Specifying Multiple Finance Groups](finparams:multimodelsubgroups)).
@@ -124,6 +136,7 @@ Within `finance_groups`, the `commodity`, `finance_model`, and `model_inputs` ma
 
 (finparams:multimodelsubgroups)=
 ### Multiple financial models with subgroups
+
 When multiple finance models are needed (e.g., to calculate both NPV and LCOH, or to compare multiple finance cases), multiple finance groups can be defined and assigned to subgroups.
 
 General format:
@@ -149,8 +162,11 @@ finance_parameters:
       finance_groups: ["group_a", "group_b"]
       technologies: ["pipeline", "storage"]
 ```
+
 Output naming:
+
 - If multiple finance groups are in the same subgroup, output names include the subgroup, commodity, description (if provided), and finance group name to avoid collisions in the OpenMDAO framework:
+
 ```
 finance_subgroup_<subgroup_name>.<financial_model_output>_<commodity_desc>_<financial_group>
 finance_subgroup_subgroup_a.LCOH_group_a
@@ -159,9 +175,11 @@ finance_subgroup_subgroup_b.NPV_hydrogen_delivered_group_b
 ```
 
 Examples:
-- [Example 10](https://github.com/NatLabRockies/H2Integrate/blob/develop/examples/10_electrolyzer_om/plant_config.yaml)
+
+- [Electrolyzer O&M integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/electrolyzer_om)
 
 #### Key Behaviors
+
 - If `finance_parameters` is missing --> no finance model is created.
 - If no `finance_subgroups` are defined → a default subgroup containing all technologies is created automatically.
 - Finance groups must not include a key named "default", as this is reserved for internal use.
@@ -170,6 +188,7 @@ Examples:
 
 (fin:commodity_output_streams)=
 ## Using custom output streams for finance calculations
+
 Typically, the finance models use the capacity factor and rated commodity production rate of the technology specified as the `commodity_stream` for the finance calculations.
 
 In some cases, the capacity factor or rated commodity production rate are not available or may not contain the information desired for the finance calculation. Some technologies, such as splitters, don't output the capacity factor or rated commodity production, they just output two timeseries profiles. Other technologies, such as the grid, output the capacity factor based on the electricity bought, but not the electricity sold. Below illustrates how to use a specified timeseries profile for the finance calculations rather than the capacity factor and rated commodity production rate output from the `commodity_stream` technology.
@@ -208,4 +227,8 @@ finance_parameters:
       technologies: [grid]
 ```
 
-- [Example 17](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/17_splitter_wind_doc_h2/plant_config.yaml)
+```{eval-rst}
+.. minigallery::
+
+   ../examples/getting_started/run_splitter_wind_doc_h2.py
+```
