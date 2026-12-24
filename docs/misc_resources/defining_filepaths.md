@@ -21,12 +21,12 @@ The main input files are searched for in H2I in the following order (with exampl
     driver_config: "driver_config.yaml"
     ```
 
-2. Relative to the current working directory (suppose our cwd is `examples/14_wind_hydrogen_dispatch`):
+2. Relative to the current working directory (suppose our cwd is `examples/getting_started/`):
 
     ```yaml
-    plant_config: "inputs/plant_config.yaml"
-    technology_config: "inputs/tech_config.yaml"
-    driver_config: "inputs/driver_config.yaml"
+    plant_config: "wind_solar_electrolyzer/plant_config.yaml"
+    technology_config: "wind_solar_electrolyzer/tech_config.yaml"
+    driver_config: "wind_solar_electrolyzer/driver_config.yaml"
     ```
 
 3. Relative to the H2Integrate root directory:

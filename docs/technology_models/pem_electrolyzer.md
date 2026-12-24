@@ -69,7 +69,7 @@ API references:
 
 - [Example 25: Sizing Modes](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/25_sizing_modes)
   demonstrates the electrolyzer's sizing modes.
-- [Example 13: Dispatch for Electrolyzer](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/13_dispatch_for_electrolyzer)
+- [Dispatch for an electrolyzer integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/dispatch_for_electrolyzer)
   show the model in larger systems.
 - [Onshore steel integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/mn_hydrogen_and_steel) demonstrates the electrolyzer in a larger system.
 

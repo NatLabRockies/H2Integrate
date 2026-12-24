@@ -12,20 +12,22 @@ kernelspec:
 ---
 
 # Demand Demonstration
+
 Different usage of demand components are shown in the following examples:
-- `13_dispatch_for_electrolyzer`: showcases how to set an overall demand for the system and a separate demand for the battery system.
-- `23_solar_wind_ng_demand`: compares usage of the `GenericDemandComponent` and `FlexibleDemandComponent`.
+
+- The [dispatch for an electrolyzer integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/dispatch_for_electrolyzer) showcases how to set an overall demand for the system and a separate demand for the battery system.
+- The [wind, solar, and natural gas with flexible demand integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/solar_wind_ng_demand) compares usage of the `GenericDemandComponent` and `FlexibleDemandComponent`.
 - `24_solar_battery_grid`: highlights how to sell the electricity in excess of the demand to the grid.
 
-This demonstration will focus on the `13_dispatch_for_electrolyzer` example
+This demonstration will focus on the electrolyzer dispatch use case.
 
 ## Electrolyzer load demand
 
-The following example is an expanded form of `examples/13_dispatch_for_electrolyzer`.
+The following example is an expanded form of `test/integration/dispatch_for_electrolyzer`.
 
 The technology interconnections:
 
-```{literalinclude} ../../examples/13_dispatch_for_electrolyzer/plant_config.yaml
+```{literalinclude} ../../test/integration/dispatch_for_electrolyzer/plant_config.yaml
 :language: yaml
 :lineno-start: 16
 :linenos: true
@@ -38,7 +40,7 @@ Which we can visualize using an XDSM diagram:
 
 The electrolyzer system is comprised of 6 stacks, each rated at 10 MW, resulting in a total capacity of 60 MW. The minimum operating point of the electrolyzer (`turndown_ratio`) is 10% of the rated capacity, meaning that the electrolyzer is turned off if there is less than 6 MW of input electricity.
 
-```{literalinclude} ../../examples/13_dispatch_for_electrolyzer/tech_config.yaml
+```{literalinclude} ../../test/integration/dispatch_for_electrolyzer/tech_config.yaml
 :language: yaml
 :lineno-start: 120
 :linenos: true
@@ -51,8 +53,7 @@ We want to dispatch the battery to *keep the electrolyzer on*. We set the demand
 Note: the demand profile for the battery is only used by the battery controller and is not used in the battery performance model for any calculations.
 ```
 
-
-```{literalinclude} ../../examples/13_dispatch_for_electrolyzer/tech_config.yaml
+```{literalinclude} ../../test/integration/dispatch_for_electrolyzer/tech_config.yaml
 :language: yaml
 :lineno-start: 79
 :linenos: true
@@ -61,7 +62,7 @@ Note: the demand profile for the battery is only used by the battery controller 
 
 We don't want to send more electricity to the electrolyzer than the electrolyzer can use. We use the demand component to saturate the electricity generation to the electrolyzer's rated capacity (equal to 60 MW).
 
-```{literalinclude} ../../examples/13_dispatch_for_electrolyzer/tech_config.yaml
+```{literalinclude} ../../test/integration/dispatch_for_electrolyzer/tech_config.yaml
 :language: yaml
 :lineno-start: 112
 :linenos: true
@@ -74,9 +75,9 @@ We initialize and setup the H2I model
 from pathlib import Path
 from matplotlib import pyplot as plt
 
-from h2integrate import H2IntegrateModel, EXAMPLE_DIR, load_tech_yaml, load_plant_yaml, load_driver_yaml
+from h2integrate import H2IntegrateModel, INTEGRATION_TEST_DIR, load_tech_yaml, load_plant_yaml, load_driver_yaml
 
-ex_dir = EXAMPLE_DIR / "13_dispatch_for_electrolyzer"
+ex_dir = INTEGRATION_TEST_DIR / "dispatch_for_electrolyzer"
 tech_config = load_tech_yaml(ex_dir / "tech_config.yaml")
 plant_config = load_plant_yaml(ex_dir / "plant_config.yaml")
 driver_config = load_driver_yaml(ex_dir / "driver_config.yaml")

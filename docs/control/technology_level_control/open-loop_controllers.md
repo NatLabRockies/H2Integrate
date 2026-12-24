@@ -85,30 +85,32 @@ Open `h2i_n2.html` in a browser to explore model groups, components, and variabl
 ```{code-cell} ipython3
 :tags: [remove-input]
 
-from h2integrate import H2IntegrateModel
-import openmdao.api as om
 import os
-
 import html
 from pathlib import Path
+
+import openmdao.api as om
 from IPython.display import HTML, display
 
-# Change to an example directory
-os.chdir("../../../examples/14_wind_hydrogen_dispatch/")
+from h2integrate import H2IntegrateModel, INTEGRATION_TEST_DIR
+from h2integrate.core.file_utils import temp_chdir
 
-# Build and set up the model
-h2i_model = H2IntegrateModel("inputs/h2i_wind_to_h2_storage.yaml")
-h2i_model.setup()
+# Temporarily change to an example directory
+with temp_chdir(INTEGRATION_TEST_DIR / "wind_hydrogen_dispatch/"):
 
-# Write interactive N2 HTML diagram
-om.n2(
-    h2i_model.prob,
-    outfile="h2i_n2.html",
-    display_in_notebook=False, # set to True to display in-line in a notebook
-    show_browser=False, # set to True to open in a browser at run time
-)
+   # Build and set up the model
+   h2i_model = H2IntegrateModel("inputs/h2i_wind_to_h2_storage.yaml")
+   h2i_model.setup()
 
-n2_html = "h2i_n2.html"
+   # Write interactive N2 HTML diagram
+   om.n2(
+      h2i_model.prob,
+      outfile="h2i_n2.html",
+      display_in_notebook=False, # set to True to display in-line in a notebook
+      show_browser=False, # set to True to open in a browser at run time
+   )
+
+n2_html = INTEGRATION_TEST_DIR / "wind_hydrogen_dispatch/h2i_n2.html"
 n2_srcdoc = html.escape(Path(n2_html).read_text(encoding="utf-8"))
 display(
     HTML(
@@ -123,7 +125,7 @@ display(
 
 For examples of how to use the `DemandOpenLoopStorageController` open-loop control framework, see the following:
 
-- `examples/14_wind_hydrogen_dispatch/`
+- [Wind hydrogen dispatch integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/wind_hydrogen_dispatch)
 
 ```{eval-rst}
 .. minigallery::

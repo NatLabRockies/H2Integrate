@@ -26,8 +26,6 @@ HELPER_MODULES = {
 
 # Scripts that need an optional dependency, mapped to the module that must be importable
 OPTIONAL_DEPENDENCIES = {
-    "21_iron_examples/iron_mapping/run_iron.py": "geopandas",
-    "21_iron_examples/iron_mapping/run_plot_locations.py": "geopandas",
     "29_wind_ard/run_windard_pv_battery.py": "ard",
 }
 
@@ -126,15 +124,6 @@ def test_example_script_runs(script, tmp_path):
             5.0,
         ),
         (
-            "23_solar_wind_ng_demand",
-            None,
-            "run_solar_wind_ng_demand.py",
-            "electrical_load_demand.electricity_demand",
-            0,
-            "Baseline Electricity Demand (MW)",
-            100.0,
-        ),
-        (
             "30_pyomo_optimized_dispatch",
             None,
             "run_pyomo_optimized_dispatch.py",
@@ -156,6 +145,44 @@ def test_demand_plot_uses_model_input(
 
     monkeypatch.setattr(plt, "show", lambda: None)
     namespace = runpy.run_path(str(temp_copy_of_example / script), run_name="__main__")
+    demand = namespace["model"].prob.get_val(input_name, units="MW")
+    plotted = next(
+        line.get_ydata() for line in namespace["ax"][axis].lines if line.get_label() == label
+    )
+    plt.close(namespace["fig"])
+
+    with subtests.test("the configured demand profile is unchanged"):
+        np.testing.assert_allclose(demand, np.full(8760, expected))
+    with subtests.test("the plot uses the first 200 values of that profile"):
+        np.testing.assert_allclose(plotted, demand[:200])
+
+
+@pytest.mark.examples
+@pytest.mark.parametrize(
+    "data_folder,resource_data_folder,script,input_name,axis,label,expected",
+    [
+        (
+            "solar_wind_ng_demand",
+            None,
+            "run_solar_wind_ng_demand.py",
+            "electrical_load_demand.electricity_demand",
+            0,
+            "Baseline Electricity Demand (MW)",
+            100.0,
+        ),
+    ],
+)
+def test_demand_plot_uses_model_input_from_int_test(
+    temp_copy_of_integration_data, script, input_name, axis, label, expected, monkeypatch, subtests
+):
+    """Plot the actual demand input and retain the configured example profile."""
+    import matplotlib.pyplot as plt
+
+    if script == "run_pyomo_optimized_dispatch.py" and shutil.which("glpsol") is None:
+        pytest.skip("GLPK executable 'glpsol' is not available in PATH")
+
+    monkeypatch.setattr(plt, "show", lambda: None)
+    namespace = runpy.run_path(str(temp_copy_of_integration_data / script), run_name="__main__")
     demand = namespace["model"].prob.get_val(input_name, units="MW")
     plotted = next(
         line.get_ydata() for line in namespace["ax"][axis].lines if line.get_label() == label

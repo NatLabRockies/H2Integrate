@@ -7,10 +7,10 @@ Thumbnail Alt Text.
 Longer Description.
 """
 
-from h2integrate import EXAMPLE_DIR, H2IntegrateModel
+from h2integrate import INTEGRATION_TEST_DIR, H2IntegrateModel
 
 
-example_path = EXAMPLE_DIR / "23_solar_wind_ng_demand"
+example_path = INTEGRATION_TEST_DIR / "solar_wind_ng_demand"
 
 ##################################
 # Create an H2I model with a fixed electricity load demand

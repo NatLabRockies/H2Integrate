@@ -322,7 +322,8 @@ A higher discount rate raises the LCOA, and a lower debt interest rate lowers it
 
 Setting `save_profast_config: true` in the finance `model_inputs` of the plant config saves the
 ProFAST configuration of each finance subgroup to the driver's `folder_output` after a run.
-[Example 23](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/23_solar_wind_ng_demand)
+The
+[wind, solar, and natural gas with flexible demand integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/solar_wind_ng_demand)
 does this, so running it writes `outputs/ProFastNPV_finance_subgroup_renewables-electricity_profast_npv_config.yaml` for the `renewables` subgroup. First, run Example 23:
 
 ```{code-cell} ipython3
@@ -333,23 +334,29 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from h2integrate import EXAMPLE_DIR, H2IntegrateModel, load_yaml, load_plant_yaml, load_driver_yaml
+from h2integrate import INTEGRATION_TEST_DIR, H2IntegrateModel, load_yaml, load_plant_yaml, load_driver_yaml
 from h2integrate.tools.profast_tools import create_and_populate_profast
+from h2integrate.core.file_utils import temp_chdir
 
-plant_config = load_plant_yaml(EXAMPLE_DIR/"23_solar_wind_ng_demand"/"plant_config.yaml")
+data_folder = INTEGRATION_TEST_DIR / "solar_wind_ng_demand"
+
+plant_config = load_plant_yaml(data_folder / "plant_config.yaml")
 plant_config["finance_parameters"]["finance_groups"]["profast_npv"]["model_inputs"].update({"save_profast_config": True})
 
-driver_config = load_driver_yaml(EXAMPLE_DIR/"23_solar_wind_ng_demand"/"driver_config.yaml")
-driver_config["general"]["folder_output"] = EXAMPLE_DIR/"23_solar_wind_ng_demand"/"outputs"
+driver_config = load_driver_yaml(data_folder / "driver_config.yaml")
+driver_config["general"]["folder_output"] = data_folder / "outputs"
 
 top_level_config = {
   "plant_config": plant_config,
-  "technology_config": EXAMPLE_DIR/"23_solar_wind_ng_demand"/"tech_config.yaml",
+  "technology_config": data_folder / "tech_config.yaml",
   "driver_config": driver_config,
 }
-model = H2IntegrateModel(top_level_config)
-model.setup()
-model.run()
+
+# Run the example from the location the data is stored
+with temp_chdir(data_folder):
+    model = H2IntegrateModel(top_level_config)
+    model.setup()
+    model.run()
 
 npv = model.prob.get_val("finance_subgroup_renewables.NPV_electricity_profast_npv", units="USD")[0]
 print(f"Renewables NPV is {npv:.2f} USD")
@@ -364,7 +371,7 @@ The saved configuration can be loaded and its `params` changed, and ProFAST can 
 
 ```{code-cell} ipython3
 
-outputs_dir = EXAMPLE_DIR/"23_solar_wind_ng_demand"/"outputs"
+outputs_dir = data_folder / "outputs"
 pf_config_fpath = outputs_dir / "ProFastNPV_finance_subgroup_renewables-electricity_profast_npv_config.yaml"
 
 pf_config = load_yaml(pf_config_fpath)

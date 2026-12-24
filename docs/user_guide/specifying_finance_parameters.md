@@ -117,7 +117,7 @@ Outputs are named: `finance_subgroup_<subgroup_name>.<finance_model_output>`
 
 Examples:
 
-- [Example 09 - DOC](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/09_co2/direct_ocean_capture/plant_config.yaml)
+- [Direct ocean capture integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/direct_ocean_capture/plant_config.yaml)
   <!-- - [Example 05](/examples/)
   - 11, 12, 13, 14, 15, 17 -->
 
@@ -176,7 +176,7 @@ finance_subgroup_subgroup_b.NPV_hydrogen_delivered_group_b
 
 Examples:
 
-- [Example 10](https://github.com/NatLabRockies/H2Integrate/blob/develop/examples/10_electrolyzer_om/plant_config.yaml)
+- [Electrolyzer O&M integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/electrolyzer_om)
 
 #### Key Behaviors
 

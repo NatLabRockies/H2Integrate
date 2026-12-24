@@ -1,6 +1,6 @@
 from pytest import fixture
 
-from h2integrate import EXAMPLE_DIR, load_driver_yaml
+from h2integrate import INTEGRATION_TEST_DIR, load_driver_yaml
 
 # ruff: disable[F401]
 from test.conftest import temp_dir, temp_copy_of_example, pytest_collection_modifyitems
@@ -11,9 +11,7 @@ from test.conftest import temp_dir, temp_copy_of_example, pytest_collection_modi
 
 @fixture
 def driver_config():
-    driver_config = load_driver_yaml(
-        EXAMPLE_DIR / "21_iron_examples" / "iron_dri" / "driver_config.yaml"
-    )
+    driver_config = load_driver_yaml(INTEGRATION_TEST_DIR / "iron_dri" / "driver_config.yaml")
     return driver_config
 
 

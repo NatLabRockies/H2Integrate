@@ -137,8 +137,8 @@ site_to_tech_connections: [
 
 Some examples whose plant configurations define a single site with a single resource:
 
-- `examples/10_electrolyzer_om/plant_config.yaml`
-- `examples/14_wind_hydrogen_dispatch/inputs/plant_config.yaml`
+- [Electrolyzer O&M integration test]((https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/electrolyzer_om))
+- [Wind hydrogen dispatch integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/wind_hydrogen_dispatch)
 - `examples/design_studies/solar_site_doe/plant_config.yaml`
 
 ```{eval-rst}
@@ -176,7 +176,7 @@ site_to_tech_connections: [
 
 Some examples that define a single site with multiple resources are:
 
-- `examples/23_solar_wind_ng_demand/plant_config.yaml`
+- [Wind, solar, and natural gas with flexible demand integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/solar_wind_ng_demand)
 
 ```{eval-rst}
 .. minigallery::

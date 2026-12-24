@@ -18,17 +18,17 @@ from pathlib import Path
 
 from matplotlib import pyplot as plt
 
-from h2integrate import H2IntegrateModel, EXAMPLE_DIR
+from h2integrate import H2IntegrateModel, EXAMPLE_DIR, INTEGRATION_TEST_DIR
 ```
 
 ## Hydrogen Dispatch
 
-The following example is an expanded form of `examples/14_wind_hydrogen_dispatch`.
+The following example works with the [wind hydrogen dispatch integration test data](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/wind_hydrogen_dispatch).
 
 Here, we're highlighting the dispatch controller setup from
-`examples/14_wind_hydrogen_dispatch/inputs/tech_config.yaml`. Please note some sections are removed simply to highlight the controller sections
+`test/integration/wind_hydrogen_dispatch/inputs/tech_config.yaml`. Please note some sections are removed simply to highlight the controller sections
 
-```{literalinclude} ../../../examples/14_wind_hydrogen_dispatch/inputs/tech_config.yaml
+```{literalinclude} ../../../test/integration/wind_hydrogen_dispatch/inputs/tech_config.yaml
 :language: yaml
 :lineno-start: 52
 :linenos: true
@@ -37,7 +37,7 @@ Here, we're highlighting the dispatch controller setup from
 
 We also include a demand technology to calculate how much demand is met, how much commodity is unused to meet the demand, and how much demand is remaining:
 
-```{literalinclude} ../../../examples/14_wind_hydrogen_dispatch/inputs/tech_config.yaml
+```{literalinclude} ../../../test/integration/wind_hydrogen_dispatch/inputs/tech_config.yaml
 :language: yaml
 :lineno-start: 79
 :linenos: true
@@ -49,7 +49,7 @@ Using the primary configuration, we can create, run, and postprocess an H2Integr
 
 ```{code-cell} ipython3
 # Create an H2Integrate model
-model = H2IntegrateModel(EXAMPLE_DIR/"14_wind_hydrogen_dispatch"/"inputs"/"h2i_wind_to_h2_storage.yaml")
+model = H2IntegrateModel(INTEGRATION_TEST_DIR / "wind_hydrogen_dispatch/h2i_wind_to_h2_storage.yaml")
 
 # Run the model
 model.run()

@@ -72,7 +72,7 @@ uses the combined stream. The combiner's output is `{commodity}_out`.
 
 ### Example: wind and natural gas
 
-[Example 23](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/23_solar_wind_ng_demand)
+The [wind, solar, and natural gas with flexible demand integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/solar_wind_ng_demand)
 combines variable renewable generation with natural gas generation. The renewable generation is
 first combined in `combiner`, and `fin_combiner` then adds the output of the natural gas plant so
 that the total plant output can be used for finance calculations:
@@ -207,7 +207,7 @@ All three components support time steps from 1 second to $10^9$ seconds.
 
 ## Examples
 
-- [Example 23: Solar, wind, and natural gas with demand](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/23_solar_wind_ng_demand)
+- [Wind, solar, and natural gas with flexible demand integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/solar_wind_ng_demand)
 - [Example 24: Solar, battery, and grid](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/24_solar_battery_grid)
 - [Example 32: Multivariable gas streams](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/32_multivariable_streams)
 

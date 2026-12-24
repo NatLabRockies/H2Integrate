@@ -20,16 +20,14 @@ of the steel produced by the EAF (LCOS).
 
 """
 
-import os
 from pathlib import Path
 
 import pandas as pd
 
-from h2integrate import EXAMPLE_DIR, H2IntegrateModel
+from h2integrate import INTEGRATION_TEST_DIR, H2IntegrateModel
+from h2integrate.core.file_utils import temp_chdir
 from h2integrate.tools.run_cases import modify_tech_config, load_tech_config_cases
 
-
-os.chdir(EXAMPLE_DIR / "21_iron_examples/iron_dri/")
 
 casenames = [
     "Standard Iron - Hibbing",
@@ -61,11 +59,14 @@ def get_costs(model: H2IntegrateModel, product: str) -> list[float]:
 
 def run_mine_cases(config_file: str, case_file: str) -> dict[str, pd.DataFrame]:
     """Run each mine case and tabulate the costs of the iron ore, sponge iron, and steel."""
-    model = H2IntegrateModel(config_file)
-    model.run()
-    model.post_process()
 
-    cases = load_tech_config_cases(Path(case_file))
+    with temp_chdir(INTEGRATION_TEST_DIR / "iron_dri"):
+        model = H2IntegrateModel(config_file)
+        model.run()
+        model.post_process()
+
+        cases = load_tech_config_cases(Path(case_file))
+
     costs = {"iron_ore": [], "sponge_iron": [], "steel": []}
     for casename in casenames:
         model = modify_tech_config(model, cases[casename])
