@@ -13,7 +13,7 @@ technologies:
         ard_system:
           system: onshore_batch
           modeling_options:
-            windIO_plant: !include ../ard_inputs/windio.yaml
+            windIO_plant: !include windio.yaml
             layout:
               N_turbines: 9
               N_substations: 1

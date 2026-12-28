@@ -1,7 +1,6 @@
 import os
 import runpy
 import shutil
-import importlib
 from pathlib import Path
 
 import numpy as np
@@ -1186,92 +1185,6 @@ def test_simple_dispatch_example(subtests, temp_copy_of_example):
             with subtests.test(f"{fname_start}_{fname_end} saved"):
                 fpath = example_folder / "wind_plant_run" / f"{fname_start}_{fname_end}"
                 assert fpath.is_file()
-
-
-@pytest.mark.examples
-@pytest.mark.skipif(importlib.util.find_spec("ard") is None, reason="ard is not installed")
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("29_wind_ard", None)])
-def test_windard_pv_battery_dispatch_example(subtests, temp_copy_of_example):
-    example_folder = temp_copy_of_example
-
-    # Create the model
-    model = H2IntegrateModel(example_folder / "h2i_inputs/wind_pv_battery.yaml")
-
-    # Run the model
-    model.run()
-
-    # Post-process the results
-    model.post_process()
-
-    with subtests.test("Check wind generation"):
-        # Wind should generate some electricity
-        wind_electricity = model.prob.get_val("wind.electricity_out", units="GW")
-        assert wind_electricity.sum() == pytest.approx(150.88490967164714, rel=1e-4)
-
-    with subtests.test("Check solar generation"):
-        # Solar should generate some electricity
-        solar_electricity = model.prob.get_val("solar.electricity_out", units="GW")
-        assert solar_electricity.sum() == pytest.approx(44.22139046811775, rel=1e-4)
-
-    with subtests.test("Check battery gets wind and solar output"):
-        # Wind plus solar electricity should match battery input (direct connection)
-        battery_electricity_in = model.prob.get_val("battery.electricity_in", units="GW")
-        assert wind_electricity.sum() + solar_electricity.sum() == pytest.approx(
-            battery_electricity_in.sum(), rel=1e-6
-        )
-
-    with subtests.test("Check demand satisfaction"):
-        dispatched_electricity = model.prob.get_val(
-            "electrical_load_demand.electricity_out", units="MW"
-        )
-        # Demand should be met for the last part of the year
-        assert np.allclose(
-            dispatched_electricity[8700:],
-            model.prob.get_val("battery.electricity_set_point", units="MW")[8700:],
-        )
-
-    # Subtest for LCOE
-    with subtests.test("Check dispatched LCOE value"):
-        lcoe = model.prob.get_val(
-            "finance_subgroup_dispatched_electricity.LCOE", units="USD/(kW*h)"
-        )[0]
-        assert pytest.approx(lcoe, rel=1e-6) == 0.09289430342906849
-
-    with subtests.test("Check generation LCOE value (excludes battery)"):
-        lcoe = model.prob.get_val("finance_subgroup_produced_electricity.LCOE", units="USD/(kW*h)")[
-            0
-        ]
-        assert pytest.approx(lcoe, rel=1e-6) == 0.07204429286793802
-
-    # Subtest for total electricity produced
-    with subtests.test("Check total electricity dispatched"):
-        total_electricity_year_one = (
-            model.prob.get_val(
-                "finance_subgroup_dispatched_electricity.rated_electricity_production",
-                units="MW",
-            )[0]
-            * model.prob.get_val(
-                "finance_subgroup_dispatched_electricity.capacity_factor",
-                units="unitless",
-            )[0]
-            * 8760
-        )
-        assert total_electricity_year_one == pytest.approx(dispatched_electricity.sum())
-
-    # Subtest for electricity curtailed
-    with subtests.test("Check electricity curtailed"):
-        electricity_curtailed = model.prob.get_val(
-            "electrical_load_demand.unused_electricity_out", units="MW"
-        ).sum()
-
-        assert electricity_curtailed == pytest.approx(20344.97639127703, rel=1e-6)
-
-    # Subtest for missed load
-    with subtests.test("Check electricity missed load"):
-        electricity_missed_load = np.linalg.norm(
-            model.prob.get_val("electrical_load_demand.unmet_electricity_demand_out", units="MW")
-        )
-        assert electricity_missed_load == pytest.approx(1403.5372787817894)
 
 
 @pytest.mark.examples

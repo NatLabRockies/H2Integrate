@@ -25,9 +25,7 @@ HELPER_MODULES = {
 }
 
 # Scripts that need an optional dependency, mapped to the module that must be importable
-OPTIONAL_DEPENDENCIES = {
-    "29_wind_ard/run_windard_pv_battery.py": "ard",
-}
+OPTIONAL_DEPENDENCIES = {}
 
 SCRIPT_TIMEOUT_SECONDS = 3600
 
