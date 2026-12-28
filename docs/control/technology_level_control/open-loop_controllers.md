@@ -171,10 +171,16 @@ An example output for the first week of a one-year simulation is shown below. Or
 
 ![](./figures/example_peak_load_dispatch.png)
 
-For an example of how to use the `PeakLoadManagementHeuristicOpenLoopStorageController`, see:
-- `examples/33_peak_load_management_heuristics/plm_storage/`
+For an example of how to use the `PeakLoadManagementHeuristicOpenLoopStorageController`, see
+[`examples/advanced/plm_storage_heuristic/`](../../auto_examples/advanced/run_peak_load_management.py)
 
 For API details, see the [`PeakLoadManagementHeuristicOpenLoopStorageController` API documentation](../../_autosummary/h2integrate.control.control_strategies.storage.plm_openloop_storage_controller).
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/advanced/run_peak_load_management.py
+```
 
 ## Open-Loop Converter Controllers
 The open-loop converter controllers can be attached as the control strategy in the `tech_config` for converter technologies (e.g., a fuel cell). Unlike the storage controllers, converter controllers do not track a state of charge; they translate a set-point into a `{commodity}_command_value` that is bounded by the converter's rated production. There is currently one converter controller:
@@ -206,7 +212,10 @@ The controller's configuration is:
    :no-index:
 ```
 
-For an example of how to use the `PLMHeuristicOpenLoopConverterController`, see:
-- `examples/33_peak_load_management_heuristics/plm_converter/`
+For an example of how to use the `PLMHeuristicOpenLoopConverterController`, please see the following
+integration test configurations.
+
+- [`test/integration/plm_converter_price_heuristic`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/plm_converter_price_heuristic)
+- [`test/integration/plm_converter_commidity_heuristic`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/plm_converter_commodity_heuristic)
 
 For API details, see the [`PLMHeuristicOpenLoopConverterController` API documentation](../../_autosummary/h2integrate.control.control_strategies.converters.plm_openloop_converter_controller).

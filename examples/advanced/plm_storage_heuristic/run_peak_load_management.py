@@ -22,6 +22,9 @@ The output figure indicates peaks from demand_profile_upstream that were selecte
 peaks in demand_profile to demonstrate how the peak selection impacts dispatch.
 
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["battery", "peak-load-management", "dispatch", "optimization"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 import numpy as np
 import pandas as pd
@@ -30,14 +33,16 @@ from matplotlib.patches import Patch
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
 from h2integrate.core.utilities import build_time_series_from_plant_config
+from h2integrate.core.file_utils import temp_chdir
 
 
 # Create, setup, and run the H2Integrate model
-example_path = EXAMPLE_DIR / "33_peak_load_management/plm_storage"
-model = H2IntegrateModel(example_path / "33_plm_storage_heuristic.yaml")
+example_path = EXAMPLE_DIR / "plm_storage_heuristic"
+with temp_chdir(example_path):
+    model = H2IntegrateModel("plm_storage_heuristic.yaml")
+    model.setup()
+    model.run()
 
-model.setup()
-model.run()
 model.post_process()
 
 # plot the results for the first week

@@ -19,7 +19,7 @@ from h2integrate import EXAMPLE_DIR
 
 # Python modules under examples/ that are imported by a run script or referenced from a config
 HELPER_MODULES = {
-    "chemicals/plot_co2h_methanol.py",
+    # "chemicals/plot_co2h_methanol.py",
     "custom_models/wind_paper/user_defined_model/paper_mill.py",
     "custom_models/user_finance_model/simple_lco.py",
 }
@@ -129,11 +129,8 @@ def test_demand_plot_uses_model_input(
     """Plot the actual demand input and retain the configured example profile."""
     import matplotlib.pyplot as plt
 
-    if script == "run_pyomo_optimized_dispatch.py" and shutil.which("glpsol") is None:
-        pytest.skip("GLPK executable 'glpsol' is not available in PATH")
-
     monkeypatch.setattr(plt, "show", lambda: None)
-    namespace = runpy.run_path(str(temp_copy_of_example / script), run_name="__main__")
+    namespace = runpy.run_path(str(temp_copy_of_example.parent / script), run_name="__main__")
     demand = namespace["model"].prob.get_val(input_name, units="MW")
     plotted = next(
         line.get_ydata() for line in namespace["ax"][axis].lines if line.get_label() == label
@@ -166,9 +163,6 @@ def test_demand_plot_uses_model_input_from_int_test(
 ):
     """Plot the actual demand input and retain the configured example profile."""
     import matplotlib.pyplot as plt
-
-    if script == "run_pyomo_optimized_dispatch.py" and shutil.which("glpsol") is None:
-        pytest.skip("GLPK executable 'glpsol' is not available in PATH")
 
     monkeypatch.setattr(plt, "show", lambda: None)
     namespace = runpy.run_path(str(temp_copy_of_integration_data / script), run_name="__main__")
