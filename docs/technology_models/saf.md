@@ -5,7 +5,8 @@ lignin-fed SAF plant. The model calculates SAF production from the plant's annua
 nameplate capacity, capacity factor, and hourly availability of lignin feedstock.
 
 The model is implemented in {mod}`h2integrate.converters.saf`. An example that
-connects the SAF plant to a paper mill is provided in `examples/37_paper_mill/`.
+connects the SAF plant to a paper mill is provided in the
+[paper mill integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/paper_mill).
 
 The performance model is {py:class}`~h2integrate.converters.saf.saf.SAFPerformanceModel`,
 configured by {py:class}`~h2integrate.converters.saf.saf.SAFPerformanceModelConfig`. Its

@@ -7,7 +7,8 @@ configuration.
 
 The model is implemented in {mod}`h2integrate.converters.paper_mill`. An example
 that connects the paper mill to a sustainable aviation fuel (SAF) plant is provided
-in `examples/37_paper_mill/`.
+in the
+[paper mill integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/paper_mill).
 
 The performance model is
 {py:class}`~h2integrate.converters.paper_mill.paper_mill.PaperMillPerformanceModel`, configured by
