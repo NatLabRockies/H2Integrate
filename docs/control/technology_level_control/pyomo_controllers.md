@@ -346,7 +346,7 @@ $$
 $$
 
 
-Example 34 performs the optimization with a synthetic LMP signal and demand signal. The look-ahead horizon (`n_control_window_hours`) controls how many hours are optimized at once. Larger values improve solution quality but increase solve time. See the [Example 34 configuration](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/34_plm_optimized_dispatch) and figure below for results.
+The PLM-optimized dispatch integration test performs the optimization with a synthetic LMP signal and demand signal. The look-ahead horizon (`n_control_window_hours`) controls how many hours are optimized at once. Larger values improve solution quality but increase solve time. See the [PLM-optimized dispatch integration test configuration](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/plm_optimized_dispatch) and figure below for results.
 
 ![](./figures/plm_optimized_dispatch.png)
 

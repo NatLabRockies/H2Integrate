@@ -1195,3 +1195,52 @@ def test_pyomo_optimized_dispatch_example(subtests, temp_copy_of_integration_dat
             "finance_subgroup_all_electricity.price_electricity", units="USD/(kW*h)"
         )[0]
         assert price == pytest.approx(0.134, rel=1e-3)
+
+
+@pytest.mark.examples
+@pytest.mark.parametrize("data_folder,resource_data_folder", [("plm_optimized_dispatch", None)])
+def test_plm_optimized_dispatch_example(subtests, temp_copy_of_integration_data):
+    example_folder = temp_copy_of_integration_data
+
+    # Create a H2Integrate model
+    model = H2IntegrateModel(example_folder / "plm_optimized_dispatch.yaml")
+    model.setup()
+
+    # Run the model
+    model.run()
+
+    battery_power = model.prob.get_val("battery.storage_electricity_discharge", units="kW")
+    battery_charge = model.prob.get_val("battery.storage_electricity_charge", units="kW")
+    soc_pct = model.prob.get_val("battery.SOC", units="percent")
+    dt_hours = model.plant_config["plant"]["simulation"]["dt"] / 3600
+
+    with subtests.test("Check battery power is discharging at some point"):
+        assert (battery_power >= 0).all()
+        assert (battery_power > 1e-3).any()
+
+    with subtests.test("Check SOC is between 10 and 90%"):
+        assert (soc_pct >= 10 - 1e-2).all()
+        assert (soc_pct <= 90 + 1e-2).all()
+
+    with subtests.test("Check battery CAPEX"):
+        battery_capex = model.prob.get_val("battery.CapEx", units="USD")[0]
+        assert pytest.approx(battery_capex, rel=1e-6) == 929700.0
+
+    with subtests.test("Check battery OPEX"):
+        battery_opex = model.prob.get_val("battery.OpEx", units="USD/year")[0]
+        assert pytest.approx(battery_opex, rel=1e-1) == 23242.5
+
+    with subtests.test("Check number of discharge timesteps"):
+        num_discharge_timesteps = np.sum(battery_power > 1e-3)
+        assert num_discharge_timesteps == 2204
+
+    # Reference energies reflect the example's tighter solver tolerance. (AI)
+    with subtests.test("Check total energy discharged"):
+        dt_hours = model.plant_config["plant"]["simulation"]["dt"] / 3600
+        total_energy_discharged = battery_power.sum() * dt_hours
+        assert pytest.approx(total_energy_discharged, rel=1e-2) == 610126.25
+
+    with subtests.test("Check total energy charged"):
+        battery_charge = model.prob.get_val("battery.storage_electricity_charge", units="kW")
+        total_energy_charged = battery_charge.sum() * dt_hours
+        assert pytest.approx(total_energy_charged, rel=1e-3) == -674355.9557
