@@ -123,7 +123,7 @@ to the PySAM battery. To confirm that a storage model works with optimized dispa
   `pyomo_dispatch_solver` input and run with feedback control.
 - Check that the controller `commodity` matches the storage model `commodity`.
 
-[Example 30](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/30_pyomo_optimized_dispatch)
+The [Pyomo-optimized dispatch integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/pyomo_optimized_dispatch)
 uses `PySAMBatteryPerformanceModel`.
 ```
 
@@ -140,7 +140,7 @@ We have exposed the optimization cost (weighting) values to the user in this imp
 ```
 
 For an example of how to use the optimized Pyomo control framework with the `OptimizedDispatchStorageController`, see
-- [Example 30: Optimized Pyomo Dispatch](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/30_pyomo_optimized_dispatch)
+- The [Pyomo-optimized dispatch integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/pyomo_optimized_dispatch)
 
 ### Minimum operating-cost rules
 

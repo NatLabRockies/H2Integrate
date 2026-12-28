@@ -120,16 +120,7 @@ def test_example_script_runs(script, tmp_path):
             1,
             "Electricity Demand (MW)",
             5.0,
-        ),
-        (
-            "30_pyomo_optimized_dispatch",
-            None,
-            "run_pyomo_optimized_dispatch.py",
-            "electrical_load_demand.electricity_demand",
-            1,
-            "Electrical Demand (MW)",
-            100.0,
-        ),
+        )
     ],
 )
 def test_demand_plot_uses_model_input(

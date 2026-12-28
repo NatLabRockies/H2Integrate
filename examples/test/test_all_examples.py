@@ -1,6 +1,5 @@
 import os
 import runpy
-import shutil
 from pathlib import Path
 
 import numpy as np
@@ -1773,103 +1772,6 @@ def test_sweeping_different_resource_sites_doe(subtests, temp_copy_of_example):
 
     with subtests.test("Unique LCOEs per case"):
         assert len(list(set(res_df["combiner LCOE"].to_list()))) == len(res_df)
-
-
-@pytest.mark.examples
-@pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("30_pyomo_optimized_dispatch", None)]
-)
-def test_pyomo_optimized_dispatch_example(subtests, temp_copy_of_example):
-    if shutil.which("glpsol") is None:
-        pytest.skip("GLPK executable 'glpsol' is not available in PATH")
-
-    example_folder = temp_copy_of_example
-
-    # Create a H2Integrate model
-    model = H2IntegrateModel(example_folder / "pyomo_optimized_dispatch.yaml")
-
-    # Run the model
-    model.run()
-
-    model.post_process()
-
-    with subtests.test("Configured demand profiles are used"):
-        assert model.prob.get_val("battery.electricity_set_point", units="MW") == pytest.approx(
-            np.full(8760, 100.0)
-        )
-        assert model.prob.get_val(
-            "electrical_load_demand.electricity_demand", units="MW"
-        ) == pytest.approx(np.full(8760, 100.0))
-
-    with subtests.test("Check wind total electricity produced"):
-        wind_total = model.prob.get_val("wind.total_electricity_produced", units="kW*h")[0]
-        assert wind_total == pytest.approx(781_472_811.8, rel=1e-3)
-
-    with subtests.test("Check wind capacity factor"):
-        wind_cf = model.prob.get_val("wind.capacity_factor", units="unitless")[0]
-        assert wind_cf == pytest.approx(0.4299, rel=1e-3)
-
-    with subtests.test("Check wind CapEx"):
-        wind_capex = model.prob.get_val("wind.CapEx", units="USD")[0]
-        assert wind_capex == pytest.approx(311_250_000.0, rel=1e-3)
-
-    # Battery checks
-    with subtests.test("Check battery total electricity produced"):
-        battery_total = model.prob.get_val(
-            "electrical_load_demand.total_electricity_produced", units="kW*h"
-        )[0]
-        assert battery_total == pytest.approx(645_787_407.02, rel=1e-3)
-
-    with subtests.test("Check battery capacity factor"):
-        battery_cf = model.prob.get_val("electrical_load_demand.capacity_factor", units="unitless")[
-            0
-        ]
-        assert battery_cf == pytest.approx(0.7372, rel=1e-3)
-
-    with subtests.test("Check battery CapEx"):
-        battery_capex = model.prob.get_val("battery.CapEx", units="USD")[0]
-        assert battery_capex == pytest.approx(155_100_000.0, rel=1e-3)
-
-    with subtests.test("Check battery OpEx"):
-        battery_opex = model.prob.get_val("battery.OpEx", units="USD/year")[0]
-        assert battery_opex == pytest.approx(38_775_000.0, rel=1e-3)
-
-    # Finance checks
-    with subtests.test("Check LCOE"):
-        lcoe = model.prob.get_val("finance_subgroup_all_electricity.LCOE", units="USD/(kW*h)")[0]
-        assert lcoe == pytest.approx(0.134, rel=1e-3)
-
-    with subtests.test("Check total adjusted CapEx"):
-        total_capex = model.prob.get_val(
-            "finance_subgroup_all_electricity.total_capex_adjusted", units="USD"
-        )[0]
-        assert total_capex == pytest.approx(490_282_207.03, rel=1e-3)
-
-    with subtests.test("Check total adjusted OpEx"):
-        total_opex = model.prob.get_val(
-            "finance_subgroup_all_electricity.total_opex_adjusted", units="USD/year"
-        )[0]
-        assert total_opex == pytest.approx(48_830_466.21, rel=1e-3)
-
-    with subtests.test("Check total electricity produced"):
-        total_electricity = (
-            model.prob.get_val(
-                "finance_subgroup_all_electricity.rated_electricity_production",
-                units="kW",
-            )[0]
-            * model.prob.get_val(
-                "finance_subgroup_all_electricity.capacity_factor",
-                units="unitless",
-            ).mean()
-            * 8760
-        )
-        assert total_electricity == pytest.approx(781_472_811.8, rel=1e-3)
-
-    with subtests.test("Check electricity price"):
-        price = model.prob.get_val(
-            "finance_subgroup_all_electricity.price_electricity", units="USD/(kW*h)"
-        )[0]
-        assert price == pytest.approx(0.134, rel=1e-3)
 
 
 @pytest.mark.examples
