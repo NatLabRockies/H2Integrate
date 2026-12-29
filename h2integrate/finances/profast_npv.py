@@ -33,6 +33,8 @@ class ProFastNPV(ProFastBase):
         and the sell price profile passed to ``pf.cash_flow`` are written to a single .yaml file.
     """
 
+    _simulation_duration_bounds = (0.0, float("inf"))
+
     def add_model_specific_outputs(self):
         """Define NPV output variable for the model.
 
