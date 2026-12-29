@@ -1,0 +1,24 @@
+name: technology_config
+description: This plant produces electricity from a wind farm
+technologies:
+  wind:
+    performance_model:  # define the performance model for the wind technology
+      model: PYSAMWindPlantPerformanceModel
+    model_inputs:
+    # define the required inputs for the performance model
+      performance_parameters:
+        num_turbines: 50
+        turbine_rating_kw: 2500  # turbine rating in kW
+        rotor_diameter: 100  # rotor diameter in meters
+        hub_height: 80  # hub height in meters
+        create_model_from: default
+        config_name: WindPowerSingleOwner
+        run_recalculate_power_curve: false
+        layout:
+          layout_mode: basicgrid
+          layout_options:
+            row_D_spacing: 10.0
+            turbine_D_spacing: 10.0
+            rotation_angle_deg: 0.0
+            row_phase_offset: 0.0
+            layout_shape: square

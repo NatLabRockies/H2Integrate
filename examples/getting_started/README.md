@@ -17,6 +17,7 @@
     - show how to initialize from dictionaries
 
 3. Site + wind + solar to electrolyzer
+    - cost model
     - show finance groups
     - show timeseries (degradation for electrolyzer)
 
