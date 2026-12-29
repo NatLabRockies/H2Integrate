@@ -38,6 +38,21 @@ the model-specific class should still be used when the fields or semantics
 differ. The `populate_tech_yaml` utility recognizes the direct `{ModelName}Config`
 convention and can also discover inherited or explicitly supplied config classes.
 
+Document configuration fields in the class docstring under a Google-style
+`Attributes:` section, not `Args:`. Describe every field declared by the class,
+including its purpose, units, defaults, valid values, and any non-obvious
+constraints. Use `:class:` and `:attr:` cross-references for Python objects and
+double backticks for literal identifiers. For inherited fields, link to or
+embed the base configuration documentation instead of repeating its field
+descriptions; document any additional fields in the derived class.
+
+In API directives, use `:no-members:` when the class signature and docstring
+already describe the configuration. If members are needed, exclude inherited
+members by naming their base class with `:inherited-members:` and use
+`:no-undoc-members:` or `:exclude-members:` to prevent type-only duplicates.
+Check the generated API page to verify that field descriptions and links look
+and operate how you want.
+
 ## Base class file naming
 
 Modules that define base classes should use the `_baseclass.py` suffix, for example
@@ -55,3 +70,24 @@ assertion. This keeps tests readable while preserving useful failure context.
 - use Google style for docstrings
 - use numpy instead of lists for arrays
 - use type hints for function arguments and return values
+
+## Automated checks
+
+Ruff and the other hooks in `.pre-commit-config.yaml` run on changed files locally and in CI.
+Ruff enforces the configured rule sets in `pyproject.toml`.
+The selected rules include:
+
+- [`C901`](https://docs.astral.sh/ruff/rules/complex-structure/) limits McCabe complexity to 30.
+- [`SIM101`](https://docs.astral.sh/ruff/rules/duplicate-isinstance-call/) combines repeated
+  `isinstance` checks on the same value.
+- [`PIE`](https://docs.astral.sh/ruff/rules/#flake8-pie-pie) and
+  [`PYI`](https://docs.astral.sh/ruff/rules/#flake8-pyi-pyi) enable the respective Ruff rule
+  families for general Python improvements and stub files.
+- [`S110`](https://docs.astral.sh/ruff/rules/try-except-pass/) flags exception handlers that
+  silently discard errors. [`BLE001`](https://docs.astral.sh/ruff/rules/blind-except/) flags broad
+  exception handlers.
+
+See the [Ruff rule reference](https://docs.astral.sh/ruff/rules/) for rule details.
+`codespell` checks Markdown and reStructuredText documentation, and pre-commit rejects added files over 500 KB.
+Pull-request CI also requires a `CHANGELOG.md` update, reports changed-line counts, rejects added files over 500 KB, and prevents adding files matched by `.gitignore` as generated artifacts.
+Unit tests also verify that YAML examples name registered models and that registered model names appear in documentation; explicit allowlists identify existing exceptions.

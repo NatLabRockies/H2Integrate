@@ -36,6 +36,11 @@ The OpenMDAO inputs `device_rating` and `num_devices` default to their configura
 The outputs are `CapEx` and `OpEx`; the cost year is restricted to 2022 and the model supports
 one-hour time steps.
 
+PySAM 8 no longer exposes the individual cable-length inputs or separate electrical infrastructure
+cost outputs. H2Integrate computes the modeled electrical infrastructure total and supplies it to
+PySAM through `elec_infras_cost_modeled`. Electrical cost overrides remain available through
+`pysam_cost_options.MHKCosts`.
+
 ```{eval-rst}
 .. autoclass:: h2integrate.converters.water_power.pysam_marine_cost.PySAMMarineCostConfig
    :no-members:

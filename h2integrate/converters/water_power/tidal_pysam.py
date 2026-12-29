@@ -11,7 +11,7 @@ class PySAMTidalPerformanceConfig(BaseConfig):
     """
     Configuration class for MHKTidalPlant.
 
-    Args:
+    Attributes:
         device_rating_kw (float): Rated power of the MHK device [kW]
         num_devices (int): Number of MHK tidal devices in the system
         tidal_power_curve (List[List[float]]): Power curve of tidal energy device as
@@ -238,4 +238,4 @@ class PySAMTidalPerformanceModel(PerformanceModelBaseClass):
 
         # Honor a system-level controller's set-point by curtailing
         # `electricity_out`. No-op when there is no system-level controller.
-        self.apply_curtailment(outputs)
+        self.apply_curtailment(inputs, outputs)

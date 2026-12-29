@@ -1,0 +1,4 @@
+name: driver_config
+description: this analysis runs a Brayton-cycle natural gas plant against a fixed electrical load
+general:
+  folder_output: outputs

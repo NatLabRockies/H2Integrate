@@ -136,6 +136,7 @@ class PYSAMSolarPlantPerformanceModelConfig(BaseConfig):
             "SystemDesign",
             "Shading",
             "AdjustmentFactors",
+            "SpectralCorrection",
             "HybridCosts",
         ]
         if bool(self.pysam_options):
@@ -210,6 +211,9 @@ class PYSAMSolarPlantPerformanceModel(SolarPerformanceBaseClass):
         self.add_output("system_capacity_AC", val=0.0, units="kW", desc="PV rated capacity in AC")
 
         design_dict = self.config.create_input_dict()
+
+        # unless user-specified, don't run a lifetime simulation
+        design_dict["Lifetime"] = {"system_use_lifetime_output": 0}
 
         # update design_dict if user provides non-empty design information
         if bool(self.config.pysam_options):
@@ -490,7 +494,7 @@ class PYSAMSolarPlantPerformanceModel(SolarPerformanceBaseClass):
             outputs["capacity_factor"] = outputs["total_electricity_produced"] / max_production
 
         # Apply curtailment based on set_point
-        self.apply_curtailment(outputs)
+        self.apply_curtailment(inputs, outputs)
 
     def compute(self, inputs, outputs, discrete_inputs, discrete_outputs):
         if inputs["system_capacity_DC"][0] <= 0:
@@ -500,15 +504,13 @@ class PYSAMSolarPlantPerformanceModel(SolarPerformanceBaseClass):
             outputs["total_electricity_produced"] = 0.0
             outputs["annual_electricity_produced"] = 0.0
             outputs["capacity_factor"] = 0.0
-            self.apply_curtailment(outputs)
+            self.apply_curtailment(inputs, outputs)
             return
 
         simulation_range = self._get_compute_time_range(inputs["timestep_index"])
 
-        if not self._PYSAM_model_has_been_executed:
-            assert simulation_range.start == 0, (
-                "PYSAM model should only be executed at the start of the simulation"
-            )
+        if (not self._PYSAM_model_has_been_executed) and (simulation_range.start == 0):
+            # PYSAM model setup and execution should only be done at the start of the simulation.
 
             if self.config.create_model_from == "default":
                 self.system_model = Pvwatts.default(self.config.config_name)
