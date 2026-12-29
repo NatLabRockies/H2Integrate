@@ -39,8 +39,26 @@ finance_parameters:
 ```
 
 ```{note}
-If you are setting `save_profast_results` to `True` and are using multiple finance subgroups, use the `commodity_desc` in each unique finance subgroup to ensure the output files get written correctly for each subgroup. See examples/19_simple_dispatch/plant_config.yaml for an example of this.
+See [Saving Results to Files](profast:save_to_file) for saving options and output naming.
 ```
+
+(profastcomp:load_config)=
+### Recreating the ProFAST object after a run
+With `save_profast_config: True`, a saved config file can be used to rebuild and solve the ProFAST
+object for native ProFAST plotting or post-processing. Each file reflects the evaluation that wrote
+it; by default, subsequent evaluations use numbers to create unique filenames rather than overwriting existing files.
+
+```python
+from h2integrate.tools.profast_tools import load_profast_from_config
+
+pf, results = load_profast_from_config(
+    "outputs/profast_output_finance_subgroup_ammonia-ammonia_config.yaml"
+)
+# Primary results keys: results["sol"]["lco"], results["summary"], results["price_breakdown"]
+pf.plot_costs()
+```
+
+This path corresponds to the first saved config from Example 2 using its default output settings.
 
 (profastcomp:outputs)=
 ## Output values and naming convention

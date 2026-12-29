@@ -68,6 +68,13 @@ Tests must use temporary paths for generated files, restore changes to the worki
 and not depend on execution order.
 Each worker performs its own collection, so parameter values and test IDs must have a consistent order. `pytest-cov` combines coverage from the workers.
 
+## Debugging Tests in VS Code
+
+The debugger may stop in `lazy_exports` on an `AttributeError` for `pytest_plugins` or another missing attribute.
+These lookups can be normal: pytest checks for optional attributes and handles the resulting exception.
+
+In the Run and Debug view's **Breakpoints** section, disable **Raised Exceptions** and **User Uncaught Exceptions**, while leaving **Uncaught Exceptions** enabled. Re-enable the other options when needed to stop on exceptions handled by pytest or other libraries.
+
 ## Unit Tests
 
 Unit tests should test the correctness of the code in isolation from the rest of the system.
@@ -149,7 +156,7 @@ example `pytest examples/test/test_all_examples.py -k steel`.
 To test the code coverage of the testing suite, we use the
 [`pytest-cov`](https://pytest-cov.readthedocs.io/en/latest) package. To produce a coverage report in the terminal after the tests complete, simply
 run pytest as you normally would, with the following added to the end:
-`--cov=h2integrate`..
+`--cov=h2integrate`.
 
 Additional helpful options are `--cov-report=html --no-cov-on-fail` will produce a detailed HTML
 report in `htmlcov/` that can be viewed in the browser (open
@@ -157,6 +164,11 @@ report in `htmlcov/` that can be viewed in the browser (open
 More options exist, or the highlighted ones can be modified, for example to create a coverage report
 for a specific folder or file (e.g., `--cov=h2integrate/core/utilities`), which is especially
 helpful when developing tests for a new module.
+
+CI uploads each unit, regression, and integration coverage report to
+[Coveralls](https://coveralls.io/), which reports pull-request coverage changes. Repository
+maintainers must configure the minimum and change-coverage thresholds in Coveralls and require its
+status check in branch protection if a coverage decrease should block merging.
 
 ## Shared Fixtures
 
@@ -189,7 +201,7 @@ the `plant_simulation` fixture.
 
 ## Using temporary directories to avoid saving output data
 
-For tests that utilize caching or non-openmdao ouputs (i.e., plots, data, etc.),
+For tests that utilize caching or non-openmdao outputs (i.e., plots, data, etc.),
 the `temp_dir` fixture should be utilized for 2 reasons.
 
 1. The `temp_dir` fixture successfully removes the temporarily created files after running a module,

@@ -14,7 +14,7 @@ class PyomoRuleBaseConfig(BaseConfig):
 
     Attributes:
         commodity (str): Name of the commodity being controlled (e.g., "hydrogen").
-        commodity_units (str): Units of the commodity (e.g., "kg/h").
+        commodity_rate_units (str): Rate units for the commodity (e.g., ``"kg/h"``).
     """
 
     commodity: str = field()
@@ -50,8 +50,6 @@ class PyomoRuleBaseClass(om.ExplicitComponent):
         No computations are required for PyomoRuleClass children. All the work should be done in
         setup via the dispatch_block_rule_function() method.
         """
-
-        pass
 
     def dispatch_block_rule_function(self, pyomo_model: pyo.ConcreteModel, tech_name: str):
         """

@@ -1,9 +1,17 @@
 # Changelog
 
+## 0.10.1 - [December 14, 2026]
+
+- Pins PySAM to the v7 release cycle until v8 can be properly adopted, and pins ProFAST to 1.0.6. [PR 1036](https://github.com/NatLabRockies/H2Integrate/pull/1036)
+
 ## Unreleased [TBD]
+
+- Updated H2Integrate's PySAM integration for NREL-PySAM 8.0 and newer. [PR 1031](https://github.com/NatLabRockies/H2Integrate/pull/1031)
+- Updated the pull request template and contribution guide with AI-use disclosure, author accountability, reviewer guidance, and branch-specific pre-commit instructions. [PR 996](https://github.com/NatLabRockies/H2Integrate/pull/996)
+- Added registered shell-and-tube heat exchanger performance and cost models with multivariable fluid-stream connections. [PR 418](https://github.com/NatLabRockies/H2Integrate/pull/418)
+- Add time-marching simulation capability to all rule-based system level controls, wind pysam model, and natural gas model [PR 983](https://github.com/NatLabRockies/H2Integrate/pull/983)
 - Corrected thermal nuclear variable O&M energy units and aligned example 36 O&M inputs with the cited INL estimates. [PR TBD](https://github.com/NatLabRockies/H2Integrate/pull/TBD)
 - Add time-marching simulation capability (`n_timesteps_window`) to the h2integrate framework, with steppable example component models. [PR 857](https://github.com/NatLabRockies/H2Integrate/pull/857)
-
 - Added a documentation changelog and version indicator, and updated installation, environment variable, and contribution guidance. [PR 917](https://github.com/NatLabRockies/H2Integrate/pull/917)
 - Added user references for PEM electrolysis, transport, FLORIS, configuration files, and additional registered models, with API and example links. [PR 918](https://github.com/NatLabRockies/H2Integrate/pull/918)
 - Updated `make_price_breakdown()` and `run_profast()` in `profast_tools.py` so that fixed cost items and feedstock cost items are properly labelled. [PR 930](https://github.com/NatLabRockies/H2Integrate/pull/930)
@@ -29,15 +37,31 @@
 - Consolidate redundant tests, strengthen weak assertions, and replace expensive recorder setups with a small grid model. [PR 974](https://github.com/NatLabRockies/H2Integrate/pull/974)
 - Run pytest in parallel by default with a memory-aware automatic worker count and isolate shared test outputs. [PR 982](https://github.com/NatLabRockies/H2Integrate/pull/982)
 - Improve model documentation guidance, embed configuration APIs, cross-link guides and APIs, and correct model interface descriptions across converters, storage, control, resources, transport, demand, feedstocks, and finance. [PR 971](https://github.com/NatLabRockies/H2Integrate/pull/971)
+- Moved system-level control purchase-price configuration helpers into `marginal_cost_tools.py`, kept price expansion inline, and combined VarOpEx and feedstock marginal-cost calculations. [PR 958](https://github.com/NatLabRockies/H2Integrate/pull/958)
 - Consolidate constants for SECONDS_PER_YEAR and SECONDS_PER_HOUR into one locations (`h2integrate/tools/constants.py`). [PR 990](https://github.com/NatLabRockies/H2Integrate/pull/990)
+- Simplified legacy example storage set-points while retaining one runtime `set_val()` example, initialized shared demand inputs from configuration, and clarified input-to-input connection defaults. [PR 986](https://github.com/NatLabRockies/H2Integrate/pull/986)
 - Update statsmodels requirement to statsmodels>=0.15.0 to address deprecation warnings. [PR 992](https://github.com/NatLabRockies/H2Integrate/pull/992)
+- Standardize attrs configuration documentation and remove duplicate type-only fields from generated API pages. [PR 999](https://github.com/NatLabRockies/H2Integrate/pull/999)
 - Fixed `PeakLoadManagementOptimizedStorageController` issues affecting degraded batteries and multi-year simulations. [PR 988](https://github.com/NatLabRockies/H2Integrate/pull/988)
   - Removed a redundant initial-SOC constraint that prevented dispatch on the first step of each control window and made the MILP infeasible when that step required dispatch.
   - Monthly event and energy budgets are now tracked per year and month.
   - `n_control_window_hours` is now limited to 8016 h (334 days) so a control window never contains the same calendar month in two different years.
   - Monthly cycle budgets now use a 365-day year, so February always has 28 days.
   - Fixed the misspelled `_time_step_bounds` attribute so time steps from 300 to 3600 s are allowed as intended.
+- Update iron updates the iron and steel modeling inputs used to align with the values used in the iron project and improve scenario flexibility. [PR 989](https://github.com/NatLabRockies/H2Integrate/pull/989)
 - Updated the GOES API solar resource models to have an upper-bound resource year validator of 2025 [PR 1006](https://github.com/NatLabRockies/H2Integrate/pull/1006)
+- Added combustion turbine documentation and a tested example that uses statistical models to quantify electricity shortfalls and turbine headroom. [PR 987](https://github.com/NatLabRockies/H2Integrate/pull/987)
+- Configure nonlinear plant solvers for system-level control and cyclic connections under `plant.simulation.nl_solver_options`. [PR 1012](https://github.com/NatLabRockies/H2Integrate/pull/1012)
+- Updated ProFastBase so that refurbishment schedules are provided as a dictionary, preventing replacement occurring during non-operational years [PR 1014](https://github.com/NatLabRockies/H2Integrate/pull/1014)
+- Expanded automated checks with spelling and large-file hooks, bounded Ruff rules, documentation consistency tests, a required changelog update, and pull-request size and generated-artifact checks. [PR 997](https://github.com/NatLabRockies/H2Integrate/pull/997)
+- Updated ProFastBase so that refurbishment schedules are provided as a dictionary, preventing replacement occurring during non-operational years [PR 1014](https://github.com/NatLabRockies/H2Integrate/pull/1014)
+- Adds a context manager to temporarily change directories [PR 1026](https://github.com/NatLabRockies/H2Integrate/pull/1026)
+- Constrains NREL-PySAM to 7.x pending PySAM 8 compatibility work. [PR 1026](https://github.com/NatLabRockies/H2Integrate/pull/1026)
+- Added `load_profast_from_config` to rebuild and re-run a ProFAST object from a config saved with `save_profast_config` and choose whether or not to run a solve (to get LCO). Outputs the profast object for plotting and also outputs some basic results from the profast run. [PR 1001](https://github.com/NatLabRockies/H2Integrate/pull/1001)
+- Sped up `ShellTubeHXPerformanceModel` by more than 99% (a year of hourly timesteps drops from about 16 minutes to about 1-2 seconds) by solving all timesteps at once with SciPy's vectorized `find_root` and a vectorized segment march, and by looking up liquid properties from spline tables of CoolProp data with an exact CoolProp fallback. Results agree with the previous implementation to about 1e-7 relative. [PR TBD](https://github.com/NatLabRockies/H2Integrate/pull/TBD)
+- Added a runtime setup guard on the root OpenMDAO group so executing `run_model()`, `run_driver()`, or `final_setup()` requires a successful `H2IntegrateModel.setup()` call. [PR 1025](https://github.com/NatLabRockies/H2Integrate/pull/1025)
+- Updated `ProFastBase` so that operating life data is extrapolated to finance calendar years to handle installation period with partial years [PR 1027](https://github.com/NatLabRockies/H2Integrate/pull/1027)
+- Documented VS Code exception breakpoint settings for debugging tests with lazy imports. [PR TBD](https://github.com/NatLabRockies/H2Integrate/pull/TBD)
 - Add core framework support for non-annual simulation equal to plant life, including replacement-count observations across the plant life. [PR 934](https://github.com/NatLabRockies/H2Integrate/pull/934)
 - Moved resource resampling into `resample_tools.py`, used `contains_leap_day()` for leap-day detection in `time_tools.py` (fixing a malformed leap-day error message), and made the leap-day-excluded calendar regeneration exact instead of using an upper bound. [PR 964](https://github.com/NatLabRockies/H2Integrate/pull/964)
 

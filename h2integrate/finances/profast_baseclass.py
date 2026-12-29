@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import attrs
 import numpy as np
 import openmdao.api as om
@@ -6,7 +8,12 @@ from attrs import field, define, validators
 from h2integrate.core.utilities import BaseConfig, attr_filter, attr_serializer
 from h2integrate.finances.tools import check_plant_config_and_profast_params
 from h2integrate.core.dict_utils import update_defaults
-from h2integrate.tools.profast_tools import create_years_of_operation, create_and_populate_profast
+from h2integrate.core.file_utils import write_yaml, make_unique_case_name, dict_to_yaml_formatting
+from h2integrate.tools.profast_tools import (
+    convert_pf_to_dict,
+    create_years_of_operation,
+    create_and_populate_profast,
+)
 from h2integrate.core.model_baseclass import SkippableComputeMixin
 
 
@@ -154,21 +161,25 @@ class BasicProFASTParameterConfig(BaseConfig):
             Defaults to "Revolving debt".
         loan_period_if_used (int, optional): Loan period in years.
             Only used if `debt_type` is "One time loan". Defaults to 0.
-        commodity (dict, optional):
+        commodity (dict, optional): Product sold by the model, including its name, unit, initial
+            price, and price escalation.
         installation_cost  (dict, optional):
             - **value** (*float*): installation cost in USD. Defaults to 0.
             - **depr type** (*str*): either "Straight line" or "MACRS". Defaults to "Straight line"
             - **depr period** (*int*): depreciation period in years. Defaults to 4.
             - **depreciable** (*bool*): True if cost depreciates. Defaults to False.
-        topc (dict, optional): take or pay contract.
-        annual_operating_incentive (dict, optional):
-        incidental_revenue (dict, optional):
-        road_tax (dict, optional):
-        labor (dict, optional):
-        maintenance (dict, optional):
-        rent (dict, optional):
-        license_and_permit (dict, optional):
-        one_time_cap_inct (dict, optional): investment tax credit.
+        topc (dict, optional): Take-or-pay contract assumptions, including unit price, decay,
+            sunset years, and supported utilization.
+        annual_operating_incentive (dict, optional): Annual operating incentive amount and its
+            decay, sunset, and taxability assumptions.
+        incidental_revenue (dict, optional): Other annual revenue and its escalation rate.
+        road_tax (dict, optional): Annual road tax expense and its escalation rate.
+        labor (dict, optional): Annual labor expense, labor rate, and escalation rate.
+        maintenance (dict, optional): Annual maintenance expense and its escalation rate.
+        rent (dict, optional): Annual rent expense and its escalation rate.
+        license_and_permit (dict, optional): License and permit expense and its escalation rate.
+        one_time_cap_inct (dict, optional): One-time capital investment tax credit, including its
+            amount and depreciation assumptions.
     """
 
     # --- Primary finance parameters ---
@@ -455,6 +466,42 @@ class ProFASTDefaultIncentive(BaseConfig):
         return self.as_dict()
 
 
+@define(kw_only=True)
+class ProFASTOptions(BaseConfig):
+    """Configuration class to manage options for saving outputs from the ProFAST model.
+
+    Attributes:
+        profast_output_description (str): Description to include in filenames for any
+            results that are saved. Defaults to the name of the finance class
+            ('ProFastLCO' or 'ProFastNPV')
+        save_profast_config (bool, optional): Whether to save the inputs to ProFAST
+            to a .yaml file (which can be used to re-run ProFAST). Defaults to False.
+        save_profast_results (bool, optional): Whether to save ProFAST results
+            Results saved depend on the finance model being used. Defaults to False.
+        overwrite_config (bool, optional): If True, will overwrite any previously saved
+            configuration files with the same filename. Defaults to False.
+        overwrite_results (bool, optional): If True, will overwrite any previously saved
+            results files with the same filename. Defaults to False.
+        profast_outputs_dir (str | Path | None, optional): Folder to save the output files to
+            (if enabled). If None, the 'folder_output' in the driver configuration will be used.
+            Defaults to None.
+        profast_outputs_format (str, optional): Organization structure for saving output files,
+            must be either 'file' or 'folder', defaults to 'file'. The 'file' option saves all files
+            to the 'profast_outputs_dir', whereas the 'folder' option saves files into a nested
+            folder structure that represents the finance group and subgroup organization.
+    """
+
+    profast_output_description: str = field()
+    save_profast_config: bool = field(default=False)
+    save_profast_results: bool = field(default=False)
+    overwrite_config: bool = field(default=False)
+    overwrite_results: bool = field(default=False)
+    profast_outputs_dir: str | Path | None = field(default=None)
+    profast_outputs_format: str = field(
+        default="file", validator=validators.in_(["file", "folder"])
+    )
+
+
 class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
     """
     Base component for using the ProFAST financial model within OpenMDAO.
@@ -517,8 +564,8 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
         # Construct output name based on commodity and optional description
         # this is necessary to allow for financial subgroups
         self.description = (
-            f"_{self.options['description'].strip()}"
-            if self.options["description"].strip() != ""
+            f"_{self.options['description'].strip('_()-')}"
+            if self.options["description"].strip("_()-") != ""
             else ""
         )
         self.output_txt = f"{self.options['commodity_type'].lower()}{self.description}"
@@ -601,6 +648,64 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
         coproduct_cost_params.setdefault("unit", self.price_units.replace("USD", "$"))
         self.coproduct_cost_settings = ProFASTDefaultCoproduct.from_dict(coproduct_cost_params)
 
+        # initialize default options for saving results or files
+        profast_options = {
+            k: v
+            for k, v in plant_config["finance_parameters"]["model_inputs"].items()
+            if not isinstance(v, dict)
+        }
+        # make sure to not include model-specific top-level inputs, only the ones for saving results
+        profast_options = {
+            k: v for k, v in profast_options.items() if "profast" in k or "overwrite" in k
+        }
+        profast_options.setdefault("profast_output_description", self.__class__.__name__)
+        self.profast_options = ProFASTOptions.from_dict(profast_options)
+
+    def weighted_array_adjustment(self, lifetime_arr, operating_ratio):
+        """Extrapolate results over the plant life based on the fraction of the financial
+        year that it's operating. This takes a weighted average of values across years.
+        The sum of the returned value equals the sum of the ``lifetime_arr``
+
+        Args:
+            lifetime_arr (np.ndarray): array containing operational results per year of the
+                plant life
+            operating_ratio (np.ndarray): operating ratio of each year in the financial plant life,
+                must be either the same length as lifetime_arr or have a length of
+                ``len(lifetime_arr) + 1``
+
+        Raises:
+            ValueError: operating_ratio is incompatible length.
+
+        Returns:
+            np.ndarray: lifetime_arr results extrapolated to be the same length as the
+            operating_ratios.
+        """
+
+        if len(operating_ratio) == len(lifetime_arr):
+            # no need to extrapolate values, return as-is
+            return lifetime_arr
+
+        if len(operating_ratio) > (len(lifetime_arr) + 1):
+            msg = (
+                f"Cannot do weighted array with when `operating_ratio`"
+                f"is length {len(operating_ratio)} (should be length {len(lifetime_arr)} "
+                f"or {len(lifetime_arr) + 1})"
+            )
+            raise ValueError(msg)
+
+        # sum(weights) is 1
+        weights = [operating_ratio[0], operating_ratio[-1]]
+
+        # NOTE: could update this function to take in a pad_value number for the start
+        # and end instead of using 0 (useful for ProFastNPV model)
+        v1 = np.concat([np.array(lifetime_arr), np.zeros(1)])
+        v2 = np.concat([np.zeros(1), np.array(lifetime_arr)])
+        offset_yrs = np.hstack([v1.reshape(len(v1), 1), v2.reshape(len(v2), 1)])
+        weighted_arr = np.average(offset_yrs, axis=1, weights=weights)
+
+        # could check that the sum of the original array and the weighted array are nearly equal
+        return weighted_arr
+
     def populate_profast(self, inputs):
         """Populate and configure the ProFAST financial model for analysis.
 
@@ -617,12 +722,20 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
         self.coproduct_cost_settings.__setattr__("unit", self.price_units.replace("USD", "$"))
 
         # create years of operation list
-        years_of_operation = create_years_of_operation(
+        years_of_operation, operating_ratio = create_years_of_operation(
             self.params.plant_life,
             self.params.analysis_start_year,
             self.params.installation_time,
         )
 
+        # create list of years between analysis start year and first year of operation
+        install_yrs = np.arange(
+            self.params.analysis_start_year, int(years_of_operation[0]), 1
+        ).tolist()
+        construction_years = [f"{int(y)}" for y in install_yrs]
+
+        # create list of 0.0 to reflect no replacements during construction years
+        non_replacement_years = [0.0] * len(construction_years)
         # update parameters with commodity, capacity, and utilization
         profast_params = self.params.as_dict()
         profast_params["commodity"].update({"name": self.options["commodity_type"]})
@@ -630,11 +743,10 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
 
         # calculate capacity and total production based on commodity type
         capacity = inputs[f"rated_{self.options['commodity_type']}_production"][0] * 24
-        utilization = dict(zip(years_of_operation, inputs["capacity_factor"]))
+        capacity_factor = self.weighted_array_adjustment(inputs["capacity_factor"], operating_ratio)
+        utilization = dict(zip(years_of_operation, capacity_factor))
         total_production = (
-            inputs["capacity_factor"]
-            * inputs[f"rated_{self.options['commodity_type']}_production"]
-            * 8760
+            capacity_factor * inputs[f"rated_{self.options['commodity_type']}_production"] * 8760
         )
 
         # define profast parameters for capacity and utilization
@@ -688,8 +800,12 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
                         * tech_capex_info["replacement_cost_percent"]
                     )
 
+                refurb_schedule = self.weighted_array_adjustment(refurb_schedule, operating_ratio)
+                # refurbishment should be a dictionary to prevent replacements in construction years
+                refurb_dict_keys = construction_years + years_of_operation
+                refurb_dict_vals = non_replacement_years + list(refurb_schedule)
                 # add refurbishment schedule to tech-specific capital item entry
-                tech_capex_info["refurb"] = list(refurb_schedule)
+                tech_capex_info["refurb"] = dict(zip(refurb_dict_keys, refurb_dict_vals))
 
             # update any unset capital item parameters with the default values
             for cap_item_key, cap_item_val in capital_item_defaults.items():
@@ -721,7 +837,10 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
             # add VarOpEx cost to tech-specific variable cost entry
 
             # if VarOpEx is positive, treat as a feedstock
-            varopex_adjusted_tech = inputs[f"varopex_adjusted_{tech}"]
+            # varopex_adjusted_tech = inputs[f"varopex_adjusted_{tech}"]
+            varopex_adjusted_tech = self.weighted_array_adjustment(
+                inputs[f"varopex_adjusted_{tech}"], operating_ratio
+            )
 
             if np.any(varopex_adjusted_tech >= 0):
                 varopex_cost_per_unit_commodity = varopex_adjusted_tech / total_production
@@ -759,6 +878,116 @@ class ProFastBase(SkippableComputeMixin, om.ExplicitComponent):
         # create ProFAST object
         pf = create_and_populate_profast(pf_dict)
         return pf
+
+    def get_output_folder_and_filename_description(self):
+        """Get the output folder to save results to and create the folder if it
+        doesn't already exist. If ``profast_options.profast_outputs_format``
+        is 'file', creates a unique filename description based on the
+        finance subgroup, commodity description and/or finance group.
+
+        If ``profast_options.profast_outputs_format`` is 'folder', creates a unique
+        folder structure based on the finance group and finance subgroup, with a filename
+        based on the commodity and description. The finance group name is inferred from
+        the ``pathname`` attribute.
+
+        Returns:
+            tuple[Path, str]: output folder and a filename descriptor unique to the
+                finance subgroup, commodity description, and finance group or class.
+
+        """
+        # If no output dir was provided, use the folder_output from the driver config
+        if (output_dir := self.profast_options.profast_outputs_dir) is None:
+            output_dir = self.options["driver_config"]["general"]["folder_output"]
+
+        output_dir = Path(output_dir)
+        if not output_dir.exists():
+            # make output folder if it doesn't exist
+            output_dir.mkdir(parents=True, exist_ok=True)
+
+        # extract the name of the finance subgroup from the pathname
+        subgroup_desc = self.pathname.split("finance_subgroup", 1)[-1].strip("_").split(".", 1)[0]
+        pf_output_desc = self.profast_options.profast_output_description
+
+        if self.profast_options.profast_outputs_format == "file":
+            # Create a base-filename, including the profast_output_description
+            # self.output_txt is formatted as `{commodity}{description}` and ensures that there
+            # is unique naming for finance subgroups that use multiple finance groups
+            fbasename = f"{pf_output_desc}_finance_subgroup_{subgroup_desc}-{self.output_txt}"
+
+            return output_dir, fbasename
+
+        # using folder output naming convention, which uses the finance group name
+        # folder-based file saving means output folder is:
+        # output_dir/finance_group_{finance_group_name}/finance_subgroup_{subgroup_desc}
+        group_commodity_desc = self.pathname.split(f"finance_subgroup_{subgroup_desc}.")[-1]
+        if "_finance_" not in group_commodity_desc:
+            # the finance model is being run outside of the H2IntegrateModel framework and doesn't
+            # follow the same naming conventions
+            # so, assume the top-level folder is whatever description follows `finance_subgroup_.`
+            folder_output = (
+                output_dir
+                / f"finance_group_{group_commodity_desc}"
+                / f"finance_subgroup_{subgroup_desc}"
+            )
+            fname_base = f"{pf_output_desc}_{self.output_txt}"
+        else:
+            # finance model is being run within H2IntegrateModel framework
+            if "_finance_" not in self.output_txt:
+                # this will properly separate the `commodity_desc` from the `finance_group`
+                # the group_commodity_desc is formatted as
+                # `{commodity}_{commodity_desc}_finance_{finance_group_name}`
+                commodity_with_desc, fin_group_name = group_commodity_desc.split("_finance_", 1)
+            else:
+                # special handling for case if 'commodity_desc' includes '_finance' or the
+                # finance group name includes '_finance_' and multiple finance models are being
+                # run with this subgroup. This can result in a bit weird naming in unlikely
+                # edge-cases but does not cause errors.
+                output_txt_parts = self.output_txt.split("_")
+                # split the output text into pieces
+                for i_split in range(1, len(output_txt_parts)):
+                    # iterate through the parts of output_text to determine which part of the output
+                    # text is the commodity and description and which part is the finance group name
+                    commodity_with_desc = "_".join(k for k in output_txt_parts[:i_split])
+                    fin_group_name = "_".join(k for k in output_txt_parts[i_split:])
+                    if f"{commodity_with_desc}_finance_{fin_group_name}" == group_commodity_desc:
+                        # everything before _finance_ is the commodity and the commodity_desc
+                        # everything after _finance_ is the finance group name
+                        break
+
+            folder_output = (
+                output_dir / f"finance_group_{fin_group_name}" / f"finance_subgroup_{subgroup_desc}"
+            )
+            fname_base = f"{pf_output_desc}_{commodity_with_desc}"
+
+        if not folder_output.exists():
+            folder_output.mkdir(parents=True, exist_ok=True)
+
+        return folder_output, fname_base
+
+    def export_profast_config_to_file(self, pf):
+        """Save ProFAST inputs object to a .yaml file that can be used to re-run ProFAST
+
+        Args:
+            pf (ProFAST): ProFAST object populated with all cost and finance items.
+        """
+        if not self.profast_options.save_profast_config:
+            return
+
+        output_dir, fbasename = self.get_output_folder_and_filename_description()
+
+        config_fpath = Path(output_dir) / f"{fbasename}_config.yaml"
+        if not self.profast_options.overwrite_config:
+            # make a unique filename config to not overwrite any previously saved configs
+            config_fname = make_unique_case_name(output_dir, config_fpath.name, config_fpath.suffix)
+            # update the config fpath to use the unique filename
+            config_fpath = output_dir / config_fname
+
+        # make dictionary of ProFAST config
+        pf_config_dict = convert_pf_to_dict(pf)
+        pf_config_dict = dict_to_yaml_formatting(pf_config_dict)
+
+        # save config to a .yaml file
+        write_yaml(pf_config_dict, config_fpath)
 
     def compute(self, inputs, outputs, discrete_inputs, discrete_outputs):
         """Placeholder for the OpenMDAO compute step."""

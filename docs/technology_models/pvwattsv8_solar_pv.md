@@ -72,7 +72,12 @@ For available PySAM defaults, see the
     - [SolarResource](#solarresource-group)
     - [Lifetime](https://nrel-pysam.readthedocs.io/en/main/modules/Pvwattsv8.html#lifetime-group)
     - [Shading](https://nrel-pysam.readthedocs.io/en/main/modules/Pvwattsv8.html#shading-group)
+    - [SpectralCorrection](https://nrel-pysam.readthedocs.io/en/main/modules/Pvwattsv8.html#spectralcorrection-group)
     - [AdjustmentFactors](https://nrel-pysam.readthedocs.io/en/main/modules/Pvwattsv8.html#adjustmentfactors-group)
+
+    H2Integrate defaults `Lifetime.system_use_lifetime_output` to `0` so a PVWatts model produces
+    single-year outputs by default. Set it to `1` under `pysam_options.Lifetime` to request lifetime
+    outputs.
 
 (systemdesign-group)=
 ### SystemDesign group
