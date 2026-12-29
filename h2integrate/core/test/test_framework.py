@@ -40,7 +40,7 @@ INTRO_WIND_H2_PATH = "custom_models/wind_electrolyzer"
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [(ONSHORE_STEEL_PATH, None)])
+@pytest.mark.parametrize("data_folder,resource_data_folder", [(ONSHORE_STEEL_PATH, None)])
 def test_missing_tech_interconnections(subtests, temp_copy_of_integration_data):
     example_folder = temp_copy_of_integration_data
     plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
@@ -66,7 +66,7 @@ def test_missing_tech_interconnections(subtests, temp_copy_of_integration_data):
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [(ONSHORE_STEEL_PATH, None)])
+@pytest.mark.parametrize("data_folder,resource_data_folder", [(ONSHORE_STEEL_PATH, None)])
 def test_combiner_naming_dependency(temp_copy_of_integration_data):
     example_folder = temp_copy_of_integration_data
     plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
@@ -164,7 +164,7 @@ def test_use_commodity_stream_timeseries_finances_error(subtests, temp_copy_of_e
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [(ONSHORE_STEEL_PATH, None)])
+@pytest.mark.parametrize("data_folder,resource_data_folder", [(ONSHORE_STEEL_PATH, None)])
 def test_check_tech_interconnections(subtests, temp_copy_of_integration_data):
     example_folder = temp_copy_of_integration_data
     plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
@@ -243,7 +243,7 @@ def test_check_tech_interconnections(subtests, temp_copy_of_integration_data):
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [(ONSHORE_STEEL_PATH, None)])
+@pytest.mark.parametrize("data_folder,resource_data_folder", [(ONSHORE_STEEL_PATH, None)])
 def test_validate_technology_interconnections(subtests, temp_copy_of_integration_data):
     example_folder = temp_copy_of_integration_data
     plant_config = load_plant_yaml(example_folder / "plant_config.yaml")

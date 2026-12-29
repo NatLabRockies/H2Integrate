@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from h2integrate import ROOT_DIR, H2IntegrateModel, load_tech_yaml
+from h2integrate import ROOT_DIR, H2IntegrateModel, load_yaml, load_tech_yaml
 
 
 @pytest.mark.examples
@@ -1494,3 +1494,149 @@ def test_simple_ammonia_example(subtests, temp_copy_of_integration_data):
     assert (
         outputs_dir / "profast_output_finance_subgroup_hydrogen-hydrogen_config.yaml"
     ).is_file(), "profast_output_hydrogen_hydrogen_config.yaml not found"
+
+
+@pytest.mark.examples
+@pytest.mark.parametrize("data_folder,resource_data_folder", [("floris", None)])
+def test_floris_example(subtests, temp_copy_of_integration_data):
+    example_folder = temp_copy_of_integration_data
+
+    driver_config = load_yaml(example_folder / "driver_config.yaml")
+    tech_config = load_yaml(example_folder / "tech_config.yaml")
+    plant_config = load_yaml(example_folder / "plant_config.yaml")
+
+    h2i_config = {
+        "name": "H2Integrate_config",
+        "system_summary": "",
+        "driver_config": driver_config,
+        "technology_config": tech_config,
+        "plant_config": plant_config,
+    }
+
+    # Create a H2I model
+    h2i = H2IntegrateModel(h2i_config)
+
+    # Run the model
+    h2i.run()
+
+    with subtests.test("Distributed LCOE"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("finance_subgroup_distributed.LCOE", units="USD/MW/h")[0], rel=1e-6
+            )
+            == 94.86633261636857
+        )
+    with subtests.test("Utility LCOE"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("finance_subgroup_utility.LCOE", units="USD/MW/h")[0], rel=1e-6
+            )
+            == 54.2709437311
+        )
+
+    with subtests.test("Total LCOE"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("finance_subgroup_total_electricity.LCOE", units="USD/MW/h")[0],
+                rel=1e-6,
+            )
+            == 57.39614177712789
+        )
+
+    with subtests.test("Distributed wind plant capacity"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("distributed_wind_plant.rated_electricity_production", units="MW"),
+                rel=1e-6,
+            )
+            == 16.5
+        )
+
+    with subtests.test("Total distributed electricity production"):
+        assert (
+            pytest.approx(
+                np.sum(
+                    h2i.prob.get_val(
+                        "distributed_wind_plant.total_electricity_produced", units="MW*h"
+                    )
+                ),
+                rel=1e-6,
+            )
+            == 33938.129582746864
+        )
+
+    with subtests.test("Total utility electricity production"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("utility_wind_plant.electricity_out", units="MW").sum(), rel=1e-6
+            )
+            == 406908.03381618496
+        )
+
+    with subtests.test("Distributed wind capacity factor"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("distributed_wind_plant.capacity_factor", units="percent")[0],
+                rel=1e-6,
+            )
+            == 23.480095186624368
+        )
+
+    with subtests.test("Utility wind plant capacity"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("utility_wind_plant.rated_electricity_production", units="MW"),
+                rel=1e-6,
+            )
+            == 120.0
+        )
+
+    with subtests.test("Distributed wind site location"):
+        assert (
+            pytest.approx(h2i.prob.get_val("distributed_wind_site.latitude", units="deg"), rel=1e-6)
+            == 44.04218
+        )
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("distributed_wind_site.longitude", units="deg"), rel=1e-6
+            )
+            == -95.19757
+        )
+
+    with subtests.test("Distributed wind plant resource location"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("distributed_wind_plant.wind_resource_data")["site_lat"], abs=1e-2
+            )
+            == 44.04218
+        )
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("distributed_wind_plant.wind_resource_data")["site_lon"], abs=1e-2
+            )
+            == -95.19757
+        )
+
+    with subtests.test("Utility wind site location"):
+        assert (
+            pytest.approx(h2i.prob.get_val("utility_wind_site.latitude", units="deg"), rel=1e-6)
+            == 35.2018863
+        )
+        assert (
+            pytest.approx(h2i.prob.get_val("utility_wind_site.longitude", units="deg"), rel=1e-6)
+            == -101.945027
+        )
+
+    with subtests.test("Utility wind plant resource location"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("utility_wind_plant.wind_resource_data")["site_lat"], abs=1e-2
+            )
+            == 35.2018863
+        )
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("utility_wind_plant.wind_resource_data")["site_lon"], abs=1e-2
+            )
+            == -101.945027
+        )
