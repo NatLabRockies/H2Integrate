@@ -70,6 +70,73 @@
   - `-j`/`--jobs` number of CPUs to use in `sphinx-build` (default: 1)
   - `--builder` which Sphinx builder to use (default: html)
 
+#### Examples Restructuring
+
+The following examples structure has been adopted to use Sphinx-Gallery for integrating the examples
+into the documentation site with the use of Mini-Gallery linking throughout. The numbering system
+has also been dropped with nested hierarchies being flattened. To accommodate these changes, the new
+structure is shown below to map where the previous examples now live with any non-numerical name
+changes indicated as necessary.
+
+- `getting_started/`:
+  - `15_wind_solar_electrolyzer`
+  - `16_natural_gas`
+  - `17_splitter_wind_doc_h2`
+  - `18_pyomo_heuristic_dispatch`
+  - `19_simple_dispatch`
+  - `31_tidal`
+  - `36_nuclear_reactor_htse`
+- `design_studies/`:
+  - `05_wind_h2_opt`
+  - `20_solar_electrolyzer_doe`
+  - `22_site_doe` -> `solar_site_doe`
+  - `27_site_doe_diff` -> `wind_solar_site_doe`
+- `custom_models/`:
+  - `06_custom_tech` -> `wind_paper`
+  - `08_wind_electrolyzer`
+  - `07_run_of_river_plant`
+- `system_level_control/`:
+  - `35_system_level_control/complex_profit_max`
+  - `35_system_level_control/demand_following`
+  - `35_system_level_control/profit_maximization`
+  - `35_system_level_control/upstream_demand`
+  - `35_system_level_control/yes_hydrogen`
+- `misc_tools/`:
+  - `26_floris`
+  - `12_ammonia_synloop`
+- `advanced/`:
+  - `25_sizing_modes`
+  - `24_solar_battery_grid`
+  - `32_multivariable_streams`
+  - `33_peak_load_management_heuristics/plm_storage` -> `plm_storage_heuristic`
+  - `38_natural_gas_statistical`
+
+#### Integration Test-Only Examples
+
+As part of the examples restructuring, many examples were moved to `test/integration/` as they simply exist for the sake of testing certain behaviors work. Similar to the examples, all numbering is removed, and any other file structure changes are indicated below.
+
+- `01_onshore_steel_mn/` -> `mn_hydrogen_and_steel`
+- `03_methanol/co2_hydrogenation/` -> `co2_hydrogenation`
+- `03_methanol/co2_hydrogenation_doc/` -> `co2_hydrogenation_doc`
+- `03_methanol/smr/` -> `smr`
+- `09_co2/direct_ocean_capture` -> `direct_ocean_capture`
+- `09_co2/ocean_alkalinity_enhancement` -> `ocean_alkalinity_enhancement`
+- `10_electrolyzer_om`
+- `13_dispatch_for_electrolyzer`
+- `14_wind_hydrogen_dispatch/inputs` -> `wind_hydrogen_dispatch`
+- `21_iron_examples/iron_cmu/dri` -> `iron_cmu_dri`
+- `21_iron_examples/iron_cmu/scrap_only` -> `iron_cmu_scrap_only`
+- `21_iron_examples/iron_dri` -> `iron_dri`
+- `21_iron_examples/iron_electrowinning` -> `iron_electrowinning`
+- `21_iron_examples/iron_mapping` -> `iron_mapping`
+- `23_solar_wind_ng_demand`
+- `29_wind_ard/ard_inputs` -> `wind_ard`
+- `29_wind_ard/h2i_inputs` -> `wind_ard`
+- `33_peak_load_management_heuristics/plm_converter/commodity_peak_driven_mode` -> `plm_converter_commodity_heuristic`
+- `33_peak_load_management_heuristics/plm_converter/price_peak_driven_mode` -> `plm_converter_price_heuristic`
+- `34_plm_optimized_dispatch`
+- `37_paper_mill`
+
 ## 0.10.1 - [December 14, 2026]
 
 - Pins PySAM to the v7 release cycle until v8 can be properly adopted, and pins ProFAST to 1.0.6. [PR 1036](https://github.com/NatLabRockies/H2Integrate/pull/1036)
