@@ -165,7 +165,7 @@ print(f"LCOH is ${lcoh[0]:.2f}/kg")
 
 ## Turbine Model Pre-Processing with FLORIS
 
-Example 26 (`26_floris`) currently uses an 660 kW turbine. This example uses the `FlorisWindPlantPerformanceModel` performance model for the wind plant. Currently, the performance model is using an 660 kW wind turbine with a rotor diameter of 47.0 meters and a hub-height of 65 meters. In the following sections we will demonstrate how to:
+The [FLORIS example](../auto_examples/misc_tools/run_floris_example) currently uses an 660 kW turbine. This example uses the `FlorisWindPlantPerformanceModel` performance model for the wind plant. Currently, the performance model is using an 660 kW wind turbine with a rotor diameter of 47.0 meters and a hub-height of 65 meters. In the following sections we will demonstrate how to:
 
 1. Save turbine model specifications for the Vestas 1.65 MW turbine in the FLORIS format using `export_turbine_to_floris_format()`
 2. Load the turbine model specifications for the Vestas 1.65 MW turbine and update performance parameters for the wind technology in the `tech_config` dictionary for the Vestas 1.65 MW turbine.
@@ -188,7 +188,7 @@ Step 2: Load the turbine model specifications for the Vestas 1.65 MW turbine and
 
 ```{code-cell} ipython3
 # Load the tech config file
-tech_config_path = EXAMPLE_DIR / "26_floris" / "tech_config.yaml"
+tech_config_path = EXAMPLE_DIR / "misc_tools/floris" / "tech_config.yaml"
 tech_config = load_tech_yaml(tech_config_path)
 
 # Load the turbine model file formatted for FLORIS
@@ -215,9 +215,9 @@ Step 3: Run H2I with the updated tech_config dictionary for the Vestas 1.65 MW t
 ```{code-cell} ipython3
 # Create the top-level config input dictionary for H2I
 h2i_config = {
-    "driver_config": EXAMPLE_DIR / "26_floris" / "driver_config.yaml",
+    "driver_config": EXAMPLE_DIR / "misc_tools/floris" / "driver_config.yaml",
     "technology_config": tech_config,
-    "plant_config": EXAMPLE_DIR / "26_floris" / "plant_config.yaml",
+    "plant_config": EXAMPLE_DIR / "misc_tools/floris" / "plant_config.yaml",
 }
 
 # Create and run a H2Integrate model with the updated tech config
@@ -228,4 +228,10 @@ with temp_chdir(config_path):
 # Get LCOE of wind plant
 wind_lcoe = h2i.model.get_val("finance_subgroup_distributed.LCOE", units="USD/MW/h")
 print(f"Wind LCOE is ${wind_lcoe[0]:.2f}/MWh")
+```
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/misc_tools/run_floris_example.py
 ```

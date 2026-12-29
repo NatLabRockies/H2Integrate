@@ -190,7 +190,9 @@ Additionally, configured models are available in our integration tests:
 - [`test/integration/mn_hydrogen_and_steel/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/mn_hydrogen_and_steel)
 
 ### Multiple sites with resources
-If multiple technologies, named `"distributed_wind_plant"` and `"utility_wind_plant"` in this example (examples/26_floris), require resource data from different locations, then the `sites` configuration and `site_to_tech_connections` may look like:
+
+If multiple technologies, named `"distributed_wind_plant"` and `"utility_wind_plant"` in this example ([`examples/misc_tools/floris`](https://github.com/NatLabRockies/H2Integrate/tree/main/examples/misc_tools/floris)), require resource data from different locations, then the `sites` configuration and `site_to_tech_connections` may look like:
+
 ```yaml
 sites:
   distributed_wind_site: #name of distributed site
@@ -216,12 +218,12 @@ site_to_tech_connections: [
 ]
 ```
 
-Some examples that define multiple sites with resources are:
-- `examples/26_floris/plant_config.yaml`
+Some examples that define multiple sites with resources are below.
 
 ```{eval-rst}
 .. minigallery::
 
+   ../examples/misc_tools/run_floris_example.py
    ../examples/getting_started/run_wind_solar_electrolyzer.py
    ../examples/design_studies/run_wind_solar_site_doe.py
 ```

@@ -1462,7 +1462,7 @@ def test_sweeping_solar_sites_doe(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("26_floris", None)])
+@pytest.mark.parametrize("example_folder,resource_example_folder", [("floris", None)])
 def test_floris_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
