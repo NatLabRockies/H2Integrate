@@ -26,6 +26,9 @@ class PyomoRuleBaseClass(om.ExplicitComponent):
         3600,
         3600,
     )  # (min, max) time step lengths (in seconds) compatible with this model
+    # (min, max) permitted simulation duration in years (assuming a year is 8760 hours);
+    # default is annual-only.
+    _simulation_duration_bounds = (1.0, 1.0)
 
     def initialize(self):
         self.options.declare("driver_config", types=dict)
@@ -47,8 +50,6 @@ class PyomoRuleBaseClass(om.ExplicitComponent):
         No computations are required for PyomoRuleClass children. All the work should be done in
         setup via the dispatch_block_rule_function() method.
         """
-
-        pass
 
     def dispatch_block_rule_function(self, pyomo_model: pyo.ConcreteModel, tech_name: str):
         """

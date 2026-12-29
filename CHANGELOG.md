@@ -62,6 +62,8 @@
 - Added a runtime setup guard on the root OpenMDAO group so executing `run_model()`, `run_driver()`, or `final_setup()` requires a successful `H2IntegrateModel.setup()` call. [PR 1025](https://github.com/NatLabRockies/H2Integrate/pull/1025)
 - Updated `ProFastBase` so that operating life data is extrapolated to finance calendar years to handle installation period with partial years [PR 1027](https://github.com/NatLabRockies/H2Integrate/pull/1027)
 - Documented VS Code exception breakpoint settings for debugging tests with lazy imports. [PR TBD](https://github.com/NatLabRockies/H2Integrate/pull/TBD)
+- Add core framework support for non-annual simulation equal to plant life, including replacement-count observations across the plant life. [PR 934](https://github.com/NatLabRockies/H2Integrate/pull/934)
+- Moved resource resampling into `resample_tools.py`, used `contains_leap_day()` for leap-day detection in `time_tools.py` (fixing a malformed leap-day error message), and made the leap-day-excluded calendar regeneration exact instead of using an upper bound. [PR 964](https://github.com/NatLabRockies/H2Integrate/pull/964)
 
 ## 0.10.0 [October 12, 2026]
 
