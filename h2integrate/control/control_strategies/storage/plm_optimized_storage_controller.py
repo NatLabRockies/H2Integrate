@@ -281,8 +281,8 @@ class PeakLoadManagementOptimizedStorageController(PyomoStorageControllerBaseCla
 
     Works standalone via ``plant_config["tech_to_dispatch_connections"]`` (as
     in ``test/integration/plm_optimized_dispatch``), or as a storage tech's SLC
-    sub-controller with no extra wiring (``examples/35_system_level_control/
-    plm_optimized_storage``). Set ``constrain_dispatch_to_set_point=True`` to
+    sub-controller with no extra wiring (``examples/system_level_control/
+    demand_following``). Set ``constrain_dispatch_to_set_point=True`` to
     have the SLC's demand signal cap dispatch.
 
     Setting ``exclusive_control_months`` switches on the BESS "Exclusive

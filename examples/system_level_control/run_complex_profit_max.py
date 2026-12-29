@@ -17,16 +17,20 @@ exceeds each source's marginal cost, preferring the cheaper source first
 (merit-order dispatch). Renewables run at full capacity (zero marginal cost)
 and the battery shifts energy toward high-price hours.
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["wind", "solar", "natural-gas", "battery", "storage", "grid", "demand", "dispatch", "pysam", "meteo-historical", "nlr-wtk", "resource", "optimization", "profit"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 import numpy as np
 import matplotlib.pyplot as plt
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
+from h2integrate.core.file_utils import temp_chdir
 
 
-# ---------------------------------------------------------------------------
+# %%
 # Build realistic time-varying profiles
-# ---------------------------------------------------------------------------
+# -------------------------------------
 n_timesteps = 8760
 hours_of_day = np.tile(np.arange(24), 365)
 day_of_year = np.repeat(np.arange(365), 24)
@@ -71,39 +75,43 @@ for h in range(n_timesteps):
 # --- Grid buy marginal cost: tracks wholesale price + retail markup ---
 grid_buy_price = sell_price + 0.02  # grid is always more expensive than selling
 
-# ---------------------------------------------------------------------------
-# Create and run model
-# ---------------------------------------------------------------------------
-example_path = EXAMPLE_DIR / "35_system_level_control/complex_profit_max"
-h2i = H2IntegrateModel(example_path / "complex_profit_max.yaml")
-h2i.setup()
+# %%
+# Create and run the model
+# ------------------------
 
-# Override demand profile
-h2i.prob.set_val(
-    "plant.electrical_load_demand.electricity_demand",
-    demand_profile,
-)
+example_path = EXAMPLE_DIR / "system_level_control/complex_profit_max"
+with temp_chdir(example_path):
+    h2i = H2IntegrateModel(example_path / "complex_profit_max.yaml")
+    h2i.setup()
 
-# Override sell price with time-varying profile
-h2i.prob.set_val(
-    "plant.system_level_controller.commodity_sell_price",
-    sell_price,
-    units="USD/(kW*h)",
-)
+    # Override demand profile
+    h2i.prob.set_val(
+        "plant.electrical_load_demand.electricity_demand",
+        demand_profile,
+    )
 
-# Override grid buy price with time-varying profile
-h2i.prob.set_val(
-    "plant.grid_buy.electricity_buy_price",
-    grid_buy_price,
-    units="USD/(kW*h)",
-)
+    # Override sell price with time-varying profile
+    h2i.prob.set_val(
+        "plant.system_level_controller.commodity_sell_price",
+        sell_price,
+        units="USD/(kW*h)",
+    )
 
-h2i.run()
-h2i.post_process()
+    # Override grid buy price with time-varying profile
+    h2i.prob.set_val(
+        "plant.grid_buy.electricity_buy_price",
+        grid_buy_price,
+        units="USD/(kW*h)",
+    )
 
-# ---------------------------------------------------------------------------
+    h2i.run()
+
+# h2i.post_process()
+
+# %%
 # Extract results
-# ---------------------------------------------------------------------------
+# ---------------
+
 n_hours = 336  # two weeks for clearer patterns
 hours = np.arange(n_hours)
 
@@ -116,9 +124,10 @@ batt_soc = h2i.prob.get_val("plant.battery.SOC")[:n_hours]
 demand = demand_profile[:n_hours]
 price = sell_price[:n_hours]
 
-# ---------------------------------------------------------------------------
-# Plot
-# ---------------------------------------------------------------------------
+# %%
+# Plot the results
+# ----------------
+
 fig, axes = plt.subplots(5, 1, figsize=(16, 16), sharex=True)
 
 # Panel 1: stacked bar supply vs demand
@@ -200,6 +209,5 @@ for ax in axes:
     ax.grid(True, alpha=0.3)
 
 plt.tight_layout()
-plt.savefig("complex_profit_max_results.png", dpi=150)
-print("Plot saved to complex_profit_max_results.png")
-# plt.show()
+plt.savefig(example_path / "complex_profit_max_results.png", dpi=150)
+print(f"Plot saved to {example_path / 'complex_profit_max_results.png'}")

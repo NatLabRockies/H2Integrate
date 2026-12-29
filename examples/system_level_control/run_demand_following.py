@@ -12,14 +12,18 @@ The same wind and natural gas plant meets a fixed electrical load demand in thre
 
 Each case is run, post-processed, and plotted for the first week of the year.
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["wind", "natural-gas", "battery", "storage", "grid", "demand", "demand-following", "dispatch", "pysam", "nlr-wtk", "resource", "profast", "optimization"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 import numpy as np
 import matplotlib.pyplot as plt
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
+from h2integrate.core.file_utils import temp_chdir
 
 
-example_path = EXAMPLE_DIR / "35_system_level_control/demand_following"
+example_path = EXAMPLE_DIR / "system_level_control/demand_following"
 cases = {
     "no_battery": example_path / "wind_ng_demand.yaml",
     "battery": example_path / "wind_ng_battery_demand.yaml",
@@ -31,9 +35,11 @@ n_hours = 168
 hours = np.arange(n_hours)
 
 for case, config_file in cases.items():
-    h2i = H2IntegrateModel(config_file)
-    h2i.run()
-    h2i.post_process()
+    with temp_chdir(example_path):
+        h2i = H2IntegrateModel(config_file)
+        h2i.run()
+
+    # h2i.post_process()
 
     has_battery = "battery" in h2i.technology_config["technologies"]
 
@@ -88,6 +94,6 @@ for case, config_file in cases.items():
         ax.grid(True, alpha=0.3)
 
     fig.tight_layout()
-    fig.savefig(f"slc_results_{case}.png", dpi=150)
+    fig.savefig(example_path / f"slc_results_{case}.png", dpi=150)
 
 plt.show()

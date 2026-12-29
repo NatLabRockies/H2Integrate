@@ -8,6 +8,9 @@ The controller dispatches the NG plant only during hours when the sell price
 exceeds the marginal cost, demonstrating profit-driven curtailment of
 dispatchable generation.
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["wind", "natural-gas", "battery", "storage", "grid", "demand", "dispatch", "pysam", "nlr-wtk", "profast", "resource", "optimization", "profit"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -16,7 +19,7 @@ from h2integrate import EXAMPLE_DIR, H2IntegrateModel
 
 
 # -- Create and run model --
-example_path = EXAMPLE_DIR / "35_system_level_control/profit_maximization"
+example_path = EXAMPLE_DIR / "system_level_control/profit_maximization"
 h2i = H2IntegrateModel(example_path / "wind_ng_demand.yaml")
 
 # Setup first so we can set values

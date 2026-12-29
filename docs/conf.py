@@ -174,14 +174,14 @@ sphinx_gallery_conf = {
         "../examples/chemicals",  # TODO: remove
         "../examples/design_studies",
         "../examples/custom_models",
-        # "../examples/system_level_control",
+        "../examples/system_level_control",
         "../examples/misc_tools",
-        # "../examples/advanced",
+        "../examples/advanced",
         # "*",
     ],
     "minigallery_sort_order": "docs.sphinxext.gallery_order.preserve_order",
     "within_subsection_order": "docs.sphinxext.gallery_order.subsection_order",
-    "parallel": True,
+    # "parallel": True,
     "plot_gallery": True,
     "filename_pattern": "/run_",
 }

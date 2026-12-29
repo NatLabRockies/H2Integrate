@@ -2337,7 +2337,7 @@ def test_nonlinear_solver_options(subtests, temp_copy_of_example):
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("35_system_level_control/yes_hydrogen", None)]
+    "example_folder,resource_example_folder", [("system_level_control/yes_hydrogen", None)]
 )
 @pytest.mark.parametrize("old_options", [{}, {"max_iter": 47, "convergence_tolerance": 0.001}])
 def test_legacy_slc_solver_options_rejected(temp_copy_of_example, old_options):

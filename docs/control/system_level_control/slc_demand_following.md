@@ -22,7 +22,7 @@ Its nonlinear solver settings use
 {py:class}`~h2integrate.core.solver_options.NLSolverOptionsConfig`.
 
 The N2 diagram below shows an example system using the demand following controller with wind, natural gas, and battery storage technologies.
-The full example in `examples/35_system_level_control/demand_following` runs the same plant with no battery, with a battery, and with a battery that has its own open-loop controller.
+The full [demand following example](../../auto_examples/system_level_control/run_demand_following) runs the same plant with no battery, with a battery, and with a battery that has its own open-loop controller.
 
 ```{code-cell} ipython3
 :tags: [remove-input]
@@ -33,23 +33,27 @@ import os
 
 import html
 from pathlib import Path
-from h2integrate import EXAMPLE_DIR
+
 from IPython.display import HTML, display
 
-os.chdir(EXAMPLE_DIR / "35_system_level_control/demand_following/")
+from h2integrate import EXAMPLE_DIR
+from h2integrate.core.file_utils import temp_chdir
 
-h2i_model = H2IntegrateModel("wind_ng_battery_controller_demand.yaml")
-h2i_model.setup()
+with temp_chdir(EXAMPLE_DIR / "system_level_control/demand_following/"):
 
-om.n2(
-    h2i_model.prob,
-    outfile="h2i_n2.html",
-    display_in_notebook=False,
-    show_browser=False,
-)
+    h2i_model = H2IntegrateModel("wind_ng_battery_controller_demand.yaml")
+    h2i_model.setup()
 
-n2_html = "h2i_n2.html"
-n2_srcdoc = html.escape(Path(n2_html).read_text(encoding="utf-8"))
+    om.n2(
+        h2i_model.prob,
+        outfile="h2i_n2.html",
+        display_in_notebook=False,
+        show_browser=False,
+    )
+
+    n2_html = "h2i_n2.html"
+    n2_srcdoc = html.escape(Path(n2_html).read_text(encoding="utf-8"))
+
 display(
     HTML(
         f'<div style="width:100%; height:600px; overflow:auto; margin:0; padding:0; border:0;">'
@@ -60,6 +64,7 @@ display(
     )
 )
 ```
+
 ## Dispatch Logic
 
 The demand is satisfied in a fixed priority order, and each step's shortfall or surplus is passed to the next:
@@ -116,3 +121,9 @@ This framework provides a starting point for hybrid energy system control but is
   2. flexible
   3. storage
   4. dispatchable
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/system_level_control/run_demand_following.py
+```
