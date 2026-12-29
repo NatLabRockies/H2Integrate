@@ -181,7 +181,7 @@ sphinx_gallery_conf = {
     ],
     "minigallery_sort_order": "docs.sphinxext.gallery_order.preserve_order",
     "within_subsection_order": "docs.sphinxext.gallery_order.subsection_order",
-    # "parallel": True,
+    "parallel": True,
     "plot_gallery": True,
     "filename_pattern": "/run_",
 }

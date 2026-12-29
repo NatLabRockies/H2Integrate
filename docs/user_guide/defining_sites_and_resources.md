@@ -178,16 +178,11 @@ Some examples that define a single site with multiple resources are:
 
 - [Wind, solar, and natural gas with flexible demand integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/solar_wind_ng_demand)
 
-```{eval-rst}
-.. minigallery::
-
-   ../examples/chemicals/run_texas_ammonia.py
-```
-
-Additionally, configured models are available in our integration tests:
+Configured models are available in our integration tests:
 
 - [`test/integration/co2h_methanol/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/co2h_methanol)
 - [`test/integration/mn_hydrogen_and_steel/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/mn_hydrogen_and_steel)
+- [`test/integration/texas_ammonia/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/texas_ammonia)
 
 ### Multiple sites with resources
 

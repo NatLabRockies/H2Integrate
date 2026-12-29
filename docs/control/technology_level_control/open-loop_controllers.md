@@ -52,13 +52,13 @@ For examples of how to use the `SimpleStorageOpenLoopController` open-loop contr
 ```{eval-rst}
 .. minigallery::
 
-   ../examples/chemicals/run_texas_ammonia.py
    ../examples/misc_tools/run_ammonia_synloop.py
 ```
 
 Configured models are also available in our integration tests:
 
 - [`test/integration/mn_hydrogen_and_steel/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/mn_hydrogen_and_steel)
+- [`test/integration/texas_ammonia/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/texas_ammonia)
 
 
 (demand-open-loop-storage-controller)=

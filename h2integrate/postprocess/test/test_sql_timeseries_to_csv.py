@@ -8,8 +8,8 @@ from h2integrate.postprocess.sql_timeseries_to_csv import save_case_timeseries_a
 
 
 @fixture
-def configuration(temp_copy_of_example_module_scope):
-    example_folder = temp_copy_of_example_module_scope
+def configuration(temp_copy_of_integration_data):
+    example_folder = temp_copy_of_integration_data
     config = load_yaml(example_folder / "texas_ammonia.yaml")
 
     driver_config = load_driver_yaml(example_folder / "driver_config.yaml")
@@ -23,7 +23,7 @@ def configuration(temp_copy_of_example_module_scope):
 
 
 @fixture
-def run_example_02_sql_fpath(configuration):
+def run_example_tx_ammonia_sql_fpath(configuration):
     # check if case file exists, if so, return the filepath
     output_folder = Path(configuration["driver_config"]["general"]["folder_output"]).resolve()
     sql_fpath = output_folder / "cases.sql"
@@ -40,14 +40,12 @@ def run_example_02_sql_fpath(configuration):
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("chemicals/texas_ammonia", None)]
-)
-def test_save_csv_all_results(subtests, configuration, run_example_02_sql_fpath):
+@pytest.mark.parametrize("data_folder,resource_data_folder", [("texas_ammonia", None)])
+def test_save_csv_all_results(subtests, configuration, run_example_tx_ammonia_sql_fpath):
     expected_csv_fpath = (
         Path(configuration["driver_config"]["general"]["folder_output"]) / "cases_Case-1.csv"
     )
-    res = save_case_timeseries_as_csv(run_example_02_sql_fpath, save_to_file=True)
+    res = save_case_timeseries_as_csv(run_example_tx_ammonia_sql_fpath, save_to_file=True)
 
     with subtests.test("Check number of columns"):
         assert len(res.columns.to_list()) == 61
@@ -60,10 +58,8 @@ def test_save_csv_all_results(subtests, configuration, run_example_02_sql_fpath)
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("chemicals/texas_ammonia", None)]
-)
-def test_make_df_from_varname_list(subtests, run_example_02_sql_fpath):
+@pytest.mark.parametrize("data_folder,resource_data_folder", [("texas_ammonia", None)])
+def test_make_df_from_varname_list(subtests, run_example_tx_ammonia_sql_fpath):
     vars_to_save = [
         "electrolyzer.hydrogen_out",
         "combiner.electricity_out",
@@ -72,7 +68,7 @@ def test_make_df_from_varname_list(subtests, run_example_02_sql_fpath):
     ]
 
     res = save_case_timeseries_as_csv(
-        run_example_02_sql_fpath, vars_to_save=vars_to_save, save_to_file=False
+        run_example_tx_ammonia_sql_fpath, vars_to_save=vars_to_save, save_to_file=False
     )
 
     with subtests.test("Check number of columns"):
@@ -87,10 +83,8 @@ def test_make_df_from_varname_list(subtests, run_example_02_sql_fpath):
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("chemicals/texas_ammonia", None)]
-)
-def test_make_df_from_varname_unit_dict(subtests, run_example_02_sql_fpath):
+@pytest.mark.parametrize("data_folder,resource_data_folder", [("texas_ammonia", None)])
+def test_make_df_from_varname_unit_dict(subtests, run_example_tx_ammonia_sql_fpath):
     vars_units_to_save = {
         "ammonia.hydrogen_in": "kg/h",
         "h2_storage.hydrogen_in": "kg/h",
@@ -98,7 +92,7 @@ def test_make_df_from_varname_unit_dict(subtests, run_example_02_sql_fpath):
     }
 
     res = save_case_timeseries_as_csv(
-        run_example_02_sql_fpath, vars_to_save=vars_units_to_save, save_to_file=False
+        run_example_tx_ammonia_sql_fpath, vars_to_save=vars_units_to_save, save_to_file=False
     )
 
     with subtests.test("Check number of columns"):
@@ -115,10 +109,8 @@ def test_make_df_from_varname_unit_dict(subtests, run_example_02_sql_fpath):
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("chemicals/texas_ammonia", None)]
-)
-def test_alternative_column_names(subtests, run_example_02_sql_fpath):
+@pytest.mark.parametrize("data_folder,resource_data_folder", [("texas_ammonia", None)])
+def test_alternative_column_names(subtests, run_example_tx_ammonia_sql_fpath):
     vars_to_save = {
         "electrolyzer.hydrogen_out": {"alternative_name": "Electrolyzer Hydrogen Output"},
         "combiner.electricity_out": {"units": "kW", "alternative_name": "Plant Electricity Output"},
@@ -127,7 +119,7 @@ def test_alternative_column_names(subtests, run_example_02_sql_fpath):
     }
 
     res = save_case_timeseries_as_csv(
-        run_example_02_sql_fpath,
+        run_example_tx_ammonia_sql_fpath,
         vars_to_save=vars_to_save,
         save_to_file=False,
     )

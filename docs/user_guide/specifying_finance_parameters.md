@@ -118,17 +118,11 @@ Outputs are named: `finance_subgroup_<subgroup_name>.<finance_model_output>`
 Examples:
 
 - [Direct ocean capture integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/direct_ocean_capture/plant_config.yaml)
+- [Carbon hydrogenation integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/co2_hydrogenation)
+- [Texas ammonia integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/texas_ammonia)
   <!-- - [Example 05](/examples/)
   - 11, 12, 13, 14, 15, 17 -->
 
-```{eval-rst}
-.. minigallery::
-
-   ../examples/chemicals/run_texas_ammonia.py
-```
-
-Additionally, configured models are available in our integration tests
-[`test/integration/co2h_methanol/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/co2h_methanol).
 
 ```{note}
 Within `finance_groups`, the `commodity`, `finance_model`, and `model_inputs` may be placed under a named key for the finance group and indented one level deeper. This structure is optional when only a single finance model is used, but it is supported for consistency with the format required when specifying multiple finance models (see [Specifying Multiple Finance Groups](finparams:multimodelsubgroups)).

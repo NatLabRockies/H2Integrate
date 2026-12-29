@@ -259,10 +259,8 @@ solution, summary, price_breakdown = run_profast(profast_model)
 ### Re-running ProFAST with different finance parameters
 
 Setting `save_profast_config: true` in the finance `model_inputs` of the plant config saves the
-ProFAST configuration of each finance subgroup to the driver's `folder_output` after a run.
-[The Texas Ammonia example](../auto_examples/chemicals/run_texas_ammonia.py)
-does this, so running it writes `outputs/profast_output_finance_subgroup_ammonia-ammonia_config.yaml` for the ammonia
-subgroup. First, run Example 2:
+ProFAST configuration of each finance subgroup to the driver's `folder_output` after a run. We
+use the [Texas ammonia integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/texas_ammonia) to demonstrate this use case.
 
 ```{code-cell} ipython3
 import os
@@ -271,12 +269,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from h2integrate import EXAMPLE_DIR, H2IntegrateModel, load_yaml
+from h2integrate import INTEGRATION_TEST_DIR, H2IntegrateModel, load_yaml
 from h2integrate.tools.profast_tools import run_profast, create_and_populate_profast
 from h2integrate.core.file_utils import temp_chdir
 
 
-data_path = EXAMPLE_DIR / "chemicals/texas_ammonia"
+data_path = INTEGRATION_TEST_DIR / "texas_ammonia"
 
 with temp_chdir(data_path):
   model = H2IntegrateModel("texas_ammonia.yaml")
