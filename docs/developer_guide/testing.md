@@ -68,6 +68,13 @@ Tests must use temporary paths for generated files, restore changes to the worki
 and not depend on execution order.
 Each worker performs its own collection, so parameter values and test IDs must have a consistent order. `pytest-cov` combines coverage from the workers.
 
+## Debugging Tests in VS Code
+
+The debugger may stop in `lazy_exports` on an `AttributeError` for `pytest_plugins` or another missing attribute.
+These lookups can be normal: pytest checks for optional attributes and handles the resulting exception.
+
+In the Run and Debug view's **Breakpoints** section, disable **Raised Exceptions** and **User Uncaught Exceptions**, while leaving **Uncaught Exceptions** enabled. Re-enable the other options when needed to stop on exceptions handled by pytest or other libraries.
+
 ## Unit Tests
 
 Unit tests should test the correctness of the code in isolation from the rest of the system.
