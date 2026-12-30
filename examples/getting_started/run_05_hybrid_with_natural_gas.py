@@ -4,6 +4,9 @@ Hybrid Electricity Plant
 
 Simulate a renewable system with natural gas to meet unmet demand
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["tech: wind", "resource: nlr api", "tech: pv", "software: PySAM", "tech: natural_gas", "tech: feedstock", "tech: transport", "finance: ProFastLCO", "software: ProFAST"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 import openmdao.api as om
 

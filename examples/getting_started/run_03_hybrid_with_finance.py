@@ -13,7 +13,7 @@ More recent data can be pulled from the `NLR ATB <https://atb.nlr.gov/electricit
 download page
 """
 # sphinx_gallery_start_ignore
-# sphinx_gallery_tags = ["tech: wind", "resource: nlr api", "tech: pv", "software: PySAM", "tech: electrolyzer"]  # noqa: E501
+# sphinx_gallery_tags = ["tech: wind", "resource: nlr api", "tech: pv", "software: PySAM", "tech: electrolyzer", "finance: subgroups", "finance: ProFastLCO", "software: ProFAST"]  # noqa: E501
 # sphinx_gallery_end_ignore
 
 from h2integrate import (

@@ -10,6 +10,9 @@ Solar plant: 400 MWdc (298.5 MWac)
 electrolyzer: 21 clusters, 15 MW each (rated efficiency of 51 kWh/kg)
 315 MW electrolyzer could make 6 kg/h
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["tech: wind", "resource: nlr api", "tech: pv", "software: PySAM", "tech: electrolyzer", "tech: h2_storage", "finance: groups", "finance: ProFastLCO", "software: ProFAST"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 from h2integrate import (
     EXAMPLE_DIR,
