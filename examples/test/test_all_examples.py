@@ -1,5 +1,6 @@
 import os
 import runpy
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -7,7 +8,7 @@ import pandas as pd
 import pytest
 import openmdao.api as om
 
-from h2integrate import H2IntegrateModel, load_yaml, load_plant_yaml, load_driver_yaml
+from h2integrate import EXAMPLE_DIR, H2IntegrateModel, load_yaml, load_plant_yaml, load_driver_yaml
 
 
 ROOT = Path(__file__).parents[1]
@@ -17,9 +18,12 @@ ROOT = Path(__file__).parents[1]
 @pytest.mark.parametrize(
     "example_folder,resource_example_folder", [("advanced/natural_gas_statistical", None)]
 )
-def test_ngct_statistical_example(subtests, temp_copy_of_example):
-    script = temp_copy_of_example / "run_natural_gas_statistical.py"
-    model = runpy.run_path(str(script), run_name="__main__")["h2i"].model
+def test_ngct_statistical_example(subtests, temp_copy_of_example, example_folder):
+    script_path = (EXAMPLE_DIR / example_folder).parent / "run_natural_gas_statistical.py"
+    temp_path = temp_copy_of_example.parent
+    shutil.copy(script_path, temp_path)
+
+    model = runpy.run_path(str(script_path), run_name="__main__")["h2i"].model
 
     with subtests.test("turbine command and statistics threshold use the full load"):
         expected_load = np.full(8760, 200.0)

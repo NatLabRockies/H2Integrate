@@ -138,9 +138,9 @@ def test_demand_plot_uses_model_input(
     import matplotlib.pyplot as plt
 
     monkeypatch.setattr(plt, "show", lambda: None)
-    old_path = (EXAMPLE_DIR / example_folder).parent / script
+    script_path = (EXAMPLE_DIR / example_folder).parent / script
     temp_path = temp_copy_of_example.parent
-    shutil.copy(old_path, temp_path)
+    shutil.copy(script_path, temp_path)
 
     namespace = runpy.run_path(str(temp_copy_of_example.parent / script), run_name="__main__")
     demand = namespace["model"].prob.get_val(input_name, units="MW")
