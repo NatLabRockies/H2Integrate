@@ -18,19 +18,22 @@ The wellhead_gas_mixture stream includes:
 - wellhead_gas_mixture:temperature (K): Temperature
 - wellhead_gas_mixture:pressure (bar): Pressure
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["gas", "multivariable"]
+# sphinx_gallery_end_ignore
 
 import numpy as np
 import matplotlib.pyplot as plt
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
+from h2integrate.core.file_utils import temp_chdir
 
 
 # Create and setup the H2Integrate model
-model = H2IntegrateModel(EXAMPLE_DIR / "32_multivariable_streams/32_multivariable_streams.yaml")
-
-model.setup()
-
-model.run()
+with temp_chdir(EXAMPLE_DIR / "advanced/multivariable_streams"):
+    model = H2IntegrateModel("multivariable_streams.yaml")
+    model.setup()
+    model.run()
 
 
 # Get outputs from gas producers

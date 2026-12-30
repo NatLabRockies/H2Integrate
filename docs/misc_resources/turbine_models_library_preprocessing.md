@@ -21,7 +21,7 @@ H2Integrate has preprocessing tools that leverage the functionality available in
 
 
 ## Turbine Model Pre-Processing with PySAM Windpower Model
-The [wind electrolyzer example](../auto_examples/getting_started/run_wind_electrolyzer.rst) currently uses an 8.3 MW turbine. In the following sections we will demonstrate how to:
+The [wind electrolyzer example](../auto_examples/custom_models/run_wind_electrolyzer) currently uses an 8.3 MW turbine. In the following sections we will demonstrate how to:
 
 1. Save turbine model specifications for the NREL 5 MW turbine in the PySAM Windpower format using `export_turbine_to_pysam_format()`
 2. Load the turbine model specifications for the NREL 5 MW turbine and update performance parameters for the wind technology in the `tech_config` dictionary for the NREL 5 MW turbine.

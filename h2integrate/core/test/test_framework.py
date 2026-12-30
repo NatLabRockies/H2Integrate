@@ -40,7 +40,7 @@ INTRO_WIND_H2_PATH = "custom_models/wind_electrolyzer"
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [(ONSHORE_STEEL_PATH, None)])
+@pytest.mark.parametrize("data_folder,resource_data_folder", [(ONSHORE_STEEL_PATH, None)])
 def test_missing_tech_interconnections(subtests, temp_copy_of_integration_data):
     example_folder = temp_copy_of_integration_data
     plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
@@ -66,7 +66,7 @@ def test_missing_tech_interconnections(subtests, temp_copy_of_integration_data):
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [(ONSHORE_STEEL_PATH, None)])
+@pytest.mark.parametrize("data_folder,resource_data_folder", [(ONSHORE_STEEL_PATH, None)])
 def test_combiner_naming_dependency(temp_copy_of_integration_data):
     example_folder = temp_copy_of_integration_data
     plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
@@ -164,7 +164,7 @@ def test_use_commodity_stream_timeseries_finances_error(subtests, temp_copy_of_e
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [(ONSHORE_STEEL_PATH, None)])
+@pytest.mark.parametrize("data_folder,resource_data_folder", [(ONSHORE_STEEL_PATH, None)])
 def test_check_tech_interconnections(subtests, temp_copy_of_integration_data):
     example_folder = temp_copy_of_integration_data
     plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
@@ -243,7 +243,7 @@ def test_check_tech_interconnections(subtests, temp_copy_of_integration_data):
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("example_folder,resource_example_folder", [(ONSHORE_STEEL_PATH, None)])
+@pytest.mark.parametrize("data_folder,resource_data_folder", [(ONSHORE_STEEL_PATH, None)])
 def test_validate_technology_interconnections(subtests, temp_copy_of_integration_data):
     example_folder = temp_copy_of_integration_data
     plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
@@ -1421,13 +1421,13 @@ def test_no_sites_entry(temp_dir, monkeypatch):
     Uses Example 32 (multivariable streams), whose plant_config intentionally
     omits the ``sites`` key.
     """
-    example_folder = EXAMPLE_DIR / "32_multivariable_streams"
-    shutil.copytree(example_folder, temp_dir / "32_multivariable_streams", dirs_exist_ok=True)
+    example_folder = EXAMPLE_DIR / "advanced/multivariable_streams"
+    shutil.copytree(example_folder, temp_dir / "advanced/multivariable_streams", dirs_exist_ok=True)
 
-    monkeypatch.chdir(temp_dir / "32_multivariable_streams")
+    monkeypatch.chdir(temp_dir / "advanced/multivariable_streams")
 
     model = H2IntegrateModel(
-        temp_dir / "32_multivariable_streams" / "32_multivariable_streams.yaml"
+        temp_dir / "advanced/multivariable_streams" / "multivariable_streams.yaml"
     )
     model.run()
 
