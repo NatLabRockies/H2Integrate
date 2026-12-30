@@ -1,21 +1,15 @@
 import pytest
 
-from h2integrate import (
-    EXAMPLE_DIR,
-    H2IntegrateModel,
-    load_tech_yaml,
-    load_plant_yaml,
-    load_driver_yaml,
-)
+from h2integrate import H2IntegrateModel, load_tech_yaml, load_plant_yaml, load_driver_yaml
 
 
 @pytest.fixture
-def input_config(temp_dir, monkeypatch):
-    monkeypatch.chdir(EXAMPLE_DIR / "25_sizing_modes")
-    driver_config = load_driver_yaml(EXAMPLE_DIR / "25_sizing_modes" / "driver_config.yaml")
+def input_config(temp_dir, temp_copy_of_example):
+    example_folder = temp_copy_of_example
+    driver_config = load_driver_yaml(example_folder / "driver_config.yaml")
     driver_config["general"]["folder_output"] = str(temp_dir)
-    plant_config = load_plant_yaml(EXAMPLE_DIR / "25_sizing_modes" / "plant_config.yaml")
-    tech_config = load_tech_yaml(EXAMPLE_DIR / "25_sizing_modes" / "tech_config.yaml")
+    plant_config = load_plant_yaml(example_folder / "plant_config.yaml")
+    tech_config = load_tech_yaml(example_folder / "tech_config.yaml")
     input_config = {
         "name": "H2Integrate_config",
         "system_summary": "hybrid plant containing ammonia plant and electrolyzer",
@@ -27,6 +21,9 @@ def input_config(temp_dir, monkeypatch):
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("advanced/sizing_modes", None)]
+)
 def test_resize_by_max_feedstock(input_config, subtests):
     # Create a H2Integrate model, modifying tech_config as necessary
     input_config["technology_config"]["technologies"]["electrolyzer"]["model_inputs"][
@@ -53,6 +50,9 @@ def test_resize_by_max_feedstock(input_config, subtests):
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("advanced/sizing_modes", None)]
+)
 def test_resize_by_max_commodity(input_config, subtests):
     # Create a H2Integrate model, modifying tech_config as necessary
     input_config["technology_config"]["technologies"]["electrolyzer"]["model_inputs"][

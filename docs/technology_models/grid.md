@@ -8,12 +8,19 @@ configurable grid interconnection point within an H2I simulation. Their configur
 These components support both power flows and cost accounting for buying and selling electricity through a constrained interconnection.
 This is a single model that can be configured to either sell electricity to the grid, buy electricity from the grid, or both.
 
-See `example/24_solar_battery_grid` to see how to set up both buying and selling grid components.
+```{eval-rst}
+.. minigallery::
+
+   ../examples/advanced/run_solar_battery_grid.py
+   ../examples/advanced/run_time_marching.py
+```
 
 ## Grid Performance
+
 `GridPerformanceModel` represents a grid interconnection point that can buy or sell electricity subject to a maximum throughput rating (`interconnection_size`).
 
 It supports:
+
 - Buying electricity from the grid to meet downstream demand.
 - Selling electricity to the grid.
 - Enforcing maximum allowed interconnection power.
@@ -27,6 +34,7 @@ unfulfilled command and unsold input. The model also reports annual electricity 
 inherited production, capacity-factor, and lifetime outputs. It supports time-marching simulation.
 
 The model exposes two headroom outputs that are useful for dispatch logic and controller tuning:
+
 - `electricity_headroom` is the remaining grid import capacity available for meeting downstream demand.
 - `electricity_sell_headroom` is the remaining grid export capacity available for selling excess generation.
 
@@ -35,6 +43,7 @@ Multiple grid instances may be used within the same plant to represent different
 ```
 
 ## Grid Cost
+
 `GridCostModel` computes all costs and revenues associated with the grid interconnection, including:
 - Capital cost based on interconnection rating.
 - Fixed annual O&M.

@@ -37,7 +37,7 @@ from h2integrate.core.file_utils import temp_chdir
 
 
 # Create, setup, and run the H2Integrate model
-example_path = EXAMPLE_DIR / "plm_storage_heuristic"
+example_path = EXAMPLE_DIR / "advanced/plm_storage_heuristic"
 with temp_chdir(example_path):
     model = H2IntegrateModel("plm_storage_heuristic.yaml")
     model.setup()

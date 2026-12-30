@@ -15,7 +15,7 @@ ROOT = Path(__file__).parents[1]
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("38_natural_gas_statistical", None)]
+    "example_folder,resource_example_folder", [("advanced/natural_gas_statistical", None)]
 )
 def test_ngct_statistical_example(subtests, temp_copy_of_example):
     script = temp_copy_of_example / "run_natural_gas_statistical.py"
@@ -1117,7 +1117,7 @@ def test_csvgen_parameter_sweep(subtests, temp_copy_of_example):
     # delete summary file
     summarized_filepath.unlink()
 
-    sql_fpath = example_folder / "ex_20_out" / "cases.sql"
+    sql_fpath = example_folder / "ex_out" / "cases.sql"
     cr = om.CaseReader(str(sql_fpath))
     cases = list(cr.get_cases())
 
@@ -1331,7 +1331,7 @@ def test_sweeping_solar_sites_doe(subtests, temp_copy_of_example):
 
 
 @pytest.mark.examples
-@pytest.mark.parametrize("example_folder,resource_example_folder", [("floris", None)])
+@pytest.mark.parametrize("example_folder,resource_example_folder", [("misc_tools/floris", None)])
 def test_floris_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
@@ -1478,9 +1478,9 @@ def test_floris_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("24_solar_battery_grid", None)]
+    "example_folder,resource_example_folder", [("advanced/solar_battery_grid", None)]
 )
-def test_24_solar_battery_grid_example(subtests, temp_copy_of_example):
+def test_solar_battery_grid_example(subtests, temp_copy_of_example):
     # NOTE: would be good to compare LCOE against the same example without grid selling
     # and see that LCOE reduces with grid selling
     example_folder = temp_copy_of_example
@@ -1675,13 +1675,13 @@ def test_tidal_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("32_multivariable_streams", None)]
+    "example_folder,resource_example_folder", [("advanced/multivariable_streams", None)]
 )
 def test_multivariable_streams_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create the model
-    model = H2IntegrateModel(example_folder / "32_multivariable_streams.yaml")
+    model = H2IntegrateModel(example_folder / "multivariable_streams.yaml")
 
     # Run the model
     model.run()
@@ -1758,7 +1758,7 @@ def test_multivariable_streams_example(subtests, temp_copy_of_example):
 @pytest.mark.examples
 @pytest.mark.parametrize(
     "example_folder,resource_example_folder",
-    [("plm_storage_heuristic", None)],
+    [("advanced/plm_storage_heuristic", None)],
 )
 def test_peak_load_management_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
@@ -1865,7 +1865,7 @@ def test_nuclear_reactor_htse_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("24_solar_battery_grid", None)]
+    "example_folder,resource_example_folder", [("advanced/solar_battery_grid", None)]
 )
 def test_time_marching_simulation_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example

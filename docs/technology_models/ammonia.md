@@ -111,4 +111,11 @@ technology_interconnections:
   - [ammonia, purge_gas_consumer, process_gas_mixture]
 ```
 
-The framework handles connecting all constituent variables automatically. See `examples/32_multivariable_streams/` for a general example of multivariable stream connections.
+The framework handles connecting all constituent variables automatically. See the
+multivariable streams example below for a general example of multivariable stream connections.
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/advanced/run_multivariable_streams.py
+```
