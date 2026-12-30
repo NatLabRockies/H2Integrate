@@ -1,0 +1,96 @@
+name: plant_config
+description: This wind plant is located in CO, USA.
+sites:
+  # define the site location (latitude and longitude)
+  site:
+    latitude: 35.2018863
+    longitude: -101.945027
+    # define resources at the site in this case it's wind
+    # resource from an external API (WTKNLR Developer API)
+    resources:
+      wind_resource:
+        resource_model: WTKNLRDeveloperAPIWindResource
+        resource_parameters:
+          resource_year: 2012  # year of the wind resource data
+      solar_resource:
+        resource_model: GOESAggregatedSolarAPI
+        resource_parameters:
+          resource_year: 2012
+# array of arrays containing left-to-right technology
+technology_interconnections:
+  # connect the electricity from the wind to the re_combiner
+  - [wind, re_combiner, electricity, cable]
+  # connect the electricity from the PV plant to the re_combiner
+  - [pv, re_combiner, electricity, cable]
+  # connect renewable generation to battery
+  - [re_combiner, battery, electricity, cable]
+  # input-to-input connection: the demand profile of the demand component to the battery controller set point
+  - [electrical_load_demand, battery, [electricity_demand, electricity_set_point]]
+  # connect the total renewable + battery profiles to the bat_combiner
+  - [re_combiner, bat_combiner, electricity, cable]
+  - [battery, bat_combiner, electricity, cable]
+  # connect natural gas feedstock to the natural gas plant using a generic transport component
+  - [ng_feedstock, natural_gas_plant, natural_gas, ng_pipeline]
+  # connect the unmet electricity demand to the natural gas set-point
+  - [electrical_load_demand, natural_gas_plant, [unmet_electricity_demand_out, electricity_set_point]]
+  # connect the natural gas production with the rest of the plant
+  - [electrical_load_demand, full_combiner, electricity, cable]
+  - [bat_combiner, full_combiner, electricity, cable]
+  #  # connect the full combiner to the load demand
+  # - [full_combiner, electrical_load_demand, electricity, cable]
+site_to_tech_connections:
+  # [site_name.resource_name, technology, connected_parameter]
+  # connect the wind resource to the wind technology
+  - [site.wind_resource, wind, wind_resource_data]
+  # connect the solar resource to the pv technology
+  - [site.solar_resource, pv, solar_resource_data]
+plant:
+  plant_life: 30  # plant life in years
+  simulation:
+    # These are all defaults in `plant_schema.yaml` but are listed here for clarity.
+    n_timesteps: 8760  # number of timesteps in the simulation (hourly for one year)
+    timezone: 0  # 0 means zero offset from UTC
+    dt: 3600  # timestep duration in seconds (3600 seconds = 1 hour)
+finance_parameters:
+  finance_groups:
+    finance_model: ProFastLCO
+    model_inputs:
+      params:
+        analysis_start_year: 2030
+        installation_time: 36  # months
+        inflation_rate: 0.0  # 0 for nominal analysis
+        discount_rate: 0.0615
+        debt_equity_ratio: 2.82
+        property_tax_and_insurance: 0.015
+        total_income_tax_rate: 0.2574
+        capital_gains_tax_rate: 0.15
+        sales_tax_rate: 0.00
+        debt_interest_rate: 0.0439
+        debt_type: Revolving debt   # can be "Revolving debt" or "One time loan"
+        loan_period_if_used: 0 # Not used for "Revolving debt"
+        cash_onhand_months: 1
+        admin_expense: 0.00  # percent of sales
+      capital_items:
+        depr_type: MACRS   # can be "MACRS" or "Straight line"
+        depr_period: 5  # 5  years
+        refurb: [0.]
+  finance_subgroups:
+    re_electricity:
+      commodity: electricity
+      commodity_stream: re_combiner
+      technologies: [wind, pv]
+    re_with_storage:
+      commodity: electricity
+      commodity_stream: bat_combiner
+      technologies: [wind, pv, battery]
+    demand:
+      commodity: electricity
+      commodity_stream: electrical_load_demand
+      technologies: [wind, pv, battery, ng_feedstock, natural_gas_plant]
+    # full_plant_production:
+    #   commodity: electricity
+    #   commodity_stream: full_combiner
+    #   technologies: [wind, pv, battery, ng_feedstock, natural_gas_plant]
+  cost_adjustment_parameters:
+    cost_year_adjustment_inflation: 0.025  # used to adjust modeled costs to target_dollar_year
+    target_dollar_year: 2023
