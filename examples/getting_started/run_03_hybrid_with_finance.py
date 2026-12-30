@@ -44,3 +44,6 @@ h2i.prob.get_val("finance_subgroup_pv.LCOE", units="USD/(MW*h)")
 h2i.prob.get_val("finance_subgroup_wind.LCOE", units="USD/(MW*h)")
 h2i.prob.get_val("finance_subgroup_re_electricity.LCOE", units="USD/(MW*h)")
 h2i.prob.get_val("finance_subgroup_h2.LCOH", units="USD/kg")
+h2i.prob.get_val("finance_subgroup_h2_simulation.LCOH", units="USD/kg")
+
+# TODO: showcase differences in LCOH due to electrolyzer degradation over lifetime

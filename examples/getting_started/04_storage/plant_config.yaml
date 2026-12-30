@@ -111,13 +111,6 @@ finance_parameters:
       commodity_stream: electrolyzer
       finance_groups: [optimistic, conservative]
       technologies: [wind, pv, electrolyzer]
-    h2_timeseries:
-      commodity: hydrogen
-      commodity_stream: electrolyzer
-      use_commodity_stream_timeseries: true
-      commodity_stream_output: hydrogen_out
-      finance_groups: [optimistic, conservative]
-      technologies: [wind, pv, electrolyzer]
     h2_delivered:
       commodity: hydrogen
       commodity_stream: h2_combiner
