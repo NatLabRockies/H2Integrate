@@ -30,7 +30,7 @@ from h2integrate.core.file_utils import temp_chdir
 
 
 # Create and setup the H2Integrate model
-with temp_chdir(EXAMPLE_DIR / "multivariable_streams"):
+with temp_chdir(EXAMPLE_DIR / "advanced/multivariable_streams"):
     model = H2IntegrateModel("multivariable_streams.yaml")
     model.setup()
     model.run()

@@ -3,3 +3,4 @@ run_solar_battery_grid
 run_time_marching
 run_multivariable_streams
 run_peak_load_management
+run_natural_gas_statistical

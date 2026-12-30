@@ -109,7 +109,7 @@ Example usage of reading and accessing recorded data:
 ```{eval-rst}
 .. minigallery::
 
-   ../examples/getting_started/run_wind_electrolyzer.py
+   ../examples/custom_models/run_wind_electrolyzer.py
 ```
 
 Below is an example python script that shows how to load recorded data and to access the data available:

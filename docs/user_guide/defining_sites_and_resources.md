@@ -144,7 +144,7 @@ Some examples whose plant configurations define a single site with a single reso
 ```{eval-rst}
 .. minigallery::
 
-   ../examples/getting_started/run_wind_electrolyzer.py
+   ../examples/custom_models/run_wind_electrolyzer.py
    ../examples/custom_models/run_river.py
 ```
 

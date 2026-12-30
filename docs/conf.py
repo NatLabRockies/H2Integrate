@@ -191,4 +191,5 @@ sphinx_gallery_conf = {
     "parallel": True,
     "plot_gallery": True,
     "filename_pattern": "/run_",
+    "backreferences_dir": "gen_modules/backreferences",
 }
