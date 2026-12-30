@@ -5,6 +5,8 @@ Hybrid Electricity Plant
 Simulate a renewable system with natural gas to meet unmet demand
 """
 
+import openmdao.api as om
+
 from h2integrate import (
     EXAMPLE_DIR,
     H2IntegrateModel,
@@ -31,3 +33,22 @@ h2i_config = {
 h2i = H2IntegrateModel(h2i_config)
 h2i.setup()
 h2i.run()
+
+
+# %%
+
+# Specify the filepath to the sql file, the folder and filename are in the driver_config
+sql_fpath = driver_config["general"]["folder_output"] / driver_config["recorder"]["file"]
+
+# load the cases
+cr = om.CaseReader(sql_fpath)
+
+cases = list(cr.get_cases())
+
+# theres only 1 case since we didnt run an optimization or design of experiments
+case = cases[0]
+
+# access all inputs and outptus using ``case.get_val()`` (similar to ``h2i.prob.get_val()``)
+case.get_val("finance_subgroup_demand.LCOE", units="USD/(MW*h)")
+case.get_val("finance_subgroup_demand.LCOE_breakdown")
+case.get_val("electrical_load_demand.capacity_factor", units="unitless")
