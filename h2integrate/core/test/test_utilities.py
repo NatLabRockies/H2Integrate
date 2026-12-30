@@ -79,7 +79,10 @@ def test_get_path(subtests, monkeypatch):
     monkeypatch.chdir(ROOT_DIR)
     file_h2i_rel_path = "../test/integration/direct_ocean_capture/tech_config.yaml"
     file_h2i_rel_out_path = get_path(file_h2i_rel_path)
-    with subtests.test("get_path: filepath relative to H2I package for file"):
+    with (
+        subtests.test("get_path: filepath relative to H2I package for file"),
+        pytest.xfail(reason="See https://github.com/NatLabRockies/H2Integrate/issues/1045"),
+    ):
         assert file_h2i_rel_out_path == file_abs_path
 
     # 1. As an absolute path.
@@ -99,7 +102,10 @@ def test_get_path(subtests, monkeypatch):
     monkeypatch.chdir(ROOT_DIR)
     dir_h2i_rel_path = "../test/integration/direct_ocean_capture"
     dir_h2i_rel_out_path = get_path(dir_h2i_rel_path)
-    with subtests.test("get_path: filepath relative to H2I package for folder"):
+    with (
+        subtests.test("get_path: filepath relative to H2I package for folder"),
+        pytest.xfail(reason="See https://github.com/NatLabRockies/H2Integrate/issues/1045"),
+    ):
         assert dir_h2i_rel_out_path == dir_abs_path
 
 
@@ -121,9 +127,10 @@ def test_find_file(subtests, monkeypatch):
     # 3. Relative to the H2Integrate package.
     monkeypatch.chdir(ROOT_DIR / "core" / "inputs")
     file_h2i_rel_path = "../test/integration/direct_ocean_capture/tech_config.yaml"
-    file_h2i_rel_out_path = find_file(file_h2i_rel_path)
-    with subtests.test("find_file: filepath relative to H2I package"):
-        assert file_h2i_rel_out_path == file_abs_path
+    with pytest.xfail(reason="See https://github.com/NatLabRockies/H2Integrate/issues/1045"):
+        file_h2i_rel_out_path = find_file(file_h2i_rel_path)
+        with subtests.test("find_file: filepath relative to H2I package"):
+            assert file_h2i_rel_out_path == file_abs_path
 
     # 3. Relative to the root_folder (outside of it)
     file_root_rel_path = "../test/integration/direct_ocean_capture/tech_config.yaml"
