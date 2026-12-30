@@ -12,13 +12,12 @@
     - Use built in cable
     - combiners
     - no finance
-
     - second example in same example showing multiple sites/different resource sites
     - show how to initialize from dictionaries
 
 3. Site + wind + solar to electrolyzer
-    - cost model
-    - show finance groups
+    - cost model (also intro to shared parameters)
+    - show finance subgroups (only use 1 finance group)
     - show timeseries (degradation for electrolyzer)
 
 4. Site + Wind + Solar (Combiner) to electrolyzer + h2 storage
@@ -26,6 +25,7 @@
     - demonstrate set_val
     - storage performance model
     - pipe?
+    - include multiple finance groups
 
 5. Site + Wind+ Solar + Demand component + Backfill to meet demand with NG
     - show length 3 connections
@@ -38,3 +38,6 @@
 6. grid + splitter + asu + electrolyzer + ammonia
     - splitter
     - explain how grid works
+
+Misc:
+- show how to specify tech-specific finance parameters to use in system-level finance models (only for ProFAST finance models) (such as depreciation period, replacement schedule, etc) in tech config

@@ -9,7 +9,7 @@ It highlights how to set resource in the plant_config.yaml file.
 It highlights how to add a technology and its performance model in the tech_config.yaml file.
 """
 # sphinx_gallery_start_ignore
-# sphinx_gallery_tags = ["wind", "solar", "hydrogen", "electrolyzer", "pysam", "finance", "feedstock", "grid", "demand", "connection"]  # noqa: E501
+# sphinx_gallery_tags = ["tech: wind", "resource: nlr api", "software: PySAM"]
 # sphinx_gallery_end_ignore
 
 import openmdao.api as om
