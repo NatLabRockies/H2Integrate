@@ -124,12 +124,24 @@ def test_example_script_runs(script, tmp_path):
     ],
 )
 def test_demand_plot_uses_model_input(
-    temp_copy_of_example, script, input_name, axis, label, expected, monkeypatch, subtests
+    temp_copy_of_example,
+    example_folder,
+    script,
+    input_name,
+    axis,
+    label,
+    expected,
+    monkeypatch,
+    subtests,
 ):
     """Plot the actual demand input and retain the configured example profile."""
     import matplotlib.pyplot as plt
 
     monkeypatch.setattr(plt, "show", lambda: None)
+    script_path = (EXAMPLE_DIR / example_folder).parent / script
+    temp_path = temp_copy_of_example.parent
+    shutil.copy(script_path, temp_path)
+
     namespace = runpy.run_path(str(temp_copy_of_example.parent / script), run_name="__main__")
     demand = namespace["model"].prob.get_val(input_name, units="MW")
     plotted = next(

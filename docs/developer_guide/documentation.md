@@ -218,6 +218,6 @@ Alternatively, mini galleries can be produced to highlight one or more related e
 ```{eval-rst}
 .. minigallery::
 
-   ../examples/08_wind_electrolyzer/run_wind_electrolyzer.py
+   ../examples/custom_models/run_wind_electrolyzer.py
    ../examples/getting_started/run_wind_solar_electrolyzer.py
 ```

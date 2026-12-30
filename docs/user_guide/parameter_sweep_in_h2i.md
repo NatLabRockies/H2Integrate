@@ -258,5 +258,5 @@ with temp_chdir(doe_example_dir):
 ```{eval-rst}
 .. minigallery::
 
-   ../examples/design_studies/solar_electrolyzer_doe.py
+   ../examples/design_studies/run_csv_doe.py
 ```
