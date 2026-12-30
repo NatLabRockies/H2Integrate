@@ -2,11 +2,12 @@
 Time-Marching Simulation
 ========================
 
-Compare a standard simulation of example 24 with a time-marching simulation of the same plant.
+Demonstrates a unified grid component with solar and battery as a time-marching simulation.
 
 The standard simulation runs each subsystem over all timesteps at once. The time-marching
-simulation sets `n_timesteps_window` so that all subsystems advance together one 24-timestep
-window at a time. The results of the two simulations match.
+simulation sets ``n_timesteps_window`` so that all subsystems advance together, one 24-timestep
+window at a time. The results of the two simulations match. See
+`<../../user_guide/time_marching_simulation.md>`_ for details.
 """
 
 import time
@@ -24,6 +25,7 @@ from h2integrate import (
     load_driver_yaml,
 )
 from h2integrate.core.dict_utils import percent_diff_dicts, find_nonzero_percent_diffs
+from h2integrate.core.file_utils import temp_chdir
 
 
 # Run one or both simulation paradigms by changing the flags in this dict
@@ -33,7 +35,7 @@ run_dict = {
 }
 
 # Load config files into dict
-config_root = EXAMPLE_DIR / "24_solar_battery_grid"
+config_root = EXAMPLE_DIR / "advanced/solar_battery_grid"
 config_path = config_root / "solar_battery_grid.yaml"
 
 # Load top level config
@@ -53,8 +55,11 @@ if run_dict.get("run_sequential", False):
     h2i_seq = H2IntegrateModel(config_seq)
 
     t0 = time.time()
-    # Run the model
-    h2i_seq.run()
+
+    # Run the model in the examples directory
+    with temp_chdir(config_root):
+        h2i_seq.run()
+
     t1 = time.time()
 
     print(f"Sequential took {t1 - t0:.3f} seconds")
@@ -81,8 +86,11 @@ if run_dict.get("run_time_marching", False):
     h2i_tm = H2IntegrateModel(config_tm)
 
     t0 = time.time()
-    # Run the model
-    h2i_tm.run()
+
+    # Run the model in the examples directory
+    with temp_chdir(config_root):
+        h2i_tm.run()
+
     t1 = time.time()
 
     print(f"Time-marching took {t1 - t0:.3f} seconds")

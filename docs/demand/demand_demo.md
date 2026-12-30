@@ -17,7 +17,13 @@ Different usage of demand components are shown in the following examples:
 
 - The [dispatch for an electrolyzer integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/dispatch_for_electrolyzer) showcases how to set an overall demand for the system and a separate demand for the battery system.
 - The [wind, solar, and natural gas with flexible demand integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/solar_wind_ng_demand) compares usage of the `GenericDemandComponent` and `FlexibleDemandComponent`.
-- `24_solar_battery_grid`: highlights how to sell the electricity in excess of the demand to the grid.
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/advanced/run_solar_battery_grid.py
+   ../examples/advanced/run_time_marching.py
+```
 
 This demonstration will focus on the electrolyzer dispatch use case.
 

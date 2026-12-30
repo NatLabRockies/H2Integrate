@@ -28,7 +28,7 @@ The following example works with the [wind hydrogen dispatch integration test da
 Here, we're highlighting the dispatch controller setup from
 `test/integration/wind_hydrogen_dispatch/inputs/tech_config.yaml`. Please note some sections are removed simply to highlight the controller sections
 
-```{literalinclude} ../../../test/integration/wind_hydrogen_dispatch/inputs/tech_config.yaml
+```{literalinclude} ../../../test/integration/wind_hydrogen_dispatch/tech_config.yaml
 :language: yaml
 :lineno-start: 52
 :linenos: true
@@ -37,7 +37,7 @@ Here, we're highlighting the dispatch controller setup from
 
 We also include a demand technology to calculate how much demand is met, how much commodity is unused to meet the demand, and how much demand is remaining:
 
-```{literalinclude} ../../../test/integration/wind_hydrogen_dispatch/inputs/tech_config.yaml
+```{literalinclude} ../../../test/integration/wind_hydrogen_dispatch/tech_config.yaml
 :language: yaml
 :lineno-start: 79
 :linenos: true

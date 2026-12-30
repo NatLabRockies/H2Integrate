@@ -1332,9 +1332,9 @@ def test_sweeping_solar_sites_doe(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("24_solar_battery_grid", None)]
+    "example_folder,resource_example_folder", [("advanced/solar_battery_grid", None)]
 )
-def test_24_solar_battery_grid_example(subtests, temp_copy_of_example):
+def test_solar_battery_grid_example(subtests, temp_copy_of_example):
     # NOTE: would be good to compare LCOE against the same example without grid selling
     # and see that LCOE reduces with grid selling
     example_folder = temp_copy_of_example
@@ -1719,7 +1719,7 @@ def test_nuclear_reactor_htse_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("24_solar_battery_grid", None)]
+    "example_folder,resource_example_folder", [("advanced/solar_battery_grid", None)]
 )
 def test_time_marching_simulation_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example

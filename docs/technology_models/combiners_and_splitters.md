@@ -98,7 +98,7 @@ technology_interconnections:
 
 ### Example: solar and battery
 
-[Example 24](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/24_solar_battery_grid)
+The [unified solar, battery, and grid example](https://github.com/NatLabRockies/H2Integrate/tree/main/examples/advanced/solar_battery_grid)
 combines the solar output with the battery output, so downstream technologies see the combined
 electricity from both:
 
@@ -121,6 +121,13 @@ technology_interconnections:
   - [solar, bat_combiner, electricity, cable]
   - [battery, bat_combiner, electricity, cable]
   - [bat_combiner, electrical_load_demand, electricity, cable]
+```
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/advanced/run_solar_battery_grid.py
+   ../examples/advanced/run_time_marching.py
 ```
 
 ## Splitter
@@ -208,7 +215,6 @@ All three components support time steps from 1 second to $10^9$ seconds.
 ## Examples
 
 - [Wind, solar, and natural gas with flexible demand integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/solar_wind_ng_demand)
-- [Example 24: Solar, battery, and grid](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/24_solar_battery_grid)
 - [Example 32: Multivariable gas streams](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/32_multivariable_streams)
 
 
@@ -216,4 +222,6 @@ All three components support time steps from 1 second to $10^9$ seconds.
 .. minigallery::
 
    ../examples/getting_started/run_splitter_wind_doc_h2.py
+   ../examples/advanced/run_solar_battery_grid.py
+   ../examples/advanced/run_time_marching.py
 ```
