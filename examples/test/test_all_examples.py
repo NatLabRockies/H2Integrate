@@ -15,7 +15,7 @@ ROOT = Path(__file__).parents[1]
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("advancednatural_gas_statistical", None)]
+    "example_folder,resource_example_folder", [("advanced/natural_gas_statistical", None)]
 )
 def test_ngct_statistical_example(subtests, temp_copy_of_example):
     script = temp_copy_of_example / "run_natural_gas_statistical.py"
@@ -1117,7 +1117,7 @@ def test_csvgen_parameter_sweep(subtests, temp_copy_of_example):
     # delete summary file
     summarized_filepath.unlink()
 
-    sql_fpath = example_folder / "ex_20_out" / "cases.sql"
+    sql_fpath = example_folder / "ex_out" / "cases.sql"
     cr = om.CaseReader(str(sql_fpath))
     cases = list(cr.get_cases())
 
@@ -1328,6 +1328,152 @@ def test_sweeping_solar_sites_doe(subtests, temp_copy_of_example):
             for d in file_name_ends
         ]
         assert all(fname in saved_yaml_files for fname in expected_fnames)
+
+
+@pytest.mark.examples
+@pytest.mark.parametrize("example_folder,resource_example_folder", [("misc_tools/floris", None)])
+def test_floris_example(subtests, temp_copy_of_example):
+    example_folder = temp_copy_of_example
+
+    driver_config = load_yaml(example_folder / "driver_config.yaml")
+    tech_config = load_yaml(example_folder / "tech_config.yaml")
+    plant_config = load_yaml(example_folder / "plant_config.yaml")
+
+    h2i_config = {
+        "name": "H2Integrate_config",
+        "system_summary": "",
+        "driver_config": driver_config,
+        "technology_config": tech_config,
+        "plant_config": plant_config,
+    }
+
+    # Create a H2I model
+    h2i = H2IntegrateModel(h2i_config)
+
+    # Run the model
+    h2i.run()
+
+    with subtests.test("Distributed LCOE"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("finance_subgroup_distributed.LCOE", units="USD/MW/h")[0], rel=1e-6
+            )
+            == 94.86633261636857
+        )
+    with subtests.test("Utility LCOE"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("finance_subgroup_utility.LCOE", units="USD/MW/h")[0], rel=1e-6
+            )
+            == 54.2709437311
+        )
+
+    with subtests.test("Total LCOE"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("finance_subgroup_total_electricity.LCOE", units="USD/MW/h")[0],
+                rel=1e-6,
+            )
+            == 57.39614177712789
+        )
+
+    with subtests.test("Distributed wind plant capacity"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("distributed_wind_plant.rated_electricity_production", units="MW"),
+                rel=1e-6,
+            )
+            == 16.5
+        )
+
+    with subtests.test("Total distributed electricity production"):
+        assert (
+            pytest.approx(
+                np.sum(
+                    h2i.prob.get_val(
+                        "distributed_wind_plant.total_electricity_produced", units="MW*h"
+                    )
+                ),
+                rel=1e-6,
+            )
+            == 33938.129582746864
+        )
+
+    with subtests.test("Total utility electricity production"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("utility_wind_plant.electricity_out", units="MW").sum(), rel=1e-6
+            )
+            == 406908.03381618496
+        )
+
+    with subtests.test("Distributed wind capacity factor"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("distributed_wind_plant.capacity_factor", units="percent")[0],
+                rel=1e-6,
+            )
+            == 23.480095186624368
+        )
+
+    with subtests.test("Utility wind plant capacity"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("utility_wind_plant.rated_electricity_production", units="MW"),
+                rel=1e-6,
+            )
+            == 120.0
+        )
+
+    with subtests.test("Distributed wind site location"):
+        assert (
+            pytest.approx(h2i.prob.get_val("distributed_wind_site.latitude", units="deg"), rel=1e-6)
+            == 44.04218
+        )
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("distributed_wind_site.longitude", units="deg"), rel=1e-6
+            )
+            == -95.19757
+        )
+
+    with subtests.test("Distributed wind plant resource location"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("distributed_wind_plant.wind_resource_data")["site_lat"], abs=1e-2
+            )
+            == 44.04218
+        )
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("distributed_wind_plant.wind_resource_data")["site_lon"], abs=1e-2
+            )
+            == -95.19757
+        )
+
+    with subtests.test("Utility wind site location"):
+        assert (
+            pytest.approx(h2i.prob.get_val("utility_wind_site.latitude", units="deg"), rel=1e-6)
+            == 35.2018863
+        )
+        assert (
+            pytest.approx(h2i.prob.get_val("utility_wind_site.longitude", units="deg"), rel=1e-6)
+            == -101.945027
+        )
+
+    with subtests.test("Utility wind plant resource location"):
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("utility_wind_plant.wind_resource_data")["site_lat"], abs=1e-2
+            )
+            == 35.2018863
+        )
+        assert (
+            pytest.approx(
+                h2i.prob.get_val("utility_wind_plant.wind_resource_data")["site_lon"], abs=1e-2
+            )
+            == -101.945027
+        )
 
 
 @pytest.mark.examples
@@ -1612,7 +1758,7 @@ def test_multivariable_streams_example(subtests, temp_copy_of_example):
 @pytest.mark.examples
 @pytest.mark.parametrize(
     "example_folder,resource_example_folder",
-    [("plm_storage_heuristic", None)],
+    [("advanced/plm_storage_heuristic", None)],
 )
 def test_peak_load_management_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example

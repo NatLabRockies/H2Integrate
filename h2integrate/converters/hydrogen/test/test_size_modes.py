@@ -4,9 +4,6 @@ from h2integrate import H2IntegrateModel, load_tech_yaml, load_plant_yaml, load_
 
 
 @pytest.fixture
-@pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("advanced/sizing_modes", None)]
-)
 def input_config(temp_dir, temp_copy_of_example):
     example_folder = temp_copy_of_example
     driver_config = load_driver_yaml(example_folder / "driver_config.yaml")
@@ -24,6 +21,9 @@ def input_config(temp_dir, temp_copy_of_example):
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("advanced/sizing_modes", None)]
+)
 def test_resize_by_max_feedstock(input_config, subtests):
     # Create a H2Integrate model, modifying tech_config as necessary
     input_config["technology_config"]["technologies"]["electrolyzer"]["model_inputs"][
@@ -50,6 +50,9 @@ def test_resize_by_max_feedstock(input_config, subtests):
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("advanced/sizing_modes", None)]
+)
 def test_resize_by_max_commodity(input_config, subtests):
     # Create a H2Integrate model, modifying tech_config as necessary
     input_config["technology_config"]["technologies"]["electrolyzer"]["model_inputs"][
