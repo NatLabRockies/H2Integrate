@@ -38,7 +38,10 @@ We import H2Integrate to handle configuration loading and simulation execution.
 """
 # sphinx_gallery_start_ignore
 # sphinx_gallery_tags = ["tech: wind", "resource: nlr api", "software: PySAM"]
+# sphinx_gallery_thumbnail_path = '../examples/getting_started/01_site_single_technology/01_workflow.png' # noqa: E501
 # sphinx_gallery_end_ignore
+
+from pathlib import Path
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
 from h2integrate.core.file_utils import temp_chdir
@@ -129,9 +132,14 @@ from h2integrate.core.file_utils import temp_chdir
 # We run this within ``temp_chdir`` to temporarily change the working directory.
 # We run the simulation using the ``run()`` method of the H2Integrate model.
 
+print(f"CWD prior to using `temp_chdir()`: {Path.cwd()!s}")
+
 with temp_chdir(EXAMPLE_DIR / "getting_started/01_site_single_technology"):
     h2i = H2IntegrateModel("top_level_config.yaml")
     h2i.run()
+    print(f"CWD while in `temp_chdir()`: {Path.cwd()!s}")
+
+print(f"CWD after to using `temp_chdir()`: {Path.cwd()!s}")
 
 # %%
 # Generate N2 Structure Diagrams
