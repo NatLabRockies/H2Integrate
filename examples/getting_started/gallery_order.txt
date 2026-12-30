@@ -1,4 +1,7 @@
-01_site_single_technology/01_site_single_tech
+01_site_single_tech
+02_two_technologies
+03_hybrid_with_finance
+04_hybrid_hydrogen
 run_wind_solar_electrolyzer
 run_natural_gas
 run_splitter_wind_doc_h2
