@@ -76,7 +76,7 @@ The following examples structure has been adopted to use Sphinx-Gallery for inte
 into the documentation site with the use of Mini-Gallery linking throughout. The numbering system
 has also been dropped with nested hierarchies being flattened. To accommodate these changes, the new
 structure is shown below to map where the previous examples now live with any non-numerical name
-changes indicated as necessary.
+changes indicated as necessary. All changes occurred in [PR 1029](https://github.com/NatLabRockies/H2Integrate/pull/1029)
 
 - `getting_started/`:
   - `15_wind_solar_electrolyzer`
