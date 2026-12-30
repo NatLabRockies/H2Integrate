@@ -10,6 +10,9 @@ separate grid connection instances.
 
 .. include:: ../../../examples/advanced/solar_battery_grid/readme_insert.rst
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["wind", "solar", "battery", "storage", "pysam", "goes-aggregated", "profast", "resource", "profast", "grid", "demand", "open-loop"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
 from h2integrate.core.file_utils import temp_chdir

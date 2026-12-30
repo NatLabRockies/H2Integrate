@@ -6,9 +6,14 @@ Demonstrates a unified grid component with solar and battery as a time-marching 
 
 The standard simulation runs each subsystem over all timesteps at once. The time-marching
 simulation sets ``n_timesteps_window`` so that all subsystems advance together, one 24-timestep
-window at a time. The results of the two simulations match. See
-`<../../user_guide/time_marching_simulation.md>`_ for details.
+window at a time. The results of the two simulations match. See the
+:doc:`time-marching user guide <../../user_guide/time_marching_simulation>` for details.
+
+.. include:: ../../../examples/advanced/solar_battery_grid/readme_insert.rst
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["wind", "solar", "battery", "storage", "pysam", "goes-aggregated", "profast", "resource", "profast", "grid", "demand", "open-loop", "time-marching"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 import time
 import pprint
