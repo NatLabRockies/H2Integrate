@@ -81,7 +81,7 @@ technologies:
         include_degradation_penalty: true  # include degradation
         turndown_ratio: 0.1  # turndown_ratio = minimum_cluster_power/cluster_rating_MW
         location: onshore
-        # electrolyzer_capex: 1295  # unused in the performance model if pem_control_type is 'basic' but required as an input
+        electrolyzer_capex: 1295  # unused in the performance model if pem_control_type is 'basic' but required as an input
       cost_parameters:
         capex_USD_per_kW: 1000.0
         fixed_om_USD_per_kW_per_year: 12.8

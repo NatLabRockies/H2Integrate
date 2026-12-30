@@ -5,6 +5,12 @@ Hybrid Hydrogen Plant
 Simulate the performance of an off-grid electrolyzer.
 
 Shows usage of finance subgroups
+
+Cost data for the wind and pv technologies was pulled from the
+`2025 NLR ATB Excel Workbook <https://data.openei.org/files/8759/2025_v2_Workbook_11-11-2026.xlsx>`__
+
+More recent data can be pulled from the `NLR ATB <https://atb.nlr.gov/electricity/2025/data>`_
+download page
 """
 # sphinx_gallery_start_ignore
 # sphinx_gallery_tags = ["tech: wind", "resource: nlr api", "tech: pv", "software: PySAM", "tech: electrolyzer"]  # noqa: E501
