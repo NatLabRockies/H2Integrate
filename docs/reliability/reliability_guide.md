@@ -191,7 +191,7 @@ the command value, natural gas demand, and headroom all reflect the downtime.
 
 To apply the above example to the natural gas model, the following "reliability" dictionary should
 be added to a "tech_config.yaml" file, such as in
-`H2Integrate/examples/16_natural_gas/tech_config.yaml`.
+`H2Integrate/examples/getting_started/natural_gas/tech_config.yaml`.
 
 ```yaml
 ...

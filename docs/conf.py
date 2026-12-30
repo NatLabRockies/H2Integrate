@@ -61,7 +61,14 @@ source_suffix = {
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This patterns also effect to html_static_path and html_extra_path
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "jupyter_execute"]
+exclude_patterns = [
+    "_build",
+    "Thumbs.db",
+    ".DS_Store",
+    "jupyter_execute",
+    "auto_examples/**/*.py",
+    "auto_examples/**/*.ipynb",
+]
 
 # The name of the Pygments (syntax highlighting) style to use.
 pygments_style = "sphinx"
@@ -88,6 +95,7 @@ html_theme_options = {
     "use_edit_page_button": True,
     "navbar_align": "left",
     "logo": {"image_light": "", "image_dark": ""},
+    "secondary_sidebar_items": ["page-toc", "sg_download_links", "sg_launcher_links"],
 }
 
 html_context = {
@@ -99,7 +107,6 @@ html_context = {
     "doc_path": "docs",
 }
 
-html_static_path = ["_static"]
 bibtex_bibfiles = ["refs.bib", "pubs.bib"]
 
 
@@ -166,14 +173,22 @@ autoclass_content = "both"
 
 # -- Options for Sphinx Gallery --------------------------------------------------------------------
 
-from docs.sphinxext.gallery_order import section_order, preserve_order, subsection_order
-
-
 sphinx_gallery_conf = {
     "examples_dirs": ["../examples"],
     "gallery_dirs": ["auto_examples"],
-    "minigallery_sort_order": preserve_order,
-    "subsection_order": section_order,
-    "within_subsection_order": subsection_order,
+    "subsection_order": [
+        "../examples/getting_started",
+        "../examples/design_studies",
+        "../examples/custom_models",
+        "../examples/system_level_control",
+        "../examples/misc_tools",
+        "../examples/advanced",
+        # "*",
+    ],
+    "minigallery_sort_order": "docs.sphinxext.gallery_order.preserve_order",
+    "within_subsection_order": "docs.sphinxext.gallery_order.subsection_order",
     "parallel": True,
+    "plot_gallery": True,
+    "filename_pattern": "/run_",
+    "backreferences_dir": "gen_modules/backreferences",
 }

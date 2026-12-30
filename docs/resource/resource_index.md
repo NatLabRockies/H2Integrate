@@ -173,13 +173,14 @@ There are two ways to supply resource data to a technology:
 (resource-data-specified-using-setval)=
 ### Resource data specified using `set_val()`
 
-Resource data for a technology can be set using the `set_val()` command. In the [Run of River Example](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/07_run_of_river_plant/), the technology named `river` needs a resource input called `discharge`. An example of this is shown below:
+Resource data for a technology can be set using the `set_val()` command. In the [run-of-river](https://github.com/NatLabRockies/H2Integrate/tree/main/examples/custom_models/run_of_river_plant/), the technology named `river` needs a resource input called `discharge`. An example of this is shown below:
 
 ```python
 import pandas as pd
 from h2integrate import H2IntegrateModel
+
 # Create an H2I model
-h2i = H2IntegrateModel("07_run_of_river.yaml")
+h2i = H2IntegrateModel("run_of_river.yaml")
 
 # Suppose we load the resource data from a csv file
 resource_df = pd.read_csv("river_resource_data.csv")
@@ -205,7 +206,7 @@ A general resource model can be defined similarly to a custom technology model. 
 Note that all custom resource models must have inputs of `latitude` and `longitude`. The outputs of your custom resource model should match the expected input to whatever model its connected to.
 ```
 
-Below shows an example, similar to the [Run of River Example](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/07_run_of_river_plant/) of how to define a custom resource model within the `plant_config.yaml` file:
+Below shows an example, similar to the [run-of-river example](https://github.com/NatLabRockies/H2Integrate/tree/main/examples/custom_models/run_of_river_plant/) of how to define a custom resource model within the `plant_config.yaml` file:
 
 ```yaml
 sites:
@@ -225,3 +226,9 @@ site_to_tech_connections:
 ```
 
 The output `discharge` from the custom `river_resource` model is an input to the technology `river`. The custom resource model is a class named `CustomRiverResource` and the filepath for the `CustomRiverResource` is specified as the `resource_model_location`.
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/custom_models/run_river.py
+```

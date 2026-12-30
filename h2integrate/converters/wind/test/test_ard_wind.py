@@ -5,13 +5,13 @@ import pytest
 import openmdao.api as om
 from pytest import fixture
 
-from h2integrate import EXAMPLE_DIR, load_yaml
+from h2integrate import INTEGRATION_TEST_DIR, load_yaml
 from h2integrate.converters.wind.wind_plant_ard import ArdWindPlantModel
 
 
 @fixture
 def ard_config():
-    wind_io_path = EXAMPLE_DIR / "29_wind_ard" / "ard_inputs" / "windio.yaml"
+    wind_io_path = INTEGRATION_TEST_DIR / "wind_ard/windio.yaml"
     wind_io_dict = load_yaml(wind_io_path)
     ard_tech_dict = {
         "performance_parameters": {
@@ -100,8 +100,8 @@ def plant_config():
 @pytest.mark.regression
 @pytest.mark.skipif(importlib.util.find_spec("ard") is None, reason="ard is not installed")
 def test_ard_wind_combined(plant_config, ard_config, subtests, tmp_path, monkeypatch):
-    ard_inputs = tmp_path / "ard_inputs"
-    shutil.copytree(EXAMPLE_DIR / "29_wind_ard" / "ard_inputs", ard_inputs)
+    ard_inputs = tmp_path / "wind_ard"
+    shutil.copytree(INTEGRATION_TEST_DIR, ard_inputs)
     monkeypatch.chdir(ard_inputs)
 
     tech_config_dict = {

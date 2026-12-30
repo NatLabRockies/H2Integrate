@@ -64,13 +64,19 @@ from pathlib import Path
 
 import numpy as np
 
-from h2integrate import H2IntegrateModel, load_tech_yaml, load_driver_yaml, load_plant_yaml
+from h2integrate import (
+    EXAMPLE_DIR,
+    load_tech_yaml,
+    load_plant_yaml,
+    load_driver_yaml,
+    H2IntegrateModel,
+)
 from h2integrate.core.utilities import merge_shared_inputs
 from h2integrate.core.model_baseclass import ResizeablePerformanceModelBaseClass, ResizeablePerformanceModelBaseConfig
 
 
 # Set a root directory for file loading
-EXAMPLE_DIR = Path("../../examples/25_sizing_modes").resolve()
+example_path = EXAMPLE_DIR / "sizing_modes"
 ```
 
 ```{code-cell} ipython3
@@ -139,9 +145,9 @@ The electrolyzer and ammonia technologies are resizeable. For starters, we will 
 
 ```{code-cell} ipython3
 # Create a H2Integrate model
-driver_config = load_driver_yaml(EXAMPLE_DIR / "driver_config.yaml")
-plant_config = load_plant_yaml(EXAMPLE_DIR / "plant_config.yaml")
-tech_config = load_tech_yaml(EXAMPLE_DIR / "tech_config.yaml")
+driver_config = load_driver_yaml(example_path / "driver_config.yaml")
+plant_config = load_plant_yaml(example_path / "plant_config.yaml")
+tech_config = load_tech_yaml(example_path / "tech_config.yaml")
 
 input_config = {
     "name": "H2Integrate_config",

@@ -1,0 +1,5 @@
+run_profit_max
+run_complex_profit_max
+run_demand_following
+run_multi_demand
+run_multi_commodity

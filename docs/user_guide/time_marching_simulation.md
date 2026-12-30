@@ -91,8 +91,10 @@ The following technology performance models and control strategies are currently
 - `CostMinimizationControl`
 - `ProfitMaximizationControl`
 
-
 ## Examples
 
-- [Example 24](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/24_solar_battery_grid) (`examples/24_solar_battery_grid/run_time_marching.py`) simulates a solar, battery, and grid plant both
-at once and in 24-timestep windows, and shows that the results match.
+```{eval-rst}
+.. minigallery::
+
+   ../examples/advanced/run_time_marching.py
+```

@@ -17,7 +17,7 @@ control_classifiers:
 
 
 complex_electrical:
-  # from example 35_system_level_control/complex_profit_max
+  # from example system_level_control/complex_profit_max
   technology_interconnections:
     # Combine wind and solar into a single renewable stream
     - [wind, renewable_combiner, electricity, cable]
@@ -37,7 +37,7 @@ complex_electrical:
     demand_component: electrical_load_demand
 
 hydrogen_system:
-  # from example 35_system_level_control/yes_hydrogen
+  # from example system_level_control/yes_hydrogen
   technology_interconnections:
     - [ng_feedstock, natural_gas_plant, natural_gas, pipe]
     # connect NG feedstock to NG plant

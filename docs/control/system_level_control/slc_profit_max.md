@@ -27,28 +27,31 @@ The N2 diagram below shows an example system using the profit maximization contr
 ```{code-cell} ipython3
 :tags: [remove-input]
 
-from h2integrate.core.h2integrate_model import H2IntegrateModel
-import openmdao.api as om
 import os
-
 import html
 from pathlib import Path
+
+import openmdao.api as om
 from IPython.display import HTML, display
 
-os.chdir("../../../examples/35_system_level_control/profit_maximization/")
+from h2integrate import H2IntegrateModel, EXAMPLE_DIR
+from h2integrate.core.file_utils import temp_chdir
 
-h2i_model = H2IntegrateModel("wind_ng_demand.yaml")
-h2i_model.setup()
+with temp_chdir(EXAMPLE_DIR / "system_level_control/profit_maximization/"):
 
-om.n2(
-    h2i_model.prob,
-    outfile="h2i_n2.html",
-    display_in_notebook=False,
-    show_browser=False,
-)
+    h2i_model = H2IntegrateModel("wind_ng_demand.yaml")
+    h2i_model.setup()
 
-n2_html = "h2i_n2.html"
-n2_srcdoc = html.escape(Path(n2_html).read_text(encoding="utf-8"))
+    om.n2(
+        h2i_model.prob,
+        outfile="h2i_n2.html",
+        display_in_notebook=False,
+        show_browser=False,
+    )
+
+    n2_html = "h2i_n2.html"
+    n2_srcdoc = html.escape(Path(n2_html).read_text(encoding="utf-8"))
+
 display(
     HTML(
         f'<div style="width:100%; height:600px; overflow:auto; margin:0; padding:0; border:0;">'
@@ -124,3 +127,10 @@ The outputs are `{tech_name}_{commodity}_set_point` signals for the controlled t
 
 - Demand may go unmet: If no dispatchable technology is profitable at a given timestep, the remaining demand is not served.
 - Even splitting across storage: Residual demand is split evenly across storage technologies regardless of capacity or state of charge.
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/system_level_control/run_profit_max.py
+   ../examples/system_level_control/run_complex_profit_max.py
+```

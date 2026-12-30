@@ -140,6 +140,7 @@ The model automatically formats wind resource data from the H2I wind resource da
 The model handles interpolation between available resource heights to match the specified hub height and uses the closest available data when exact matches are not available.
 
 ## Turbine file preprocessing
+
 The `h2integrate.preprocess.wind_turbine_file_tools` module can create turbine files from the
 [turbine-models](https://github.com/NatLabRockies/turbine-models) library, so you do not have to
 write them by hand:
@@ -148,4 +149,10 @@ write them by hand:
 if given. Use its path as the `pysam_options` turbine configuration input for this model.
 
 See [Turbine Models Library Pre-Processing](../misc_resources/turbine_models_library_preprocessing.md)
-for a worked example that exports a turbine, updates the `tech_config`, and runs [Example 26](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/26_floris).
+for a worked example that exports a turbine, updates the `tech_config`, and runs the [FLORIS example](https://github.com/NatLabRockies/H2Integrate/tree/main/examples/misc_tools/floris).
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/misc_tools/run_floris_example.py
+```

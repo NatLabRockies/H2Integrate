@@ -7,7 +7,7 @@ import shutil
 
 import pytest
 
-from h2integrate import EXAMPLE_DIR
+from h2integrate import EXAMPLE_DIR, INTEGRATION_TEST_DIR
 from h2integrate.resource.utilities.nlr_developer_api_keys import get_nlr_developer_api_credential
 
 
@@ -102,6 +102,17 @@ def temp_copy_of_example(temp_dir, example_folder, resource_example_folder, monk
         shutil.copytree(secondary, temp_dir / resource_example_folder, dirs_exist_ok=True)
     monkeypatch.chdir(temp_dir / example_folder)
     return temp_dir / example_folder
+
+
+@pytest.fixture(scope="function")
+def temp_copy_of_integration_data(temp_dir, data_folder, resource_data_folder, monkeypatch):
+    original = INTEGRATION_TEST_DIR / data_folder
+    shutil.copytree(original, temp_dir / data_folder, dirs_exist_ok=True)
+    if resource_data_folder is not None:
+        secondary = EXAMPLE_DIR / resource_data_folder
+        shutil.copytree(secondary, temp_dir / resource_data_folder, dirs_exist_ok=True)
+    monkeypatch.chdir(temp_dir / data_folder)
+    return temp_dir / data_folder
 
 
 @pytest.fixture(scope="function")

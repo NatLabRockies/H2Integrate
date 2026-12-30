@@ -21,12 +21,14 @@ the production summaries are calculated.
 ## Required input files and information unique to using Ard in H2Integrate
 
 ### WindIO input file
-The WindIO input file is a yaml containing most of the information necessary to set up a wind farm simulation in Ard, including the wind turbine specifications, wind resource data, initial wind farm layout, substation positions, farm boundaries, etc. Other required information is passed to Ard in the H2Integrate `tech_config.yaml`. The WindIO input file may in turn be broken out into other yamls to be imported into the primary WindIO file as done in example `29_wind_ard`. Detailed information for creating a WindIO input file can be found in the [WindIO documentation](https://github.com/IEAWindSystems/windIO). The WindIO filepath is provided to Ard via the `tech_config.yaml` as discussed below.
+
+The WindIO input file is a yaml containing most of the information necessary to set up a wind farm simulation in Ard, including the wind turbine specifications, wind resource data, initial wind farm layout, substation positions, farm boundaries, etc. Other required information is passed to Ard in the H2Integrate `tech_config.yaml`. The WindIO input file may in turn be broken out into other yamls to be imported into the primary WindIO file as done in the [wind Ard integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/wind_ard). Detailed information for creating a WindIO input file can be found in the [WindIO documentation](https://github.com/IEAWindSystems/windIO). The WindIO filepath is provided to Ard via the `tech_config.yaml` as discussed below.
 
 ### Ard system and data path
 When using Ard as a standalone model, an `ard_system.yaml` file is used and a data path is provided directly. When using Ard in H2Integrate, the data path and the `ard_system.yaml` contents are passed to Ard via the H2Integrate `tech_config.yaml`. The `ard_data_path` points to the directory containing all input files for Ard relative to working directory. The primary components of the `ard_system` inputs are: (1) the `system` which is a key-word relating to a pre-defined set of sub-models in Ard that the user needs to simulate their wind farm; (2) the `modeling_options` which contains the WindIO plant definition, or file path, along with initial variable values, cost information, and sub-model options; and (3) the `analysis_options` where Ard-specific analyses can be defined (like an optimization or a design of experiments).
 
 An example of a technology config is shown below:
+
 ```yaml
 technologies:
     wind:
@@ -42,7 +44,7 @@ technologies:
                 ard_system:
                     system: "onshore_batch"
                     modeling_options:
-                        windIO_plant: !include ../ard_inputs/windio.yaml
+                        windIO_plant: !include windio.yaml
                         layout:
                             N_turbines: 9
                             N_substations: 1
@@ -89,30 +91,33 @@ technologies:
 ```
 
 ## Some Key Capabilities of Ard (and the external models used)
+
 - Highly modular to include alternate/new models and capabilities
-    - Built using OpenMDAO
+  - Built using OpenMDAO
 - Wind farm layout optimization
-    - Turbine locations
-        - Ordered grid layouts
-        - Continuous locations layouts
-    - Boundaries
-        - Single boundary
-        - Multiple discrete boundary regions
-        - Arbitrary polygonal boundaries shapes
+  - Turbine locations
+    - Ordered grid layouts
+    - Continuous locations layouts
+  - Boundaries
+    - Single boundary
+    - Multiple discrete boundary regions
+    - Arbitrary polygonal boundaries shapes
 - Collection cable array optimization
-    - OptiWindNet
-        - Radial configurations
-        - Branched configurations
+  - OptiWindNet
+    - Radial configurations
+    - Branched configurations
 - Aerodynamics
-    - FLORIS
+  - FLORIS
 - Cost and finance
-    - WISDEM
-        - LandBOSSE
-        - ORBIT
-        - FinanceSE
+  - WISDEM
+    - LandBOSSE
+    - ORBIT
+    - FinanceSE
 
 ## Wind Resource
+
 The wind resource capabilities of H2Integrate are not yet connected with Ard, so the user must provide a wind resource file directly to the Ard model inputs. Ard is built on WindIO, so the wind resource must be specified in a way compatible with WindIO. The basic information required is a time stamp, wind speed (m/s), wind direction (deg.), and turbulence intensity (unitless), but other information may be included. See the [WindIO documentation](https://ieawindsystems.github.io/windIO/2.0.1/source/plant_schema.html) for details.
 
 ## Examples
-For an example of using Ard in an H2Integrate model, see `examples/29_wind_ard`. Note that Ard uses a combination of input files, including a [wind IO](https://github.com/IEAWindSystems/windIO) file.
+
+For an example of using Ard in an H2Integrate model, see the [wind Ard integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/wind_ard). Note that Ard uses a combination of input files, including a [wind IO](https://github.com/IEAWindSystems/windIO) file.

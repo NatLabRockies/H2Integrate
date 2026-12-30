@@ -1,2 +1,0 @@
-run_solar_battery_grid
-run_time_marching

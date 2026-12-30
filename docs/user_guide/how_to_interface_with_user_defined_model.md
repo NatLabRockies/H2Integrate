@@ -29,7 +29,7 @@ To demonstrate this capability, we include a minimal example of a custom technol
 - A `CustomPaperMillCost` model that estimates capital and operational expenditures.
 - A `PaperMillFinance` technology finance model that computes the levelized cost of paper production (LCOP).
 
-Refer to the [Paper Mill Model Example](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/06_custom_tech/) for a complete walkthrough.
+Refer to the [custom paper mill example](https://github.com/NatLabRockies/H2Integrate/tree/main/examples/custom_models/wind_paper/) for a complete walkthrough.
 
 ### Custom General Finance Model Example: simple LCO finance model
 
@@ -79,4 +79,10 @@ This feature supports broader adoption of H2I by allowing integration with the t
 
 ```{note}
 Custom models can include calls to external tools (e.g. an Excel macro) within the `compute` function as long as the required inputs and outputs are properly defined and handled.
+```
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/custom_models/run_wind_paper.py
 ```

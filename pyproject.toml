@@ -109,7 +109,7 @@ develop = [
     "ruff",
     "yamlfix",
     # documentation
-    "linkify-it-py",
+    "linkify-it-py<3",  # TODO: temporary, keep an eye out for when markdown-it-py fixes underlying issues
     "myst-nb",
     "myst-parser",
     "networkx",

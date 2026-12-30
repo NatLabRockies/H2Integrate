@@ -289,7 +289,7 @@ For the splitter outputs, variables are indexed as `wellhead_gas_mixture:<var_na
 
 ### Example
 
-See [Example 32](https://github.com/NatLabRockies/H2Integrate/tree/main/examples/32_multivariable_streams) for a complete working example that demonstrates two gas producers with different properties feeding into a gas stream combiner, which then feeds a consumer.
+See the multivariable streams example linked at the bottom of the page for a complete working example that demonstrates two gas producers with different properties feeding into a gas stream combiner, which then feeds a consumer.
 
 The example-only {py:class}`~h2integrate.converters.natural_gas.dummy_gas_components.SimpleGasProducerPerformance`
 generates randomized stream properties using
@@ -310,3 +310,9 @@ The `cable`, `pipe`, and generic transporter models are documented in
 [Transport Components](../technology_models/transport.md), and the combiner and splitter models are
 documented in [Combiners and Splitters](../technology_models/combiners_and_splitters.md). This page
 focuses on how to express their connections in `technology_interconnections`.
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/advanced/run_multivariable_streams.py
+```

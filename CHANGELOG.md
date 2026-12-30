@@ -47,10 +47,12 @@
 - Update iron updates the iron and steel modeling inputs used to align with the values used in the iron project and improve scenario flexibility. [PR 989](https://github.com/NatLabRockies/H2Integrate/pull/989)
 - Updated the GOES API solar resource models to have an upper-bound resource year validator of 2025 [PR 1006](https://github.com/NatLabRockies/H2Integrate/pull/1006)
 - Added combustion turbine documentation and a tested example that uses statistical models to quantify electricity shortfalls and turbine headroom. [PR 987](https://github.com/NatLabRockies/H2Integrate/pull/987)
+- Adds a context manager to temporarily change directories (`h2integrate.core.file_utils.temp_chdir`), such as when running H2I within a folder outside of the current working directory. [PR 1026](https://github.com/NatLabRockies/H2Integrate/pull/1026)
 - Configure nonlinear plant solvers for system-level control and cyclic connections under `plant.simulation.nl_solver_options`. [PR 1012](https://github.com/NatLabRockies/H2Integrate/pull/1012)
 - Updated ProFastBase so that refurbishment schedules are provided as a dictionary, preventing replacement occurring during non-operational years [PR 1014](https://github.com/NatLabRockies/H2Integrate/pull/1014)
 - Expanded automated checks with spelling and large-file hooks, bounded Ruff rules, documentation consistency tests, a required changelog update, and pull-request size and generated-artifact checks. [PR 997](https://github.com/NatLabRockies/H2Integrate/pull/997)
 - Updated ProFastBase so that refurbishment schedules are provided as a dictionary, preventing replacement occurring during non-operational years [PR 1014](https://github.com/NatLabRockies/H2Integrate/pull/1014)
+- Configure nonlinear plant solvers for system-level control and cyclic connections under `plant.simulation.nl_solver_options`. [PR 1012](https://github.com/NatLabRockies/H2Integrate/pull/1012)
 - Adds a context manager to temporarily change directories [PR 1026](https://github.com/NatLabRockies/H2Integrate/pull/1026)
 - Constrains NREL-PySAM to 7.x pending PySAM 8 compatibility work. [PR 1026](https://github.com/NatLabRockies/H2Integrate/pull/1026)
 - Added `load_profast_from_config` to rebuild and re-run a ProFAST object from a config saved with `save_profast_config` and choose whether or not to run a solve (to get LCO). Outputs the profast object for plotting and also outputs some basic results from the profast run. [PR 1001](https://github.com/NatLabRockies/H2Integrate/pull/1001)
@@ -71,9 +73,80 @@
   - `-j`/`--jobs` number of CPUs to use in `sphinx-build` (default: 1)
   - `--builder` which Sphinx builder to use (default: html)
 
+#### Examples Restructuring
+
+The following examples structure has been adopted to use Sphinx-Gallery for integrating the examples
+into the documentation site with the use of Mini-Gallery linking throughout. The numbering system
+has also been dropped with nested hierarchies being flattened. To accommodate these changes, the new
+structure is shown below to map where the previous examples now live with any non-numerical name
+changes indicated as necessary. All changes occurred in [PR 1029](https://github.com/NatLabRockies/H2Integrate/pull/1029)
+
+- `getting_started/`:
+  - `15_wind_solar_electrolyzer`
+  - `16_natural_gas`
+  - `17_splitter_wind_doc_h2`
+  - `18_pyomo_heuristic_dispatch`
+  - `19_simple_dispatch`
+  - `31_tidal`
+  - `36_nuclear_reactor_htse`
+- `design_studies/`:
+  - `05_wind_h2_opt`
+  - `20_solar_electrolyzer_doe`
+  - `22_site_doe` -> `solar_site_doe`
+  - `27_site_doe_diff` -> `wind_solar_site_doe`
+- `custom_models/`:
+  - `06_custom_tech` -> `wind_paper`
+  - `08_wind_electrolyzer`
+  - `07_run_of_river_plant`
+- `system_level_control/`:
+  - `35_system_level_control/complex_profit_max`
+  - `35_system_level_control/demand_following`
+  - `35_system_level_control/profit_maximization`
+  - `35_system_level_control/upstream_demand`
+  - `35_system_level_control/yes_hydrogen`
+- `misc_tools/`:
+  - `26_floris`
+  - `12_ammonia_synloop`
+- `advanced/`:
+  - `25_sizing_modes`
+  - `24_solar_battery_grid`
+  - `32_multivariable_streams`
+  - `33_peak_load_management_heuristics/plm_storage` -> `plm_storage_heuristic`
+  - `38_natural_gas_statistical`
+
+#### Integration Test-Only Examples
+
+As part of the examples restructuring, many examples were moved to `test/integration/` as they simply exist for the sake of testing certain behaviors work. Similar to the examples, all numbering is removed, and any other file structure changes are indicated below.
+
+- `01_onshore_steel_mn/` -> `mn_hydrogen_and_steel`
+- `03_methanol/co2_hydrogenation/` -> `co2_hydrogenation`
+- `03_methanol/co2_hydrogenation_doc/` -> `co2_hydrogenation_doc`
+- `03_methanol/smr/` -> `smr`
+- `09_co2/direct_ocean_capture` -> `direct_ocean_capture`
+- `09_co2/ocean_alkalinity_enhancement` -> `ocean_alkalinity_enhancement`
+- `10_electrolyzer_om`
+- `13_dispatch_for_electrolyzer`
+- `14_wind_hydrogen_dispatch/inputs` -> `wind_hydrogen_dispatch`
+- `21_iron_examples/iron_cmu/dri` -> `iron_cmu_dri`
+- `21_iron_examples/iron_cmu/scrap_only` -> `iron_cmu_scrap_only`
+- `21_iron_examples/iron_dri` -> `iron_dri`
+- `21_iron_examples/iron_electrowinning` -> `iron_electrowinning`
+- `21_iron_examples/iron_mapping` -> `iron_mapping`
+- `23_solar_wind_ng_demand`
+- `29_wind_ard/ard_inputs` -> `wind_ard`
+- `29_wind_ard/h2i_inputs` -> `wind_ard`
+- `33_peak_load_management_heuristics/plm_converter/commodity_peak_driven_mode` -> `plm_converter_commodity_heuristic`
+- `33_peak_load_management_heuristics/plm_converter/price_peak_driven_mode` -> `plm_converter_price_heuristic`
+- `34_plm_optimized_dispatch`
+- `37_paper_mill`
+
 ## 0.10.1 - [December 14, 2026]
 
 - Pins PySAM to the v7 release cycle until v8 can be properly adopted, and pins ProFAST to 1.0.6. [PR 1036](https://github.com/NatLabRockies/H2Integrate/pull/1036)
+
+### Documentation Refactor
+
+- Converts the site from a Jupyter Book basis to the Pydata Sphinx Theme with a reorganization of the layout for easier site perusal. Additionally, the site now adopts the Sphinx-Gallery tool to utilize the examples folder with minimal modification and easily link examples to related user guides. [PR 985](https://github.com/NatLabRockies/H2Integrate/pull/985)
 
 ## 0.10.0 [October 12, 2026]
 

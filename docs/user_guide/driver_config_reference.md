@@ -22,18 +22,18 @@ options. The `parameter_sweep` block selects a generator and its inputs, such as
 
 An optimization driver config selects a solver, then lists design variables, an objective, and
 optionally constraints. This is the driver config from
-[Example 5](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/05_wind_h2_opt):
+[Wind electrolyzer optimization example](https://github.com/NatLabRockies/H2Integrate/tree/main/examples/design_studies/wind_h2_opt):
 
-```{literalinclude} ../../examples/05_wind_h2_opt/driver_config.yaml
+```{literalinclude} ../../examples/design_studies/wind_h2_opt/driver_config.yaml
 :language: yaml
 :linenos: true
 ```
 
 A parameter sweep uses the `parameter_sweep` block instead. This is the driver config from
-[Example 22](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/22_site_doe), which
+[the solar site DOE example](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/design_studies/solar_site_doe), which
 evaluates the cases listed in a CSV file (`csvgen` generator):
 
-```{literalinclude} ../../examples/22_site_doe/driver_config.yaml
+```{literalinclude} ../../examples/design_studies/solar_site_doe/driver_config.yaml
 :language: yaml
 :linenos: true
 ```
@@ -120,3 +120,9 @@ an `excludes` pattern is not recorded. For example, with `includes: ['*']` and
 
 The schema is maintained in [`driver_schema.yaml`](../../h2integrate/core/inputs/driver_schema.yaml).
 See [Recording and Loading Data](recording_and_loading_data.md) for working recorder examples.
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/design_studies/run_wind_electrolyzer.py
+```

@@ -69,4 +69,8 @@ Both cost models receive source and destination latitude and longitude and repor
 
 ## Examples
 
-- [Example 22: Site DOE with transport cost](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/22_site_doe)
+```{eval-rst}
+.. minigallery::
+
+   ../examples/design_studies/run_solar_site_doe.py
+```

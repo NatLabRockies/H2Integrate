@@ -6,3 +6,9 @@
 html div.rendered_html table {
   table-layout: auto;
 }
+
+/* Disable thumbnail tooltips on hover */
+div.sphx-glr-download-link-note {
+  height: 0px;
+  visibility: hidden;
+}

@@ -70,7 +70,7 @@ technologies:
         cluster_rating_MW: 10 #MW
 ```
 
-For a full example, see the `10_electrolyzer_om` example in the `examples/` directory.
+For a full example, see the [integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/electrolyzer_om).
 
 ```{note}
 The provided electrolyzer library and associated O&M costs in this model are illustrative and do not represent real-world or proprietary data. Actual O&M costs and failure rates can vary significantly depending on technology, vendor, and operating environment. Because we cannot publish actual numbers, users are strongly encouraged to conduct their own research and data collection to ensure the model inputs reflect their specific use case and the most current industry information.

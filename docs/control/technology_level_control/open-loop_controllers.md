@@ -48,9 +48,18 @@ as demand, it substitutes the mean of `{commodity}_in` for the set-point.
 ```
 
 For examples of how to use the `SimpleStorageOpenLoopController` open-loop control framework, see the following:
-- `examples/01_onshore_steel_mn`
-- `examples/02_texas_ammonia`
-- `examples/12_ammonia_synloop`
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/misc_tools/run_ammonia_synloop.py
+```
+
+Configured models are also available in our integration tests:
+
+- [`test/integration/mn_hydrogen_and_steel/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/mn_hydrogen_and_steel)
+- [`test/integration/texas_ammonia/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/texas_ammonia)
+
 
 (demand-open-loop-storage-controller)=
 ### Demand Open-Loop Storage Controller
@@ -76,30 +85,32 @@ Open `h2i_n2.html` in a browser to explore model groups, components, and variabl
 ```{code-cell} ipython3
 :tags: [remove-input]
 
-from h2integrate import H2IntegrateModel
-import openmdao.api as om
 import os
-
 import html
 from pathlib import Path
+
+import openmdao.api as om
 from IPython.display import HTML, display
 
-# Change to an example directory
-os.chdir("../../../examples/14_wind_hydrogen_dispatch/")
+from h2integrate import H2IntegrateModel, INTEGRATION_TEST_DIR
+from h2integrate.core.file_utils import temp_chdir
 
-# Build and set up the model
-h2i_model = H2IntegrateModel("inputs/h2i_wind_to_h2_storage.yaml")
-h2i_model.setup()
+# Temporarily change to an example directory
+with temp_chdir(INTEGRATION_TEST_DIR / "wind_hydrogen_dispatch/"):
 
-# Write interactive N2 HTML diagram
-om.n2(
-    h2i_model.prob,
-    outfile="h2i_n2.html",
-    display_in_notebook=False, # set to True to display in-line in a notebook
-    show_browser=False, # set to True to open in a browser at run time
-)
+   # Build and set up the model
+   h2i_model = H2IntegrateModel("inputs/h2i_wind_to_h2_storage.yaml")
+   h2i_model.setup()
 
-n2_html = "h2i_n2.html"
+   # Write interactive N2 HTML diagram
+   om.n2(
+      h2i_model.prob,
+      outfile="h2i_n2.html",
+      display_in_notebook=False, # set to True to display in-line in a notebook
+      show_browser=False, # set to True to open in a browser at run time
+   )
+
+n2_html = INTEGRATION_TEST_DIR / "wind_hydrogen_dispatch/h2i_n2.html"
 n2_srcdoc = html.escape(Path(n2_html).read_text(encoding="utf-8"))
 display(
     HTML(
@@ -113,11 +124,18 @@ display(
 ```
 
 For examples of how to use the `DemandOpenLoopStorageController` open-loop control framework, see the following:
-- `examples/14_wind_hydrogen_dispatch/`
-- `examples/19_simple_dispatch/`
+
+- [Wind hydrogen dispatch integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/wind_hydrogen_dispatch)
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/getting_started/run_wind_battery.py
+```
 
 (peak-load-management-open-loop-storage-controller)=
 ### Peak Load Management Open-Loop Storage Controller
+
 The `PeakLoadManagementHeuristicOpenLoopStorageController` computes and executes a peak-shaving dispatch schedule assuming perfect forecasting. It is designed for reducing peak loads, not meeting a specific demand, using either one or two loads for determining peaks.
 See
 {py:class}`~h2integrate.control.control_strategies.storage.plm_openloop_storage_controller.PeakLoadManagementHeuristicOpenLoopStorageController`
@@ -153,10 +171,16 @@ An example output for the first week of a one-year simulation is shown below. Or
 
 ![](./figures/example_peak_load_dispatch.png)
 
-For an example of how to use the `PeakLoadManagementHeuristicOpenLoopStorageController`, see:
-- `examples/33_peak_load_management_heuristics/plm_storage/`
+For an example of how to use the `PeakLoadManagementHeuristicOpenLoopStorageController`, see
+[`examples/advanced/plm_storage_heuristic/`](../../auto_examples/advanced/run_peak_load_management.py)
 
 For API details, see the [`PeakLoadManagementHeuristicOpenLoopStorageController` API documentation](../../_autosummary/h2integrate.control.control_strategies.storage.plm_openloop_storage_controller).
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/advanced/run_peak_load_management.py
+```
 
 ## Open-Loop Converter Controllers
 The open-loop converter controllers can be attached as the control strategy in the `tech_config` for converter technologies (e.g., a fuel cell). Unlike the storage controllers, converter controllers do not track a state of charge; they translate a set-point into a `{commodity}_command_value` that is bounded by the converter's rated production. There is currently one converter controller:
@@ -188,7 +212,10 @@ The controller's configuration is:
    :no-index:
 ```
 
-For an example of how to use the `PLMHeuristicOpenLoopConverterController`, see:
-- `examples/33_peak_load_management_heuristics/plm_converter/`
+For an example of how to use the `PLMHeuristicOpenLoopConverterController`, please see the following
+integration test configurations.
+
+- [`test/integration/plm_converter_price_heuristic`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/plm_converter_price_heuristic)
+- [`test/integration/plm_converter_commidity_heuristic`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/plm_converter_commodity_heuristic)
 
 For API details, see the [`PLMHeuristicOpenLoopConverterController` API documentation](../../_autosummary/h2integrate.control.control_strategies.converters.plm_openloop_converter_controller).

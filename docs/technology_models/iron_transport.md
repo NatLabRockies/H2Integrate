@@ -58,5 +58,10 @@ port-to-destination land leg.
 
 ## Examples
 
-The model is used by the iron mine, DRI, electrowinning, and mapping configurations in
-[Example 21](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/21_iron_examples).
+The following integration tests use the iron mine, DRI, electrowinning, and mapping configurations.
+
+- [`iron_cmu_dri`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/iron_cmu_dri)
+- [`iron_cmu_scrap_only`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/iron_cmu_scrap_only)
+- [`iron_dri`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/iron_dri)
+- [`iron_electrowinning`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/iron_electrowinning)
+- [`iron_mapping`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/iron_mapping)

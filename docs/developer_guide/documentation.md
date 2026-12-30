@@ -199,7 +199,7 @@ h2i.post_process()
 
 To reference an example from another documentation page, link to the generated document in
 `auto_examples/`, such as
-`[Wind + H2 example](../auto_examples/08_wind_electrolyzer/run_wind_electrolyzer.rst)`
+`[Wind + H2 example](../auto_examples/design_studies/run_wind_electrolyzer.rst)`
 from this page.
 
 Alternatively, mini galleries can be produced to highlight one or more related examples using the
@@ -210,14 +210,14 @@ Alternatively, mini galleries can be produced to highlight one or more related e
 ```{eval-rst}
 .. minigallery::
 
-   ../examples/08_wind_electrolyzer/run_wind_electrolyzer.py
-   ../examples/15_wind_solar_electrolyzer/run_wind_solar_electrolyzer.py
+   ../examples/design_studies/run_wind_electrolyzer.py
+   ../examples/getting_started/run_wind_solar_electrolyzer.py
 ```
 ````
 
 ```{eval-rst}
 .. minigallery::
 
-   ../examples/08_wind_electrolyzer/run_wind_electrolyzer.py
-   ../examples/15_wind_solar_electrolyzer/run_wind_solar_electrolyzer.py
+   ../examples/custom_models/run_wind_electrolyzer.py
+   ../examples/getting_started/run_wind_solar_electrolyzer.py
 ```

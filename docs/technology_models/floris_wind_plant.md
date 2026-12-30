@@ -9,7 +9,7 @@ See {py:class}`~h2integrate.converters.wind.floris.FlorisWindPlantPerformanceMod
 The model requires a FLORIS wake configuration and a turbine configuration [formatted for FLORIS](https://natlabrockies.github.io/floris/). The `floris_wake_config` is a dictionary containing the [FLORIS wake parameters](https://natlabrockies.github.io/floris/wake_models.html), with an example in the H2I library named [`floris_v4_default_template.yaml`](https://github.com/NatLabRockies/H2Integrate/blob/develop/library/floris_v4_default_template.yaml). The `floris_turbine_config` is a dictionary containing [FLORIS wind turbine design information](https://natlabrockies.github.io/floris/input_reference_turbine.html), with some examples provided in the [H2I library](https://github.com/NatLabRockies/H2Integrate/tree/develop/library), with filenames starting with `floris_turbine_`. Please see the [section below](turbine-file-preprocessing) on some tips to create the floris turbine input files.
 
 
-The configurations can be included from YAML files as in [Example 26](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/26_floris).
+The configurations can be included from YAML files as in the [FLORIS example](https://github.com/NatLabRockies/H2Integrate/tree/main/examples/misc_tools/floris).
 The `layout` configuration selects a layout generator and its options; do not also set turbine
 coordinates in `floris_wake_config.farm.layout_x` or `layout_y`, because the layout settings create
 those coordinates. Multiple turbine designs in the same farm are not currently supported.

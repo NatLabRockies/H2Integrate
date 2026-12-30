@@ -72,7 +72,7 @@ uses the combined stream. The combiner's output is `{commodity}_out`.
 
 ### Example: wind and natural gas
 
-[Example 23](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/23_solar_wind_ng_demand)
+The [wind, solar, and natural gas with flexible demand integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/solar_wind_ng_demand)
 combines variable renewable generation with natural gas generation. The renewable generation is
 first combined in `combiner`, and `fin_combiner` then adds the output of the natural gas plant so
 that the total plant output can be used for finance calculations:
@@ -98,7 +98,7 @@ technology_interconnections:
 
 ### Example: solar and battery
 
-[Example 24](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/24_solar_battery_grid)
+The [unified solar, battery, and grid example](https://github.com/NatLabRockies/H2Integrate/tree/main/examples/advanced/solar_battery_grid)
 combines the solar output with the battery output, so downstream technologies see the combined
 electricity from both:
 
@@ -121,6 +121,13 @@ technology_interconnections:
   - [solar, bat_combiner, electricity, cable]
   - [battery, bat_combiner, electricity, cable]
   - [bat_combiner, electrical_load_demand, electricity, cable]
+```
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/advanced/run_solar_battery_grid.py
+   ../examples/advanced/run_time_marching.py
 ```
 
 ## Splitter
@@ -157,7 +164,7 @@ The model also reports `{commodity}_consumed` alongside `{commodity}_out1` and
 
 ### Example: splitting wind electricity
 
-[Example 17](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/17_splitter_wind_doc_h2)
+[The wind splitter example](https://github.com/NatLabRockies/H2Integrate/tree/main/examples/getting_started/splitter_wind_doc_h2)
 splits wind electricity between a direct ocean capture plant and an electrolyzer. The first
 downstream technology listed receives `out1`, and the second receives `out2`:
 
@@ -167,6 +174,12 @@ technology_interconnections:
   - [wind, electricity_splitter, electricity, cable]
   - [electricity_splitter, doc, electricity, cable]
   - [electricity_splitter, electrolyzer, electricity, cable]
+```
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/getting_started/run_splitter_wind_doc_h2.py
 ```
 
 ## Multivariable gas streams
@@ -201,7 +214,13 @@ All three components support time steps from 1 second to $10^9$ seconds.
 
 ## Examples
 
-- [Example 17: Splitter, wind, and direct ocean capture](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/17_splitter_wind_doc_h2)
-- [Example 23: Solar, wind, and natural gas with demand](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/23_solar_wind_ng_demand)
-- [Example 24: Solar, battery, and grid](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/24_solar_battery_grid)
-- [Example 32: Multivariable gas streams](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/32_multivariable_streams)
+- [Wind, solar, and natural gas with flexible demand integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/solar_wind_ng_demand)
+
+```{eval-rst}
+.. minigallery::
+
+   ../examples/getting_started/run_splitter_wind_doc_h2.py
+   ../examples/advanced/run_solar_battery_grid.py
+   ../examples/advanced/run_time_marching.py
+   ../examples/advanced/run_multivariable_streams.py
+```

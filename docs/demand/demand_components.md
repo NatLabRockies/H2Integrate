@@ -64,8 +64,9 @@ model_inputs:
     commodity_rate_units: kg/h
     demand_profile: [10, 10, 12, 15, 14]
 ```
+
 For an example of how to use the `GenericDemandComponent` framework, see the following:
-- `examples/23_solar_wind_ng_demand`
+- [Wind, solar, and natural gas with flexible demand integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/solar_wind_ng_demand)
 
 (flexible-demand-component)=
 ### Flexible Demand Component
@@ -84,7 +85,8 @@ The component computes:
 - Delivered output
 
 For an example of how to use the `FlexibleDemandComponent` demand component, see the following:
-- `examples/23_solar_wind_ng_demand`
+
+- [Wind, solar, and natural gas with flexible demand integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/solar_wind_ng_demand)
 
 The flexible demand component takes an input commodity production profile, the maximum demand profile, and various constraints (listed below), and creates a "flexible demand profile" that follows the original input commodity production profile while satisfying varying constraint.
 The profile is output as `{commodity}_flexible_demand_profile`. The bounds and ramp limits use
