@@ -109,13 +109,7 @@ sites:
     longitude: -98.27 #site longitude
 ```
 
-Some examples that define a single site without resource data are:
-
-```{eval-rst}
-.. minigallery::
-
-   ../examples/chemicals/run_smr_methanol.py
-```
+An example setup can be found in the integration tests at [`test/integration/smr/`](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/smr)).
 
 ### Single site with a single resource
 If a single technology (named `"wind"` in this example) requires resource data, then the `sites` configuration and `site_to_tech_connections` may look like:
@@ -137,7 +131,7 @@ site_to_tech_connections: [
 
 Some examples whose plant configurations define a single site with a single resource:
 
-- [Electrolyzer O&M integration test]((https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/electrolyzer_om))
+- [Electrolyzer O&M integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/electrolyzer_om)
 - [Wind hydrogen dispatch integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/wind_hydrogen_dispatch)
 - `examples/design_studies/solar_site_doe/plant_config.yaml`
 

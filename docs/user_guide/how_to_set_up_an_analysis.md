@@ -196,7 +196,7 @@ from pathlib import Path
 from IPython.display import HTML, display
 
 n2_html = "h2i_n2.html"
-with temp_chdir("../../examples/08_wind_electrolyzer/"):
+with temp_chdir("../../examples/custom_models/wind_electrolyzer/"):
     n2_srcdoc = html.escape(Path(n2_html).read_text(encoding="utf-8"))
 display(
     HTML(
