@@ -17,6 +17,7 @@ from h2integrate import (
     load_driver_yaml,
 )
 from h2integrate.core.utilities import merge_shared_inputs
+from h2integrate.core.file_utils import temp_chdir
 from h2integrate.core.model_baseclass import (
     ResizeablePerformanceModelBaseClass,
     ResizeablePerformanceModelBaseConfig,
@@ -74,7 +75,7 @@ class TechPerformanceModel(ResizeablePerformanceModelBaseClass):
             self.set_val("size", size)
 
 
-example_path = EXAMPLE_DIR / "25_sizing_modes"
+example_path = EXAMPLE_DIR / "advanced/sizing_modes"
 driver_config = load_driver_yaml(example_path / "driver_config.yaml")
 plant_config = load_plant_yaml(example_path / "plant_config.yaml")
 tech_config = load_tech_yaml(example_path / "tech_config.yaml")
@@ -89,8 +90,9 @@ input_config = {
     "plant_config": plant_config,
     "technology_config": tech_config,
 }
-model = H2IntegrateModel(input_config)
-model.run()
+with temp_chdir(example_path):
+    model = H2IntegrateModel(input_config)
+    model.run()
 
 value_units = {
     "electrolyzer.electricity_in": "kW",

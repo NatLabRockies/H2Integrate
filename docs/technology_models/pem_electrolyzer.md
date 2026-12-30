@@ -67,8 +67,6 @@ API references:
 
 ## Examples
 
-- [Example 25: Sizing Modes](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/25_sizing_modes)
-  demonstrates the electrolyzer's sizing modes.
 - [Dispatch for an electrolyzer integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/dispatch_for_electrolyzer)
   show the model in larger systems.
 - [Onshore steel integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/mn_hydrogen_and_steel) demonstrates the electrolyzer in a larger system.
@@ -76,8 +74,8 @@ API references:
 The separate [WOMBAT electrolyzer operations model](wombat_electrolyzer_om.md) can be used when
 maintenance and downtime behavior are important.
 
-<!-- ```{eval-rst}
+```{eval-rst}
 .. minigallery::
 
-   ../examples/hybrid_to_steel/run_onshore_steel.py
-``` -->
+   ../examples/advanced/run_size_modes.py
+```

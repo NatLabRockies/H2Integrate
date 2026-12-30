@@ -3,13 +3,7 @@ import pytest
 import openmdao.api as om
 from pytest import fixture
 
-from h2integrate import (
-    EXAMPLE_DIR,
-    H2IntegrateModel,
-    load_tech_yaml,
-    load_plant_yaml,
-    load_driver_yaml,
-)
+from h2integrate import H2IntegrateModel, load_tech_yaml, load_plant_yaml, load_driver_yaml
 from h2integrate.converters.ammonia.ammonia_synloop_performance import (
     AmmoniaSynLoopPerformanceModel,
 )
@@ -325,15 +319,15 @@ def test_ammonia_synloop_limiting_cases(synloop_config, subtests):
 
 
 @pytest.mark.regression
-def test_size_mode_outputs(subtests, temp_dir, monkeypatch):
-    # Change the current working directory to the example's directory
-    monkeypatch.chdir(EXAMPLE_DIR / "25_sizing_modes")
-
+@pytest.mark.parametrize(
+    "example_folder,resource_example_folder", [("advanced/sizing_modes", None)]
+)
+def test_size_mode_outputs(subtests, temp_dir, temp_copy_of_example, monkeypatch):
     # Load the 'base' configs needed to create the H2I model
-    driver_config = load_driver_yaml(EXAMPLE_DIR / "25_sizing_modes" / "driver_config.yaml")
+    driver_config = load_driver_yaml("driver_config.yaml")
     driver_config["general"]["folder_output"] = str(temp_dir)
-    plant_config = load_plant_yaml(EXAMPLE_DIR / "25_sizing_modes" / "plant_config.yaml")
-    tech_config = load_tech_yaml(EXAMPLE_DIR / "25_sizing_modes" / "tech_config.yaml")
+    plant_config = load_plant_yaml("plant_config.yaml")
+    tech_config = load_tech_yaml("tech_config.yaml")
     input_config = {
         "name": "H2Integrate_config",
         "system_summary": "hybrid plant containing ammonia plant and electrolyzer",
