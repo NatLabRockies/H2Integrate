@@ -29,6 +29,8 @@ technology_interconnections:
   # connect the total renewable + battery profiles to the bat_combiner
   - [re_combiner, bat_combiner, electricity, cable]
   - [battery, bat_combiner, electricity, cable]
+  # connect the renewable generation to the electrical load demand
+  - [bat_combiner, electrical_load_demand, electricity, cable]
   # connect natural gas feedstock to the natural gas plant using a generic transport component
   - [ng_feedstock, natural_gas_plant, natural_gas, ng_pipeline]
   # connect the unmet electricity demand to the natural gas set-point
