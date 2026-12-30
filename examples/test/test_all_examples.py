@@ -15,7 +15,7 @@ ROOT = Path(__file__).parents[1]
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("38_natural_gas_statistical", None)]
+    "example_folder,resource_example_folder", [("advancednatural_gas_statistical", None)]
 )
 def test_ngct_statistical_example(subtests, temp_copy_of_example):
     script = temp_copy_of_example / "run_natural_gas_statistical.py"

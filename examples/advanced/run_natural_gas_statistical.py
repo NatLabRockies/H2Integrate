@@ -1,45 +1,52 @@
-from pathlib import Path
+"""
+Simple-Cycle Natural Gas Plant
+==============================
+
+Connecting demand and a natural gas plant to determine plant size viability.
+
+This example runs a simulation of a simple-cycle natural gas plant with one
+239 MW turbine that tries to serve a flat 200 MW load at the NLR Flatirons
+Campus in Boulder, CO, where thermodynamic effects mean the performance of the
+natural gas plant can vary significantly with ambient conditions.
+
+The example connects demand to the natural gas plant, and then the results are
+piped through the statistical components to analyze the demand satisfaction as
+well as summary statistics of the headroom of the natural gas plant.
+
+Overall, this demonstrates that 239 MW of natural gas capacity may not always
+be sufficient to meet a flat 200 MW load due to ambient condition variability.
+The statistical analysis components help quantify this variability and provide
+insights into the reliability of the natural gas plant under different ambient
+conditions.
+"""
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["natural-gas", "goes-aggregated", "solar", "profast", "headroom"]  # noqa: E501
+# sphinx_gallery_end_ignore
 
 import matplotlib.pyplot as plt
 
-import h2integrate
-from h2integrate.core.file_utils import load_yaml
+from h2integrate import EXAMPLE_DIR, H2IntegrateModel
+from h2integrate.core.file_utils import load_yaml, temp_chdir
 
-
-# This example runs a simulation of a simple-cycle natural gas plant with one
-# 239 MW turbine that tries to serve a flat 200 MW load at the NLR Flatirons
-# Campus in Boulder, CO, where thermodynamic effects mean the performance of the
-# natural gas plant can vary significantly with ambient conditions.
-#
-# The example connects demand to the natural gas plant, and then the results are
-# piped through the statistical components to analyze the demand satisfaction as
-# well as summary statistics of the headroom of the natural gas plant.
-#
-# Overall, this demonstrates that 239 MW of natural gas capacity may not always
-# be sufficient to meet a flat 200 MW load due to ambient condition variability.
-# The statistical analysis components help quantify this variability and provide
-# insights into the reliability of the natural gas plant under different ambient
-# conditions.
 
 # configuration
 do_plots = False  # flip to True to show the plots
 
 # import the configuration files and create an H2Integrate model
-example_dir = Path(__file__).resolve().parent
+example_dir = EXAMPLE_DIR / "advanced/natural_gas_statistical"
 driver_config = load_yaml(example_dir / "driver_config.yaml")
 tech_config = load_yaml(example_dir / "tech_config.yaml")
 plant_config = load_yaml(example_dir / "plant_config.yaml")
-h2i = h2integrate.H2IntegrateModel(
-    {
-        "name": "38_natural_gas_statistical",
-        "driver_config": driver_config,
-        "technology_config": tech_config,
-        "plant_config": plant_config,
-    }
-)
-
-# run the model
-h2i.run()
+with temp_chdir(example_dir):
+    h2i = H2IntegrateModel(
+        {
+            "name": "natural_gas_statistical",
+            "driver_config": driver_config,
+            "technology_config": tech_config,
+            "plant_config": plant_config,
+        }
+    )
+    h2i.run()
 
 # print the electricity surplus and deficit statistics
 print("OUTPUT STATISTICS")
