@@ -1,11 +1,12 @@
 name: technology_config
 description: This plant produces electricity from a wind farm
+# list of technologies and their models
 technologies:
   wind:
     performance_model:  # define the performance model for the wind technology
-      model: PYSAMWindPlantPerformanceModel
+      model: PYSAMWindPlantPerformanceModel  # specific wind performance model (PySAM WindPlant)
     model_inputs:
-    # define the required inputs for the performance model
+    # define the required inputs and optional parameters for the performance model
       performance_parameters:
         num_turbines: 50
         turbine_rating_kw: 2500  # turbine rating in kW

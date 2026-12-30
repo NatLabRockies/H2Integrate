@@ -1,4 +1,4 @@
-01_site_single_tech
+run_01_site_single_tech
 02_two_technologies
 03_hybrid_with_finance
 04_hybrid_hydrogen
