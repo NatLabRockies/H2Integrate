@@ -5,6 +5,7 @@ import numpy as np
 from openmdao.utils.units import convert_units, simplify_unit
 
 from h2integrate.finances.tools import _compute_rate_units
+from h2integrate.tools.profast_tools import create_years_of_operation
 from h2integrate.core.supported_models import register
 from h2integrate.finances.profast_baseclass import ProFastBase
 
@@ -127,7 +128,7 @@ class ProFastNPV(ProFastBase):
         conversion_ratio = convert_units(1, rate_units_from_price, rate_units_capacity)
 
         non_pos_prod = inputs[f"rated_{self.options['commodity_type']}_production"][0] <= 0
-        has_zero_cf = np.all(inputs["capacity_factor"] == 0.0)
+        has_zero_cf = np.any(inputs["capacity_factor"] == 0.0)
 
         if non_pos_prod or has_zero_cf:
             # Has either zero rated production or zero capacity factor
@@ -157,12 +158,29 @@ class ProFastNPV(ProFastBase):
         else:
             pf = self.populate_profast(inputs)
 
-        non_op_Nyears = int(np.ceil(self.params.installation_time / 12) + 1)
-        sell_price = inputs[f"sell_price_{self.output_txt}"]
-        # Use first operating-year price for pre-operation padding.
-        # ProFAST needs the non-zero price padding when installation time is not divisible by 12.
-        sell_profile = np.concatenate([np.full(non_op_Nyears, sell_price[0]), sell_price])
+        years_of_operation, operating_ratio = create_years_of_operation(
+            self.params.plant_life,
+            self.params.analysis_start_year,
+            self.params.installation_time,
+        )
 
+        non_op_Nyears = int(years_of_operation[0]) - self.params.analysis_start_year + 1
+
+        # ProFAST will calc revenue as sell_price*capacity_factor*capacity
+        # Adjust the sell_price so that ProFAST calculates the correct revenue
+        # weight the price by the capacity factor
+        cf_weighted_sell_price = inputs["capacity_factor"] * inputs[f"sell_price_{self.output_txt}"]
+        sell_price_weighted = self.weighted_array_adjustment(
+            cf_weighted_sell_price, operating_ratio
+        )
+        cf = self.weighted_array_adjustment(inputs["capacity_factor"], operating_ratio)
+        # unweight the sell-price
+        sell_price = sell_price_weighted / cf
+        # now, (cf*sell_price).sum() should equal cf_weighted_sell_price.sum()
+
+        sell_profile = np.concatenate([np.zeros(non_op_Nyears), sell_price])
+
+        # ProFAST will apply the commodity escalation to the price
         pf.vals["commodity"]["initial price"] = sell_profile
 
         outputs[f"NPV_{self.output_txt}"] = pf.cash_flow(price=sell_profile)

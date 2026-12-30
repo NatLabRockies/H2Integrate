@@ -5,9 +5,18 @@ Single Technology and Resource
 Simulate a wind power plant using an api call to a wind resource model.
 
 This example demonstrates how to set up and run one of the most basic configurations
-in a H2Integrate. This example can be used as a starting point to build up more complex systems.
-It highlights how to set resource in the plant_config.yaml file.
-It highlights how to add a technology and its performance model in the tech_config.yaml file.
+in a H2Integrate, a single technology with only a performance model and a resource.
+This example can be used as a starting point to build up more complex systems.
+In addition to the example see the :doc:`/user_guide/index` for additional documentation
+on how to properly configure and run simulations with H2Integrate.
+
+Key Focuses
+-----------
+- It highlights how to add a technology and its performance model in the `tech_config.yaml` file.
+- It highlights how to set resource in the `plant_config.yaml` file.
+- It highlights how to set site to tech connections in the `plant_config.yaml` file.
+- It highlights how to load the `top_level_config.yaml` file via the H2Integrate API.
+- It highlights how to use post_process() method in simulations.
 """
 # sphinx_gallery_start_ignore
 # sphinx_gallery_tags = ["tech: wind", "resource: nlr api", "software: PySAM"]
@@ -21,11 +30,17 @@ from h2integrate.core.file_utils import temp_chdir
 
 # %%
 #
+# There are multiple ways to configure a H2Integrate simulation, but one common approach is to use
+# YAML configuration files. There are four separate YAML configuration files used in this example:
+# `tech_config.yaml`, `plant_config.yaml`, `driver_config.yaml`, and `top_level_config.yaml`.
+#
+# The following sections provide an overview of each configuration file and its role in the
+# simulation setup.
+#
 # YAML Configuration Files
 # ------------------------
 #
 # Below are the configuration files used to set up this wind power plant simulation.
-# See the :doc:`/user_guide/technology_config_reference` tech config documentation.
 #
 # **tech_config.yaml**
 #
@@ -34,7 +49,7 @@ from h2integrate.core.file_utils import temp_chdir
 # `cost_model`, `control_strategy`, `finance_model`, and `dispatch_rule_set`.
 # Link to `tech_schema.yaml` for the full schema of the technology configuration.
 #
-# .. literalinclude:: /01_site_single_technology/tech_config.yaml
+# .. literalinclude:: ../../../examples/getting_started/01_site_single_technology/tech_config.yaml
 #    :language: yaml
 #    :caption: tech_config.yaml
 #    :linenos:
@@ -46,7 +61,7 @@ from h2integrate.core.file_utils import temp_chdir
 # and sets other plant-level parameters such as `plant_life` and `simulation`.
 # Link to `plant_schema.yaml` for the full schema of the plant configuration.
 #
-# .. literalinclude:: examples/getting_started/01_site_single_technology/plant_config.yaml
+# .. literalinclude:: ../../../examples/getting_started/01_site_single_technology/plant_config.yaml
 #    :language: yaml
 #    :caption: plant_config.yaml
 #    :linenos:
@@ -58,7 +73,7 @@ from h2integrate.core.file_utils import temp_chdir
 # OpenMDAO reports, which output in the folder `problem_out` in the driver configuration.
 # It creates an `n2.html` and an `inputs.html`.
 #
-# .. literalinclude:: examples/getting_started/01_site_single_technology/driver_config.yaml
+# .. literalinclude:: ../../../examples/getting_started/01_site_single_technology/driver_config.yaml
 #    :language: yaml
 #    :caption: driver_config.yaml
 #    :linenos:
@@ -67,7 +82,7 @@ from h2integrate.core.file_utils import temp_chdir
 #
 # The top-level configuration file aggregates the individual configuration files listed above.
 #
-# .. literalinclude:: examples/getting_started/01_site_single_technology/top_level_config.yaml
+# .. literalinclude:: ../../../examples/getting_started/01_site_single_technology/top_level_config.yaml # noqa: E501
 #    :language: yaml
 #    :caption: top_level_config.yaml
 #    :linenos:
@@ -111,7 +126,10 @@ with temp_chdir(EXAMPLE_DIR / "getting_started/01_site_single_technology"):
 # The N2 diagram provides a visual representation of the model structure, showing the connections
 # between different components and subsystems.
 # It helps to understand the flow of information and dependencies within the model.
-om.n2(h2i.prob, outfile=EXAMPLE_DIR / "getting_started" / "01_site_single_technology" / "n2.html")
+
+om.n2(
+    h2i.prob, outfile=str(EXAMPLE_DIR / "getting_started" / "01_site_single_technology" / "n2.html")
+)
 
 # %%
 # Post-process the Results
@@ -122,4 +140,4 @@ om.n2(h2i.prob, outfile=EXAMPLE_DIR / "getting_started" / "01_site_single_techno
 # excluding any variables with "resource_data" in the name since those
 # are large dictionary variables that are not correctly formatted when printing.
 
-h2i.post_process(print_results=True)
+h2i.post_process()

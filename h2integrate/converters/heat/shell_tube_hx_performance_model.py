@@ -6,8 +6,9 @@ from functools import lru_cache
 import numpy as np
 import openmdao.api as om
 from attrs import field, define, validators
-from scipy.optimize import root_scalar
 from CoolProp.CoolProp import PT_INPUTS, PropsSI, AbstractState, extract_backend, extract_fractions
+from scipy.interpolate import CubicSpline
+from scipy.optimize.elementwise import find_root
 
 from h2integrate.core.utilities import BaseConfig, merge_shared_inputs
 from h2integrate.core.model_baseclass import PerformanceModelBaseClass
@@ -41,6 +42,132 @@ def fluid_temperature_limits_C(fluid_name: str, P_bar: float) -> tuple[float, fl
     except ValueError:
         T_sat_C = np.inf
     return T_min_C, T_sat_C
+
+
+def _coolprop_properties(fluid_name: str, T_C: np.ndarray, P_bar: np.ndarray) -> np.ndarray:
+    """Exact CoolProp ``(rho, mu, cp, k)`` for arrays of states, NaN where CoolProp fails.
+
+    Args:
+        fluid_name (str): CoolProp fluid name.
+        T_C (np.ndarray): Temperatures in degC.
+        P_bar (np.ndarray): Absolute pressures in bar, same shape as ``T_C``.
+
+    Returns:
+        np.ndarray: Properties in SI units with shape ``(*T_C.shape, 4)``.
+    """
+    try:
+        values = PropsSI(
+            ["D", "V", "C", "L"],
+            "T",
+            np.ravel(T_C) + 273.15,
+            "P",
+            np.ravel(P_bar) * 1e5,
+            fluid_name,
+        )
+    except ValueError:  # raised when CoolProp cannot evaluate any state in the batch
+        return np.full((*T_C.shape, 4), np.nan)
+    values = np.reshape(values, (*T_C.shape, 4))
+    return np.where(np.isfinite(values), values, np.nan)
+
+
+class LiquidPropertyTable:
+    """Fast, vectorized liquid property lookup backed by cubic splines of CoolProp data.
+
+    Density, viscosity, specific heat, and conductivity are splined against temperature, with
+    a low-order polynomial in pressure when the pressure range is not a single value, over the
+    single-phase liquid window. Evaluating the splines for an array of states is orders of
+    magnitude faster than calling CoolProp point by point. States outside the tabulated
+    window, or all states if the table fails an accuracy check at build time, use CoolProp
+    directly. Properties CoolProp cannot evaluate are NaN.
+
+    Args:
+        fluid_name (str): CoolProp fluid name.
+        P_min_bar (float): Lowest pressure that will be requested, in bar.
+        P_max_bar (float): Highest pressure that will be requested, in bar.
+        dT_K (float): Temperature grid spacing in K. Defaults to 0.5.
+        n_pressure_nodes (int): Number of pressure nodes when pressure varies. Defaults to 4.
+    """
+
+    PROPERTY_NAMES = ("rho", "mu", "cp", "k")
+
+    def __init__(
+        self,
+        fluid_name: str,
+        P_min_bar: float,
+        P_max_bar: float,
+        dT_K: float = 0.5,
+        n_pressure_nodes: int = 4,
+    ):
+        self.fluid_name = fluid_name
+        self._spline = None
+        try:
+            self._build(P_min_bar, P_max_bar, dT_K, n_pressure_nodes)
+        except ValueError:  # fall back to exact CoolProp lookups
+            self._spline = None
+
+    def _build(self, P_min_bar, P_max_bar, dT_K, n_nodes):
+        T_min_C, T_sat_C = fluid_temperature_limits_C(self.fluid_name, float(P_min_bar))
+        T_max_C = PropsSI("Tmax", self.fluid_name) - 273.15
+        T_grid = np.arange(T_min_C + 0.1, min(T_sat_C, T_max_C) - 1.0, dT_K)
+
+        # Chebyshev nodes in pressure, mapped to x in [-1, 1] (AI)
+        constant_pressure = P_max_bar <= P_min_bar
+        n_nodes = 1 if constant_pressure else n_nodes
+        x_nodes = np.cos(np.pi * (2 * np.arange(n_nodes) + 1) / (2 * n_nodes))
+        self._P_mid = 0.5 * (P_max_bar + P_min_bar)
+        self._P_half = 1.0 if constant_pressure else 0.5 * (P_max_bar - P_min_bar)
+        T_nodes, P_nodes = np.meshgrid(T_grid, self._P_mid + self._P_half * x_nodes, indexing="ij")
+        values = _coolprop_properties(self.fluid_name, T_nodes, P_nodes)
+
+        # The minimum temperature CoolProp reports is not always usable (e.g. for
+        # incompressible mixtures), so keep only the temperatures it can evaluate. (AI)
+        valid = np.isfinite(values).all(axis=(1, 2))
+        T_grid, values = T_grid[valid], values[valid]
+        coefficients = np.polynomial.polynomial.polyfit(
+            x_nodes, values.transpose(1, 0, 2).reshape(n_nodes, -1), n_nodes - 1
+        )
+        self._spline = CubicSpline(
+            T_grid, coefficients.reshape(n_nodes, len(T_grid), 4), axis=1, extrapolate=False
+        )
+
+        # Use CoolProp everywhere if the table is not accurate at cell midpoints (AI)
+        T_check = (T_grid[:-1] + 0.5 * dT_K)[:: max(1, len(T_grid) // 25)]
+        P_check = np.linspace(P_min_bar, P_max_bar, T_check.size)
+        exact = _coolprop_properties(self.fluid_name, T_check, P_check)
+        if not np.all(np.abs(self._interpolate(T_check, P_check) / exact - 1.0) < 1e-6):
+            self._spline = None
+
+    def _interpolate(self, T_C, P_bar):
+        coefficients = self._spline(T_C)  # NaN outside the tabulated temperature range
+        x = (P_bar - self._P_mid) / self._P_half
+        return np.polynomial.polynomial.polyval(x[:, None], coefficients, tensor=False)
+
+    def __call__(self, T_C: np.ndarray, P_bar: np.ndarray) -> dict:
+        """Look up liquid properties for arrays of states.
+
+        Args:
+            T_C (np.ndarray): Temperatures in degC.
+            P_bar (np.ndarray): Absolute pressures in bar, same shape as ``T_C``.
+
+        Returns:
+            dict: ``rho`` (kg/m^3), ``mu`` (Pa s), ``cp`` (J/kg/K), and ``k`` (W/m/K) arrays.
+        """
+        T_C = np.asarray(T_C, dtype=float)
+        P_bar = np.broadcast_to(np.asarray(P_bar, dtype=float), T_C.shape)
+        if self._spline is None:
+            values = np.full((*T_C.shape, 4), np.nan)
+        else:
+            values = self._interpolate(T_C, P_bar)
+        outside = np.isnan(values[..., 0])
+        if outside.any():
+            values[outside] = _coolprop_properties(self.fluid_name, T_C[outside], P_bar[outside])
+        return dict(zip(self.PROPERTY_NAMES, np.moveaxis(values, -1, 0), strict=True))
+
+
+@lru_cache(maxsize=16)
+def liquid_property_table(fluid_name, P_min_bar, P_max_bar):
+    """Return a cached :class:`LiquidPropertyTable` covering a pressure range."""
+    return LiquidPropertyTable(fluid_name, P_min_bar, P_max_bar)
 
 
 @define(kw_only=True)
@@ -113,9 +240,9 @@ class ShellTubeHXPerformanceModelConfig(BaseConfig):
             is treated as having no heat transfer (outlet temperatures equal inlet
             temperatures). Must be greater than 0.002 K. Defaults to 0.01.
         fzero_tol (float): Absolute cold-outlet temperature tolerance in degC for the
-            shooting-method bisection, in addition to SciPy's relative tolerance.
+            shooting-method root finder (``scipy.optimize.elementwise.find_root``).
             Defaults to 1e-6.
-        fzero_maxit (int): Maximum number of iterations for the shooting-method bisection.
+        fzero_maxit (int): Maximum number of iterations for the shooting-method root finder.
             Defaults to 50.
         enable_plot (bool): Whether to enable plotting of the HX performance. Defaults to False.
         plot_dir (str | None): Directory to save plots if plotting is enabled. Defaults to None.
@@ -186,13 +313,27 @@ class ShellTubeHXPerformanceModelConfig(BaseConfig):
                 )
 
 
+# Shooting solve failures, keyed by the status of scipy.optimize.elementwise.find_root
+SHOOTING_FAILURES = {
+    -1: (
+        "ShellTubeHXPerformanceModel: steady solve failed at timestep {i}. Shooting solver "
+        "or fluid property error: f(a) and f(b) must have different signs"
+    ),
+    -2: "ShellTubeHXPerformanceModel: shooting solver did not converge at timestep {i}.",
+    -3: (
+        "ShellTubeHXPerformanceModel: shooting solver encountered a non-finite residual at "
+        "timestep {i}; a trial temperature may have left the fluid property range."
+    ),
+}
+
+
 @register
 class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
     """
     An OpenMDAO component that contains a steady state shell-and-tube heat exchanger model.
 
     **Note:** This component assumes steady-state operation and does not account for
-        dynamic effects. Additionally, it enforces that heat is transfered from  the
+        dynamic effects. Additionally, it enforces that heat is transferred from  the
         hotter fluid to colder fluid, but other physical checks are currently limited.
         The user is warned to use physically reasonable values for inputs and to check
         results with utilities such as the plotting or printing functions.
@@ -214,8 +355,8 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
     (``process_fluid`` on the tube side and ``working_fluid`` on the shell side) and
     the corresponding two multivariable-stream outlet ports. Each stream carries
     ``mass_flow`` (kg/s), ``temperature`` (degC), and ``pressure`` (bar) as
-    time-series of length ``n_timesteps``. The steady HX solver is evaluated
-    independently at each timestep.
+    time-series of length ``n_timesteps``. The steady HX solver is vectorized over
+    timesteps; each timestep is still solved independently.
 
     The standard ``heat_out`` is the heat transferred between the streams, not
     heat generated by the exchanger. ``rated_heat_production`` is estimated as
@@ -348,15 +489,17 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
     # ----------------------------------------------------------------------
     def compute(self, inputs, outputs):
         """
-        Steady-state shell-and-tube heat exchanger model, solved independently at
-        each timestep.
+        Steady-state shell-and-tube heat exchanger model, solved for all timesteps at once.
+
+        Timesteps are independent, so the shooting solve and the segment march are
+        vectorized across timesteps (the axial loop stays sequential). Liquid properties
+        come from spline tables of CoolProp data with an exact CoolProp fallback.
 
         Geometry, material, and solver settings are taken from ``self.config``.
         The per-timestep stream state (inlet mass flow, temperature, and pressure)
         is taken from the multivariable-stream inputs.
         """
         cfg = self.config
-        n = self.n_timesteps
 
         m_dot_process = inputs["process_fluid:mass_flow_in"]
         T_process = inputs["process_fluid:temperature_in"]
@@ -368,8 +511,6 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
 
         self._validate_inlet_states(inputs)
         no_heat_transfer = np.abs(T_process - T_working) < cfg.min_inlet_temp_diff_K
-        solver_warning_steps = []
-        pinch_warning_steps = []
 
         # Geometry
         N_tubes = int(cfg.N_tubes)
@@ -475,10 +616,45 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
         geom["A_shell_outer_seg"] = geom["A_shell_outer_total"] / N_seg
 
         # ------------------------------------------------------------------
-        # Per-timestep steady solve
+        # Steady solve, vectorized over all timesteps
         # ------------------------------------------------------------------
-        for i in range(n):
-            # Fluid-property callables at this timestep's inlet pressures
+        # Role-swap safeguard: the steady solver assumes ``hot`` enters warmer than ``cold``
+        # (its LMTD bisection requires dT > 0 throughout). The nominal assignment is
+        # process -> hot (tube side), working -> cold (shell side). When the working fluid
+        # enters hotter than the process fluid we swap the two streams' roles for that
+        # timestep so the solver still converges; the swap is undone when writing the
+        # outputs back to the process/working streams. This means the tube-side vs
+        # shell-side geometry is applied to whichever stream is hotter at that timestep --
+        # an explicit modeling assumption for design-oriented HX studies.
+        swapped = T_working > T_process
+        streams = {
+            "process_fluid": (m_dot_process, T_process, P_process),
+            "working_fluid": (m_dot_working, T_working, P_working),
+        }
+        results = self._solve_timesteps(streams, geom, shell, k_wall, no_heat_transfer, swapped)
+        self._write_outputs(outputs, inputs, results, swapped, no_heat_transfer)
+
+        self._warn_timesteps(
+            np.flatnonzero(no_heat_transfer),
+            f"inlet temperatures differ by less than min_inlet_temp_diff_K "
+            f"({cfg.min_inlet_temp_diff_K} K); treated as no heat transfer",
+        )
+        self._warn_timesteps(
+            np.flatnonzero(results["has_cross"]),
+            "temperature profiles cross; results are unreliable",
+        )
+        self._warn_timesteps(
+            np.flatnonzero(results["has_small_pinch"]),
+            f"minimum temperature approach is below pinch_threshold_K ({pinch_threshold} K)",
+        )
+
+        # ------------------------------------------------------------------
+        # Detailed per-timestep diagnostics (only needed for plots and printed summaries)
+        # ------------------------------------------------------------------
+        diagnostic_steps = (
+            np.flatnonzero(~no_heat_transfer) if (cfg.enable_plot or cfg.print_summary) else []
+        )
+        for i in diagnostic_steps:
             fluid_process_fun = self.make_coolprop_fluid(
                 fluid_name=cfg.process_fluid_name,
                 P_bar=float(P_process[i]),
@@ -487,19 +663,7 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
                 fluid_name=cfg.working_fluid_name,
                 P_bar=float(P_working[i]),
             )
-
-            # ---- Role-swap safeguard ----
-            # The steady solver assumes ``hot`` enters warmer than ``cold``
-            # (its LMTD bisection requires dT > 0 throughout). The nominal
-            # assignment is process → hot (tube side), working → cold (shell
-            # side). When the working fluid enters hotter than the process
-            # fluid we swap the two streams' roles for this timestep so the
-            # solver still converges; the swap is undone when writing the
-            # outputs back to the process/working streams. This means the
-            # tube-side vs shell-side geometry is applied to whichever
-            # stream is hotter at that timestep — an explicit modeling
-            # assumption for design-oriented HX studies.
-            swap = float(T_working[i]) > float(T_process[i])
+            swap = bool(swapped[i])
 
             if swap:
                 Th_in, m_dot_h, fluid_hot_fun = (
@@ -524,47 +688,6 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
                     fluid_working_fun,
                 )
 
-            if no_heat_transfer[i]:
-                # No driving temperature difference: the streams pass through unchanged,
-                # but they still flow, so pressure drops and pump power are computed.
-                _, dp_tube_total, dp_shell_total, P_pump_tube, P_pump_shell = self.hydraulics(
-                    m_dot_h,
-                    m_dot_c,
-                    fluid_hot_fun(Th_in),
-                    fluid_cold_fun(Tc_in),
-                    geom,
-                    shell,
-                    eta_pump,
-                    Re_laminar_max,
-                )
-                C_hot = m_dot_h * fluid_hot_fun(Th_in)["cp"]
-                C_cold = m_dot_c * fluid_cold_fun(Tc_in)["cp"]
-                self._write_timestep_outputs(
-                    outputs,
-                    i,
-                    inputs,
-                    swap=swap,
-                    T_hot_out=Th_in,
-                    T_cold_out=Tc_in,
-                    dp_tube=dp_tube_total,
-                    dp_shell=dp_shell_total,
-                    Q_total_W=0.0,
-                    epsilon=0.0,
-                    NTU=0.0,
-                    C_r=min(C_hot, C_cold) / max(C_hot, C_cold),
-                    U_global=0.0,
-                    P_pump_total_W=P_pump_tube + P_pump_shell,
-                    S_gen_W_K=0.0,
-                    Ex_dest_W=0.0,
-                )
-                outputs["no_heat_transfer"][i] = 1.0
-                outputs["solver_warning"][i] = 0.0
-                continue
-
-            # Shooting for counter-current
-            Tc_out0_min = Tc_in + 1e-3
-            Tc_out0_max = Th_in - 1e-3
-            # Per-timestep stream state passed to the segment-marching solver
             stream_state = {
                 "m_dot_h": m_dot_h,
                 "m_dot_c": m_dot_c,
@@ -574,54 +697,22 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
                 "shell": shell,
                 "k_wall": k_wall,
             }
-
-            def residual(Tc_out):
-                value = self.residual_Tc_out(Tc_out, Th_in=Th_in, Tc_in=Tc_in, **stream_state)
-                if not np.isfinite(value):
-                    raise om.AnalysisError(
-                        f"ShellTubeHXPerformanceModel: shooting solver encountered a non-finite "
-                        f"residual at timestep {i}."
-                    )
-                return value
-
-            # Trial outlet temperatures at the edges of the shooting bracket can march the
-            # streams outside CoolProp's valid range (e.g. below freezing) even when the
-            # inlet states are valid; report that as a failed evaluation for this timestep.
-            try:
-                solution = root_scalar(
-                    residual,
-                    bracket=(Tc_out0_min, Tc_out0_max),
-                    method="bisect",
-                    xtol=fzero_tol,
-                    maxiter=fzero_maxit,
-                )
-                if not solution.converged:
-                    raise om.AnalysisError(
-                        f"ShellTubeHXPerformanceModel: shooting solver did not converge at "
-                        f"timestep {i}: {solution.flag}."
-                    )
-
-                # March with final
-                (
-                    Th,
-                    Tc,
-                    Tw,
-                    U_seg,
-                    Q_seg,
-                    Q_loss_seg,
-                    Re_t_seg,
-                    Re_s_seg,
-                    h_i_seg,
-                    h_o_seg,
-                    Nu_t_seg,
-                    Nu_s_seg,
-                    S_gen_seg,
-                ) = self.march_segments(Th_in, solution.root, **stream_state)
-            except ValueError as err:
-                raise om.AnalysisError(
-                    f"ShellTubeHXPerformanceModel: steady solve failed at timestep {i}. "
-                    f"Shooting solver or fluid property error: {err}"
-                ) from err
+            # March once more at the shooting root found by the batched solve (AI)
+            (
+                Th,
+                Tc,
+                Tw,
+                U_seg,
+                Q_seg,
+                Q_loss_seg,
+                Re_t_seg,
+                Re_s_seg,
+                h_i_seg,
+                h_o_seg,
+                Nu_t_seg,
+                Nu_s_seg,
+                S_gen_seg,
+            ) = self.march_segments(Th_in, results["T_cold_out"][i], **stream_state)
 
             x = np.linspace(0.0, L_tube, N_seg + 1)
             x_mid = 0.5 * (x[:-1] + x[1:])
@@ -733,11 +824,6 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
             min_deltaT = float(np.min(deltaT))
             has_cross = bool(np.any(deltaT <= 0.0))
             pinch_warning = (not has_cross) and (min_deltaT < pinch_threshold)
-            solver_warning = has_cross
-            if solver_warning:
-                solver_warning_steps.append(i)
-            if pinch_warning:
-                pinch_warning_steps.append(i)
 
             # 2nd law metrics
             Th_in_K = Th_in + 273.15
@@ -915,26 +1001,169 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
             if cfg.print_summary:
                 self.print_summary(res)
 
-            self._write_timestep_outputs(
-                outputs,
-                i,
-                inputs,
-                swap=swap,
-                T_hot_out=Th_out,
-                T_cold_out=Tc_out,
-                dp_tube=dp_tube_total,
-                dp_shell=dp_shell_total,
-                Q_total_W=Q_total,
-                epsilon=epsilon,
-                NTU=NTU,
-                C_r=C_r,
-                U_global=U_global,
-                P_pump_total_W=P_pump_total,
-                S_gen_W_K=S_gen_dot_seg,
-                Ex_dest_W=Ex_dest_dot_seg,
+    def _solve_timesteps(self, streams, geom, shell, k_wall, no_heat_transfer, swapped):
+        """Solve every timestep, batching timesteps that share hot/cold stream roles.
+
+        Args:
+            streams (dict): ``{stream_name: (mass_flow, temperature, pressure)}`` arrays for
+                ``"process_fluid"`` and ``"working_fluid"`` (kg/s, degC, bar).
+            geom (dict): Geometry dict assembled in :meth:`compute`.
+            shell (dict): Shell-side parameter dict assembled in :meth:`compute`.
+            k_wall (float): Tube wall thermal conductivity in W/m-K.
+            no_heat_transfer (np.ndarray): Boolean mask of pass-through timesteps.
+            swapped (np.ndarray): Boolean mask of timesteps whose hot/cold roles are swapped
+                (working fluid hotter than process fluid).
+
+        Returns:
+            dict: Solver-frame (hot/cold, tube/shell) quantities as arrays of length
+            ``n_timesteps``, plus ``has_cross`` and ``has_small_pinch`` flags (0 or 1).
+
+        Raises:
+            om.AnalysisError: If the shooting solve fails (an invalid bracket, no convergence,
+                or a non-finite residual) at any timestep.
+        """
+        cfg = self.config
+        names = ("T_hot_out", "T_cold_out", "dp_tube", "dp_shell", "Q_total_W", "epsilon", "NTU")
+        names += ("C_r", "U_global", "P_pump_total_W", "S_gen_W_K", "has_cross", "has_small_pinch")
+        results = {name: np.zeros(self.n_timesteps) for name in names}
+        tables = {
+            stream: liquid_property_table(
+                getattr(cfg, f"{stream}_name"), float(np.min(P)), float(np.max(P))
             )
-            outputs["no_heat_transfer"][i] = 0.0
-            outputs["solver_warning"][i] = 1.0 if solver_warning else 0.0
+            for stream, (_, _, P) in streams.items()
+        }
+
+        for role_swapped in (False, True):
+            hot_stream, cold_stream = (
+                ("working_fluid", "process_fluid")
+                if role_swapped
+                else ("process_fluid", "working_fluid")
+            )
+            idx = np.flatnonzero(swapped == role_swapped)
+            if idx.size == 0:
+                continue
+            m_dot_h, Th_in, P_hot = (a[idx] for a in streams[hot_stream])
+            m_dot_c, Tc_in, P_cold = (a[idx] for a in streams[cold_stream])
+            hot_properties, cold_properties = tables[hot_stream], tables[cold_stream]
+
+            # Pass-through timesteps keep their inlet temperatures; they still flow, so
+            # pressure drops and pump power are computed at the inlet temperatures. (AI)
+            group = {name: np.zeros(idx.size) for name in names}
+            group["T_hot_out"], group["T_cold_out"] = Th_in.copy(), Tc_in.copy()
+            Th_mean, Tc_mean = Th_in.copy(), Tc_in.copy()
+            C_hot = m_dot_h * hot_properties(Th_in, P_hot)["cp"]
+            C_cold = m_dot_c * cold_properties(Tc_in, P_cold)["cp"]
+            group["C_r"] = np.minimum(C_hot, C_cold) / np.maximum(C_hot, C_cold)
+
+            solve = np.flatnonzero(~no_heat_transfer[idx])
+            if solve.size:
+                state = tuple(a[solve] for a in (Th_in, Tc_in, m_dot_h, m_dot_c, P_hot, P_cold))
+                fixed = (hot_properties, cold_properties, geom, shell, k_wall)
+
+                # Trial outlet temperatures at the edges of the shooting bracket can march the
+                # streams outside CoolProp's valid range (e.g. below freezing) even when the
+                # inlet states are valid; that gives a non-finite residual for the timestep.
+                solution = find_root(
+                    lambda Tc_out0, *args: self.residual_Tc_out(Tc_out0, *args, *fixed),
+                    (state[1] + 1e-3, state[0] - 1e-3),
+                    args=state,
+                    tolerances={"xatol": float(cfg.fzero_tol)},
+                    maxiter=int(cfg.fzero_maxit),
+                )
+                failed = np.flatnonzero(solution.status)
+                if failed.size:
+                    i = int(idx[solve[failed[0]]])
+                    raise om.AnalysisError(
+                        SHOOTING_FAILURES[solution.status[failed[0]]].format(i=i)
+                    )
+
+                profiles = self._march_batch(state[0], solution.x, *state[2:], *fixed, full=True)
+                Th, Tc = profiles["Th"], profiles["Tc"]
+                Q_total = profiles["Q"].sum(axis=0)
+                LMTD_global = self.LMTD_calc(state[0] - Tc[0], Th[-1] - state[1])
+                U_global = Q_total / (geom["A_o_total"] * LMTD_global)
+                C_min = np.minimum(C_hot, C_cold)[solve]
+                crossed = np.any(Th - Tc <= 0.0, axis=0)
+
+                Th_mean[solve], Tc_mean[solve] = Th.mean(axis=0), Tc.mean(axis=0)
+                group["T_hot_out"][solve], group["T_cold_out"][solve] = Th[-1], Tc[0]
+                group["Q_total_W"][solve] = Q_total
+                group["epsilon"][solve] = Q_total / (C_min * (state[0] - state[1]))
+                group["NTU"][solve] = U_global * geom["A_o_total"] / C_min
+                group["U_global"][solve] = U_global
+                group["S_gen_W_K"][solve] = profiles["S_gen"].sum(axis=0)
+                group["has_cross"][solve] = crossed
+                group["has_small_pinch"][solve] = ~crossed & (
+                    np.min(Th - Tc, axis=0) < float(cfg.pinch_threshold_K)
+                )
+
+            _, dp_tube, dp_shell, pump_tube, pump_shell = self.hydraulics(
+                m_dot_h,
+                m_dot_c,
+                hot_properties(Th_mean, P_hot),
+                cold_properties(Tc_mean, P_cold),
+                geom,
+                shell,
+                float(cfg.eta_pump),
+                float(cfg.Re_laminar_max),
+            )
+            group["dp_tube"], group["dp_shell"] = dp_tube, dp_shell
+            group["P_pump_total_W"] = pump_tube + pump_shell
+            for name, values in group.items():
+                results[name][idx] = values
+        return results
+
+    def _write_outputs(self, outputs, inputs, results, swapped, no_heat_transfer):
+        """Map solver-frame (hot/cold, tube/shell) results back to the streams and write them.
+
+        Args:
+            outputs: OpenMDAO outputs vector.
+            inputs: OpenMDAO inputs vector.
+            results (dict): Solver-frame arrays from :meth:`_solve_timesteps`.
+            swapped (np.ndarray): Boolean mask of timesteps with swapped hot/cold roles.
+            no_heat_transfer (np.ndarray): Boolean mask of pass-through timesteps.
+
+        Raises:
+            om.AnalysisError: If either outlet pressure is not positive, i.e. the pressure
+                drop exceeds the inlet pressure.
+        """
+        # The "tube" pressure drop belongs to whichever stream was routed into the hot
+        # role; the "shell" drop belongs to the cold role.
+        T_out = {
+            "process_fluid": np.where(swapped, results["T_cold_out"], results["T_hot_out"]),
+            "working_fluid": np.where(swapped, results["T_hot_out"], results["T_cold_out"]),
+        }
+        dp = {
+            "process_fluid": np.where(swapped, results["dp_shell"], results["dp_tube"]),
+            "working_fluid": np.where(swapped, results["dp_tube"], results["dp_shell"]),
+        }
+        for stream in ("process_fluid", "working_fluid"):
+            P_in = inputs[f"{stream}:pressure_in"]
+            # Convert Pa drop back into a bar-scale pressure decrement
+            P_out = P_in - dp[stream] / 1e5
+            for i in np.flatnonzero(P_out <= 0.0)[:1]:
+                raise om.AnalysisError(
+                    f"ShellTubeHXPerformanceModel: {stream} pressure drop "
+                    f"({dp[stream][i] / 1e5:.4g} bar) exceeds its inlet pressure "
+                    f"({P_in[i]:.4g} bar) at timestep {i}, giving a non-positive outlet pressure."
+                )
+            outputs[f"{stream}:mass_flow_out"] = inputs[f"{stream}:mass_flow_in"]
+            outputs[f"{stream}:temperature_out"] = T_out[stream]
+            outputs[f"{stream}:pressure_out"] = P_out
+
+        outputs["total_heat_transfer_rate"] = results["Q_total_W"] / 1e3
+        outputs["hx_effectiveness"] = results["epsilon"]
+        outputs["number_of_transfer_units"] = results["NTU"]
+        outputs["heat_capacity_rate_ratio"] = results["C_r"]
+        outputs["overall_heat_transfer_coefficient"] = results["U_global"]
+        outputs["pressure_drop_process_fluid"] = dp["process_fluid"]
+        outputs["pressure_drop_working_fluid"] = dp["working_fluid"]
+        outputs["pump_power"] = results["P_pump_total_W"] / 1e3
+        outputs["entropy_generation_rate"] = results["S_gen_W_K"]
+        outputs["exergy_destruction_rate"] = self.config.T0_env_K * results["S_gen_W_K"] / 1e3
+        outputs["roles_swapped"] = swapped.astype(float)
+        outputs["no_heat_transfer"] = no_heat_transfer.astype(float)
+        outputs["solver_warning"] = results["has_cross"]
 
         heat_out = outputs["total_heat_transfer_rate"]
         total_heat = np.sum(heat_out) * self.dt / 3600.0
@@ -944,20 +1173,6 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
         outputs["annual_heat_produced"] = total_heat / self.fraction_of_year_simulated
         outputs["rated_heat_production"] = rated_heat
         outputs["capacity_factor"] = np.mean(heat_out) / rated_heat if rated_heat > 0 else 0.0
-
-        self._warn_timesteps(
-            np.flatnonzero(no_heat_transfer),
-            f"inlet temperatures differ by less than min_inlet_temp_diff_K "
-            f"({cfg.min_inlet_temp_diff_K} K); treated as no heat transfer",
-        )
-        self._warn_timesteps(
-            solver_warning_steps,
-            "temperature profiles cross; results are unreliable",
-        )
-        self._warn_timesteps(
-            pinch_warning_steps,
-            f"minimum temperature approach is below pinch_threshold_K ({pinch_threshold} K)",
-        )
 
     @staticmethod
     def _raise_at_timesteps(bad_mask, values, msg):
@@ -993,13 +1208,16 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
                 P <= 0.0, P, f"{stream}:pressure_in must be > 0 bar (absolute)"
             )
 
-            limits = np.array([fluid_temperature_limits_C(fluid, float(p)) for p in P])
-            T_min_C, T_sat_C = limits[:, 0], limits[:, 1]
+            T_min_C = fluid_temperature_limits_C(fluid, float(P[0]))[0]
+            try:
+                T_sat_C = PropsSI("T", "P", P * 1e5, "Q", 0, fluid) - 273.15
+            except ValueError:  # no saturation data, e.g. incompressible mixtures
+                T_sat_C = np.inf
             self._raise_at_timesteps(
                 T < T_min_C,
                 T,
                 f"{stream}:temperature_in must be >= {fluid} minimum temperature "
-                f"({T_min_C.min():.2f} degC)",
+                f"({T_min_C:.2f} degC)",
             )
             self._raise_at_timesteps(
                 T >= T_sat_C,
@@ -1020,76 +1238,12 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
                 stacklevel=2,
             )
 
-    def _write_timestep_outputs(
-        self,
-        outputs,
-        i,
-        inputs,
-        *,
-        swap,
-        T_hot_out,
-        T_cold_out,
-        dp_tube,
-        dp_shell,
-        Q_total_W,
-        epsilon,
-        NTU,
-        C_r,
-        U_global,
-        P_pump_total_W,
-        S_gen_W_K,
-        Ex_dest_W,
-    ):
-        """Map solver-frame (hot/cold, tube/shell) results back to the streams and write them.
-
-        Raises:
-            om.AnalysisError: If either outlet pressure is not positive, i.e. the pressure
-                drop exceeds the inlet pressure.
-        """
-        # The "tube" pressure drop belongs to whichever stream was routed into the hot
-        # role; the "shell" drop belongs to the cold role.
-        if swap:
-            T_process_out, T_working_out = T_cold_out, T_hot_out
-            dp_process, dp_working = dp_shell, dp_tube
-        else:
-            T_process_out, T_working_out = T_hot_out, T_cold_out
-            dp_process, dp_working = dp_tube, dp_shell
-
-        for stream, T_out, dp in (
-            ("process_fluid", T_process_out, dp_process),
-            ("working_fluid", T_working_out, dp_working),
-        ):
-            P_in = float(inputs[f"{stream}:pressure_in"][i])
-            # Convert Pa drop back into a bar-scale pressure decrement
-            P_out = P_in - dp / 1e5
-            if P_out <= 0.0:
-                raise om.AnalysisError(
-                    f"ShellTubeHXPerformanceModel: {stream} pressure drop ({dp / 1e5:.4g} bar) "
-                    f"exceeds its inlet pressure ({P_in:.4g} bar) at timestep {i}, giving a "
-                    f"non-positive outlet pressure."
-                )
-            outputs[f"{stream}:mass_flow_out"][i] = float(inputs[f"{stream}:mass_flow_in"][i])
-            outputs[f"{stream}:temperature_out"][i] = T_out
-            outputs[f"{stream}:pressure_out"][i] = P_out
-
-        outputs["total_heat_transfer_rate"][i] = Q_total_W / 1e3
-        outputs["hx_effectiveness"][i] = float(epsilon)
-        outputs["number_of_transfer_units"][i] = float(NTU)
-        outputs["heat_capacity_rate_ratio"][i] = float(C_r)
-        outputs["overall_heat_transfer_coefficient"][i] = float(U_global)
-        outputs["pressure_drop_process_fluid"][i] = dp_process
-        outputs["pressure_drop_working_fluid"][i] = dp_working
-        outputs["pump_power"][i] = float(P_pump_total_W) / 1e3
-        outputs["entropy_generation_rate"][i] = S_gen_W_K
-        outputs["exergy_destruction_rate"][i] = Ex_dest_W / 1e3
-        outputs["roles_swapped"][i] = 1.0 if swap else 0.0
-
     def hydraulics(self, m_dot_h, m_dot_c, hot_props, cold_props, geom, shell, eta_pump, Re_lam):
         """Tube- and shell-side pressure drops and pump power.
 
         Args:
-            m_dot_h (float): Hot-side (tube) mass flow in kg/s.
-            m_dot_c (float): Cold-side (shell) mass flow in kg/s.
+            m_dot_h (float | np.ndarray): Hot-side (tube) mass flow in kg/s.
+            m_dot_c (float | np.ndarray): Cold-side (shell) mass flow in kg/s.
             hot_props (dict): Hot-fluid properties at the representative temperature.
             cold_props (dict): Cold-fluid properties at the representative temperature.
             geom (dict): Heat exchanger geometry.
@@ -1099,14 +1253,15 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
 
         Returns:
             tuple: ``(V_tube, dp_tube_total, dp_shell_total, P_pump_tube, P_pump_shell)``
-            with velocity in m/s, pressure drops in Pa, and pump powers in W.
+            with velocity in m/s, pressure drops in Pa, and pump powers in W. Scalar inputs
+            give scalars; array inputs (with matching property arrays) give arrays.
         """
         D_i = geom["D_i"]
         N_passes = geom["N_passes"]
 
         V_tube = m_dot_h / (hot_props["rho"] * geom["A_tube_flow"])
         Re_t = hot_props["rho"] * V_tube * D_i / hot_props["mu"]
-        f_t = 64.0 / Re_t if Re_t < Re_lam else 0.3164 * Re_t ** (-0.25)
+        f_t = np.where(Re_t < Re_lam, 64.0 / Re_t, 0.3164 * Re_t ** (-0.25))
 
         L_equiv_tube = geom["L_tube"] * N_passes
         dp_fric_tube = f_t * (L_equiv_tube / D_i) * 0.5 * hot_props["rho"] * V_tube**2
@@ -1208,12 +1363,20 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
     def LMTD_calc(self, dT1, dT2):
         """
         Calculate the Log Mean Temperature Difference (LMTD) for a heat exchanger.
+
+        ``dT1`` and ``dT2`` may be scalars or arrays of the same shape.
+
+        Raises:
+            ValueError: If any temperature difference is not positive.
         """
-        if dT1 <= 0 or dT2 <= 0:
+        dT1 = np.asarray(dT1, dtype=float)
+        dT2 = np.asarray(dT2, dtype=float)
+        if np.any(dT1 <= 0) or np.any(dT2 <= 0):
             raise ValueError("Non-positive temperature difference in LMTD_calc.")
-        if abs(dT1 - dT2) < 1e-6:
-            return 0.5 * (dT1 + dT2)
-        return (dT1 - dT2) / log(dT1 / dT2)
+        equal = np.abs(dT1 - dT2) < 1e-6
+        # The ratio is replaced where the differences are equal to avoid 0/0 (AI)
+        safe_dT2 = np.where(equal, 2.0 * dT1, dT2)
+        return np.where(equal, 0.5 * (dT1 + dT2), (dT1 - safe_dT2) / np.log(dT1 / safe_dT2))
 
     def classify_regime(self, Re_min, Re_max, Re_laminar_max, Re_turb_min):
         """
@@ -1229,6 +1392,9 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
     def shell_h_local(self, cold_props, m_dot_c, geom, shell, F_shell, model):
         """
         Calculate the local shell-side heat transfer coefficient using the specified model.
+
+        ``cold_props`` and ``m_dot_c`` may be scalars or arrays of the same shape; the
+        returned ``(h_o, Re_s, Nu_s)`` has that shape.
         """
         S_m = geom["S_m"]
         D_o = geom["D_o"]
@@ -1239,28 +1405,16 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
         Re_s = G_s * D_e / cold_props["mu"]
         Pr_c = cold_props["cp"] * cold_props["mu"] / cold_props["k"]
 
-        model_l = model.lower()
-        if model_l == "kern":
-            if Re_s < 2000.0:
-                L_char = max(1e-6, shell["baffle_spacing"])
-                Nu_fd = 3.66
-                Gz_s = Re_s * Pr_c * D_e / L_char
-                Nu_s = Nu_fd * (1.0 - np.exp(-Gz_s / 20.0))
-                Nu_s = max(1.0, min(Nu_fd, Nu_s))
-            else:
-                Nu_s = 0.36 * Re_s**0.55 * Pr_c ** (1.0 / 3.0)
-        elif model_l == "bell_delaware":
-            # Placeholder: same as Kern, can refine later
-            if Re_s < 2000.0:
-                L_char = max(1e-6, shell["baffle_spacing"])
-                Nu_fd = 3.66
-                Gz_s = Re_s * Pr_c * D_e / L_char
-                Nu_s = Nu_fd * (1.0 - np.exp(-Gz_s / 20.0))
-                Nu_s = max(1.0, min(Nu_fd, Nu_s))
-            else:
-                Nu_s = 0.36 * Re_s**0.55 * Pr_c ** (1.0 / 3.0)
-        else:
+        # "bell_delaware" is a placeholder that currently matches Kern; refine later (AI)
+        if model.lower() not in ("kern", "bell_delaware"):
             raise ValueError(f"Unknown shell_model '{model}'")
+
+        L_char = max(1e-6, shell["baffle_spacing"])
+        Nu_fd = 3.66
+        Gz_s = Re_s * Pr_c * D_e / L_char
+        Nu_laminar = np.clip(Nu_fd * (1.0 - np.exp(-Gz_s / 20.0)), 1.0, Nu_fd)
+        Nu_turbulent = 0.36 * Re_s**0.55 * Pr_c ** (1.0 / 3.0)
+        Nu_s = np.where(Re_s < 2000.0, Nu_laminar, Nu_turbulent)
 
         h_o = Nu_s * cold_props["k"] / D_e
         h_o *= F_shell
@@ -1269,6 +1423,8 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
     def shell_dp_Kern(self, m_dot_c, cold_props, geom, shell):
         """
         Calculate the pressure drop on the shell side using the Kern method.
+
+        ``cold_props`` and ``m_dot_c`` may be scalars or arrays of the same shape.
         """
         S_m = geom["S_m"]
         D_o = geom["D_o"]
@@ -1278,10 +1434,7 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
         G_s = m_dot_c / S_m
         Re_s = G_s * D_e / cold_props["mu"]
 
-        if Re_s < 2000.0:
-            f_s = 64.0 / Re_s
-        else:
-            f_s = 0.14 * Re_s ** (-0.2)
+        f_s = np.where(Re_s < 2000.0, 64.0 / Re_s, 0.14 * Re_s ** (-0.2))
 
         N_b = max(1, int(geom["L_tube"] / shell["baffle_spacing"]) - 1)
         dp_shell = 4.0 * f_s * (G_s**2 / (2.0 * cold_props["rho"])) * N_b
@@ -1313,6 +1466,73 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
             geom: Geometry dict assembled in :meth:`compute`.
             shell: Shell-side parameter dict assembled in :meth:`compute`.
             k_wall: Tube wall thermal conductivity in W/m-K.
+
+        Returns:
+            tuple: ``(Th, Tc, Tw, U_seg, Q_seg, Q_loss_seg, Re_t_seg, Re_s_seg, h_i_seg,
+            h_o_seg, Nu_t_seg, Nu_s_seg, S_gen_seg)``. ``Th`` and ``Tc`` have ``N_seg + 1``
+            nodes; the rest have one value per segment.
+        """
+        profiles = self._march_batch(
+            np.array([float(Th_in_local)]),
+            np.array([float(Tc_out0_local)]),
+            np.array([float(m_dot_h)]),
+            np.array([float(m_dot_c)]),
+            None,  # the property callables are already bound to a pressure
+            None,
+            lambda T_C, P_bar: fluid_hot_fun(T_C),
+            lambda T_C, P_bar: fluid_cold_fun(T_C),
+            geom,
+            shell,
+            k_wall,
+            full=True,
+        )
+        keys = ("Th", "Tc", "Tw", "U", "Q", "Q_loss", "Re_t", "Re_s", "h_i", "h_o")
+        keys += ("Nu_t", "Nu_s", "S_gen")
+        return tuple(profiles[key][:, 0] for key in keys)
+
+    def _march_batch(
+        self,
+        Th_in,
+        Tc_out0,
+        m_dot_h,
+        m_dot_c,
+        P_hot,
+        P_cold,
+        hot_properties,
+        cold_properties,
+        geom,
+        shell,
+        k_wall,
+        full=False,
+    ):
+        """March the segments for a batch of independent heat exchanger states.
+
+        All state arguments are 1D arrays of length ``n_batch``. The axial loop is sequential,
+        but every segment is evaluated for the whole batch with array operations.
+
+        Args:
+            Th_in (np.ndarray): Hot-stream inlet temperatures in degC.
+            Tc_out0 (np.ndarray): Guessed cold-stream outlet temperatures in degC (at x=0).
+            m_dot_h (np.ndarray): Hot-stream mass flow rates in kg/s.
+            m_dot_c (np.ndarray): Cold-stream mass flow rates in kg/s.
+            P_hot (np.ndarray): Hot-stream pressures in bar.
+            P_cold (np.ndarray): Cold-stream pressures in bar.
+            hot_properties (callable): ``(T_C, P_bar) -> props`` for the hot stream, where
+                ``props`` maps ``rho``, ``mu``, ``cp``, and ``k`` to arrays (NaN where the
+                fluid properties cannot be evaluated).
+            cold_properties (callable): Same as ``hot_properties`` for the cold stream.
+            geom (dict): Geometry dict assembled in :meth:`compute`.
+            shell (dict): Shell-side parameter dict assembled in :meth:`compute`.
+            k_wall (float): Tube wall thermal conductivity in W/m-K.
+            full (bool): If True, return the per-segment profiles; otherwise only the cold
+                stream temperature at the hot-stream inlet end.
+
+        Returns:
+            np.ndarray | dict: The cold-stream temperature at ``x = L`` (shape ``(n_batch,)``)
+            when ``full`` is False. When ``full`` is True, a dict of profiles with shape
+            ``(N_seg + 1, n_batch)`` for ``Th`` and ``Tc`` and ``(N_seg, n_batch)`` for ``Tw``,
+            ``U``, ``Q``, ``Q_loss``, ``Re_t``, ``Re_s``, ``h_i``, ``h_o``, ``Nu_t``, ``Nu_s``,
+            and ``S_gen``.
         """
         cfg = self.config
         Re_laminar_max = float(cfg.Re_laminar_max)
@@ -1329,114 +1549,87 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
         A_seg = geom["A_seg"]
         A_tube_flow = geom["A_tube_flow"]
         D_i = geom["D_i"]
-
-        Th = np.zeros(N_seg + 1)
-        Tc = np.zeros(N_seg + 1)
-        Tw = np.zeros(N_seg)
-        U_seg = np.zeros(N_seg)
-        Q_seg = np.zeros(N_seg)
-        Q_loss_seg = np.zeros(N_seg)
-        Re_t_seg = np.zeros(N_seg)
-        Re_s_seg = np.zeros(N_seg)
-        h_i_seg = np.zeros(N_seg)
-        h_o_seg = np.zeros(N_seg)
-        Nu_t_seg = np.zeros(N_seg)
-        Nu_s_seg = np.zeros(N_seg)
-        S_gen_seg = np.zeros(N_seg)
-
-        Th[0] = Th_in_local
-        Tc[0] = Tc_out0_local
-
+        D_o = geom["D_o"]
         A_loss = geom["A_shell_outer_seg"]
-        L_seg = geom["L_tube"] / geom["N_seg"]
+        L_seg = geom["L_tube"] / N_seg
+        R_wall = (D_o * log(D_o / D_i)) / (2.0 * k_wall)
 
-        for i in range(N_seg):
-            Th_i = Th[i]
-            Tc_i = Tc[i]
+        n_batch = Th_in.size
+        Th = np.array(Th_in, dtype=float)
+        Tc = np.array(Tc_out0, dtype=float)
+        profiles = {}
+        if full:
+            for key in ("Tw", "U", "Q", "Q_loss", "Re_t", "Re_s", "h_i", "h_o", "Nu_t", "Nu_s"):
+                profiles[key] = np.empty((N_seg, n_batch))
+            profiles["S_gen"] = np.empty((N_seg, n_batch))
+            profiles["Th"] = np.empty((N_seg + 1, n_batch))
+            profiles["Tc"] = np.empty((N_seg + 1, n_batch))
+            profiles["Th"][0] = Th
+            profiles["Tc"][0] = Tc
 
-            hot = fluid_hot_fun(Th_i)
-            cold = fluid_cold_fun(Tc_i)
+        # Properties are NaN where CoolProp fails; that must not raise floating-point warnings. (AI)
+        with np.errstate(all="ignore"):
+            for i in range(N_seg):
+                hot = hot_properties(Th, P_hot)
+                cold = cold_properties(Tc, P_cold)
 
-            # Tube-side Re, Nu, h_i
-            V_tube = m_dot_h / (hot["rho"] * A_tube_flow)
-            Re_t = hot["rho"] * V_tube * D_i / hot["mu"]
-            Pr_h = hot["cp"] * hot["mu"] / hot["k"]
+                # Tube-side Re, Nu, h_i
+                V_tube = m_dot_h / (hot["rho"] * A_tube_flow)
+                Re_t = hot["rho"] * V_tube * D_i / hot["mu"]
+                Pr_h = hot["cp"] * hot["mu"] / hot["k"]
 
-            if Re_t < Re_laminar_max:
                 Nu_fd = 3.66
                 Gz_t = Re_t * Pr_h * D_i / max(1e-9, L_seg)
-                Nu_t = Nu_fd * (1.0 - np.exp(-Gz_t / 20.0))
-                Nu_t = max(1.0, min(Nu_fd, Nu_t))
-            else:
+                Nu_laminar = np.clip(Nu_fd * (1.0 - np.exp(-Gz_t / 20.0)), 1.0, Nu_fd)
                 if use_SiederTate_tube:
-                    mu_b = hot["mu"]
                     if use_wall_viscosity_correction:
-                        Tw_guess = 0.5 * (Th_i + Tc_i)
-                        wall_hot = fluid_hot_fun(Tw_guess)
-                        mu_w = wall_hot["mu"]
+                        mu_w = hot_properties(0.5 * (Th + Tc), P_hot)["mu"]
+                        viscosity_ratio = hot["mu"] / mu_w
                     else:
-                        mu_w = mu_b
-                    Nu_t = 0.027 * Re_t**0.8 * Pr_h ** (1.0 / 3.0) * (mu_b / mu_w) ** 0.14
+                        viscosity_ratio = 1.0
+                    Nu_turbulent = 0.027 * Re_t**0.8 * Pr_h ** (1.0 / 3.0) * viscosity_ratio**0.14
                 else:
-                    Nu_t = 0.023 * Re_t**0.8 * Pr_h**0.4
-            h_i = Nu_t * hot["k"] / D_i
+                    Nu_turbulent = 0.023 * Re_t**0.8 * Pr_h**0.4
+                Nu_t = np.where(Re_t < Re_laminar_max, Nu_laminar, Nu_turbulent)
+                h_i = Nu_t * hot["k"] / D_i
 
-            Re_t_seg[i] = Re_t
-            h_i_seg[i] = h_i
-            Nu_t_seg[i] = Nu_t
+                # Shell-side
+                h_o, Re_s, Nu_s = self.shell_h_local(
+                    cold, m_dot_c, geom, shell, F_shell, shell_model
+                )
 
-            # Shell-side
-            h_o, Re_s, Nu_s = self.shell_h_local(cold, m_dot_c, geom, shell, F_shell, shell_model)
-            Re_s_seg[i] = Re_s
-            h_o_seg[i] = h_o
-            Nu_s_seg[i] = Nu_s
+                # Overall U
+                R_o = 1.0 / h_o + R_fo
+                R_i = D_o / (D_i * h_i) + R_fi * D_o / D_i
+                U_i = 1.0 / (R_o + R_wall + R_i)
+                Q_i = U_i * A_seg * (Th - Tc)
 
-            # Overall U
-            R_o = 1.0 / h_o + R_fo
-            R_w = (geom["D_o"] * log(geom["D_o"] / geom["D_i"])) / (2.0 * k_wall)
-            R_i = geom["D_o"] / (geom["D_i"] * h_i) + R_fi * geom["D_o"] / geom["D_i"]
+                # External loss (from shell to ambient)
+                Q_loss_i = U_loss * A_loss * (Tc - T_amb)
 
-            U_i = 1.0 / (R_o + R_w + R_i)
-            U_seg[i] = U_i
+                if full:
+                    profiles["U"][i] = U_i
+                    profiles["Q"][i] = Q_i
+                    profiles["Q_loss"][i] = Q_loss_i
+                    profiles["Re_t"][i] = Re_t
+                    profiles["Re_s"][i] = Re_s
+                    profiles["h_i"][i] = h_i
+                    profiles["h_o"][i] = h_o
+                    profiles["Nu_t"][i] = Nu_t
+                    profiles["Nu_s"][i] = Nu_s
+                    profiles["Tw"][i] = (h_i * Th + h_o * Tc) / (h_i + h_o)
+                    # Local entropy generation
+                    profiles["S_gen"][i] = Q_i * (1.0 / (Tc + 273.15) - 1.0 / (Th + 273.15))
 
-            dT_i = Th_i - Tc_i
-            Q_i = U_i * A_seg * dT_i
+                # Energy balances
+                Th_next = Th - Q_i / (m_dot_h * hot["cp"])
+                Tc_next = Tc - (Q_i - Q_loss_i) / (m_dot_c * cold["cp"])
+                Th, Tc = Th_next, Tc_next
+                if full:
+                    profiles["Th"][i + 1] = Th
+                    profiles["Tc"][i + 1] = Tc
 
-            # External loss (from shell to ambient)
-            Q_loss_i = U_loss * A_loss * (Tc_i - T_amb)
-            Q_loss_seg[i] = Q_loss_i
-
-            cp_h = hot["cp"]
-            cp_c = cold["cp"]
-
-            # Energy balances
-            Th[i + 1] = Th_i - Q_i / (m_dot_h * cp_h)
-            Tc[i + 1] = Tc_i - (Q_i - Q_loss_i) / (m_dot_c * cp_c)
-
-            # Wall temperature
-            Tw[i] = (h_i * Th_i + h_o * Tc_i) / (h_i + h_o)
-            Q_seg[i] = Q_i
-
-            # Local entropy generation
-            Th_iK = Th_i + 273.15
-            Tc_iK = Tc_i + 273.15
-            S_gen_seg[i] = Q_i * (1.0 / Tc_iK - 1.0 / Th_iK)
-
-        return (
-            Th,
-            Tc,
-            Tw,
-            U_seg,
-            Q_seg,
-            Q_loss_seg,
-            Re_t_seg,
-            Re_s_seg,
-            h_i_seg,
-            h_o_seg,
-            Nu_t_seg,
-            Nu_s_seg,
-            S_gen_seg,
-        )
+        return profiles if full else Tc
 
     def residual_Tc_out(
         self,
@@ -1445,29 +1638,50 @@ class ShellTubeHXPerformanceModel(PerformanceModelBaseClass):
         Tc_in,
         m_dot_h,
         m_dot_c,
-        fluid_hot_fun,
-        fluid_cold_fun,
+        P_hot,
+        P_cold,
+        hot_properties,
+        cold_properties,
         geom,
         shell,
         k_wall,
     ):
+        """Residual of the shooting method for a batch of timesteps.
+
+        The residual is the difference between the cold stream temperature at the end of the
+        march (``x = L``) and the specified cold inlet temperature. It is NaN where the fluid
+        properties cannot be evaluated.
+
+        Args:
+            Tc_out0 (np.ndarray): Guessed cold-stream outlet temperatures in degC.
+            Th_in (np.ndarray): Hot-stream inlet temperatures in degC.
+            Tc_in (np.ndarray): Cold-stream inlet temperatures in degC.
+            m_dot_h (np.ndarray): Hot-stream mass flow rates in kg/s.
+            m_dot_c (np.ndarray): Cold-stream mass flow rates in kg/s.
+            P_hot (np.ndarray): Hot-stream pressures in bar.
+            P_cold (np.ndarray): Cold-stream pressures in bar.
+            hot_properties (callable): Hot-stream properties, see :meth:`_march_batch`.
+            cold_properties (callable): Cold-stream properties, see :meth:`_march_batch`.
+            geom (dict): Geometry dict assembled in :meth:`compute`.
+            shell (dict): Shell-side parameter dict assembled in :meth:`compute`.
+            k_wall (float): Tube wall thermal conductivity in W/m-K.
+
+        Returns:
+            np.ndarray: Residuals in degC, one per batch member.
         """
-        Residual function for the shooting method to find the correct outlet temperature of the
-        cold fluid. It calculates the difference between the calculated cold outlet temperature
-        at the end of the heat exchanger and the specified cold inlet temperature.
-        """
-        _, Tc_, *_ = self.march_segments(
+        Tc_at_L = self._march_batch(
             Th_in,
             Tc_out0,
             m_dot_h,
             m_dot_c,
-            fluid_hot_fun,
-            fluid_cold_fun,
+            P_hot,
+            P_cold,
+            hot_properties,
+            cold_properties,
             geom,
             shell,
             k_wall,
         )
-        Tc_at_L = Tc_[-1]
         return Tc_at_L - Tc_in
 
     # ----------------------------------------------------------------------

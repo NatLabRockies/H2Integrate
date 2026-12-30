@@ -178,7 +178,6 @@ sphinx_gallery_conf = {
     "gallery_dirs": ["auto_examples"],
     "subsection_order": [
         "../examples/getting_started",
-        "../examples/chemicals",  # TODO: remove
         "../examples/design_studies",
         "../examples/custom_models",
         "../examples/system_level_control",
