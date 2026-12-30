@@ -95,6 +95,7 @@ html_theme_options = {
     "use_edit_page_button": True,
     "navbar_align": "left",
     "logo": {"image_light": "", "image_dark": ""},
+    "secondary_sidebar_items": ["page-toc", "sg_download_links", "sg_launcher_links"],
 }
 
 html_context = {
@@ -106,7 +107,6 @@ html_context = {
     "doc_path": "docs",
 }
 
-html_static_path = ["_static"]
 bibtex_bibfiles = ["refs.bib", "pubs.bib"]
 
 
