@@ -7,7 +7,10 @@ from pytest import approx, fixture
 from CoolProp.CoolProp import PropsSI
 
 from h2integrate import H2IntegrateModel
-from h2integrate.converters.heat.shell_tube_hx_performance_model import ShellTubeHXPerformanceModel
+from h2integrate.converters.heat.shell_tube_hx_performance_model import (
+    LiquidPropertyTable,
+    ShellTubeHXPerformanceModel,
+)
 
 
 @fixture
@@ -362,7 +365,7 @@ class TestShellTubeHXPerformanceModel:
         prob = self._create_problem(
             shell_tube_hx_config, working_fluid_mass_flow_kg_s=18.0, L_tube_m=30.0
         )
-        with pytest.raises(om.AnalysisError, match="steady solve failed at timestep 0"):
+        with pytest.raises(om.AnalysisError, match="non-finite residual at timestep 0"):
             prob.run_model()
 
     def test_hx_nonconvergence_raises(self, shell_tube_hx_config):
@@ -375,7 +378,9 @@ class TestShellTubeHXPerformanceModel:
         # An unbracketed solve must not use a fallback guess. (AI)
         prob = self._create_problem(shell_tube_hx_config)
         monkeypatch.setattr(
-            prob.model.shell_tube_hx, "residual_Tc_out", lambda *args, **kwargs: 1.0
+            prob.model.shell_tube_hx,
+            "residual_Tc_out",
+            lambda Tc_out0, *args, **kwargs: np.full_like(Tc_out0, 1.0),
         )
         with pytest.raises(om.AnalysisError, match=r"timestep 0.*different signs"):
             prob.run_model()
@@ -385,9 +390,14 @@ class TestShellTubeHXPerformanceModel:
         # A non-finite residual cannot be accepted as a converged root. (AI)
         prob = self._create_problem(shell_tube_hx_config)
         monkeypatch.setattr(
-            prob.model.shell_tube_hx, "residual_Tc_out", lambda *args, **kwargs: value
+            prob.model.shell_tube_hx,
+            "residual_Tc_out",
+            lambda Tc_out0, *args, **kwargs: np.full_like(Tc_out0, value),
         )
-        with pytest.raises(om.AnalysisError, match=r"non-finite residual at timestep 0"):
+        # An infinite residual is reported as an invalid bracket instead. (AI)
+        with pytest.raises(
+            om.AnalysisError, match=r"(steady solve failed|non-finite residual) at timestep 0"
+        ):
             prob.run_model()
 
     def test_hx_no_heat_transfer(self, shell_tube_hx_config, subtests):
@@ -475,6 +485,99 @@ class TestShellTubeHXPerformanceModel:
             assert prob.get_val("shell_tube_hx.solver_warning")[0] == 0.0
         with subtests.test("results still computed"):
             assert prob.get_val("shell_tube_hx.total_heat_transfer_rate")[0] > 0.0
+
+    def test_hx_batched_matches_single_timestep_solves(self, shell_tube_hx_config, subtests):
+        # Solving all timesteps together must equal solving each one alone, including
+        # per-timestep pressures, a role swap, and a no-heat-transfer timestep. (AI)
+        n = 6
+        values = {
+            "process_fluid:temperature_in": [90.0, 85.0, 34.0, 60.0, 60.005, 92.0],
+            "working_fluid:temperature_in": [30.0, 28.0, 82.0, 25.0, 60.0, 35.0],
+            "process_fluid:mass_flow_in": [18.0, 15.0, 17.0, 20.0, 18.0, 22.0],
+            "working_fluid:mass_flow_in": [40.0, 35.0, 38.0, 45.0, 40.0, 30.0],
+            "process_fluid:pressure_in": [1.0, 1.5, 2.0, 2.5, 3.0, 1.2],
+            "working_fluid:pressure_in": [1.0, 2.0, 1.3, 2.8, 1.1, 1.7],
+        }
+        batched = self._create_problem(shell_tube_hx_config, n_timesteps=n)
+        for name, series in values.items():
+            batched.set_val(name, series)
+        batched.run_model()
+
+        outputs = [
+            "process_fluid:temperature_out",
+            "working_fluid:temperature_out",
+            "process_fluid:pressure_out",
+            "working_fluid:pressure_out",
+            "total_heat_transfer_rate",
+            "hx_effectiveness",
+            "overall_heat_transfer_coefficient",
+            "pressure_drop_process_fluid",
+            "pressure_drop_working_fluid",
+            "pump_power",
+            "entropy_generation_rate",
+            "roles_swapped",
+            "no_heat_transfer",
+        ]
+        singles = []
+        for i in range(n):
+            single = self._create_problem(shell_tube_hx_config, n_timesteps=1)
+            for name, series in values.items():
+                single.set_val(name, series[i])
+            single.run_model()
+            singles.append(single)
+
+        for name in outputs:
+            with subtests.test(name):
+                expected = np.concatenate([s.get_val(f"shell_tube_hx.{name}") for s in singles])
+                assert batched.get_val(f"shell_tube_hx.{name}") == approx(
+                    expected, rel=1e-8, abs=1e-12
+                )
+
+    def test_hx_property_table_matches_coolprop(self, subtests):
+        # Spline tables must reproduce CoolProp, fall back to it outside the table, and give
+        # NaN for states it cannot evaluate. (AI)
+        for fluid_name in ("Water", "INCOMP::MEG-30%"):
+            for P_min, P_max in ((1.0, 1.0), (1.0, 6.0)):
+                with subtests.test(f"{fluid_name} {P_min}-{P_max} bar"):
+                    table = LiquidPropertyTable(fluid_name, P_min, P_max)
+                    assert table._spline is not None
+                    T_C = np.linspace(5.0, 95.0, 37)
+                    P_bar = np.linspace(P_min, P_max, T_C.size)
+                    properties = table(T_C, P_bar)
+                    for name, coolprop_name in zip(
+                        ("rho", "mu", "cp", "k"), ("D", "V", "C", "L"), strict=True
+                    ):
+                        expected = PropsSI(
+                            coolprop_name, "T", T_C + 273.15, "P", P_bar * 1e5, fluid_name
+                        )
+                        np.testing.assert_allclose(properties[name], expected, rtol=1e-7)
+
+        table = LiquidPropertyTable("Water", 1.0, 1.0)
+        with subtests.test("outside the table uses CoolProp"):
+            properties = table(np.array([0.05, 99.5]), np.array([1.0, 1.0]))
+            assert properties["rho"] == approx(
+                PropsSI("D", "T", np.array([273.20, 372.65]), "P", 1e5, "Water"), rel=1e-12
+            )
+        with subtests.test("invalid state is NaN"):
+            properties = table(np.array([30.0, -263.15]), np.array([1.0, 1.0]))
+            assert np.isfinite(properties["rho"][0])
+            assert np.isnan(properties["rho"][1])
+
+    def test_hx_print_and_plot_diagnostics(self, shell_tube_hx_config, tmp_path, capsys):
+        # The per-timestep print and plot diagnostics still run after the batched solve. (AI)
+        prob = self._create_problem(
+            shell_tube_hx_config,
+            n_timesteps=2,
+            print_summary=True,
+            enable_plot=True,
+            plot_dir=str(tmp_path),
+        )
+        prob.set_val("process_fluid:temperature_in", [90.0, 30.0], units="degC")
+        prob.set_val("working_fluid:temperature_in", [30.0, 85.0], units="degC")
+        prob.run_model()
+        assert "Q_error_frac" in capsys.readouterr().out
+        assert (tmp_path / "timestep_0_temperature_profiles.png").exists()
+        assert (tmp_path / "timestep_1_temperature_profiles.png").exists()
 
     def test_hx_h2integrate_model(self, shell_tube_hx_config, tmp_path, monkeypatch):
         # Check registry, promoted ports, and the performance/cost combination in H2Integrate. (AI)
