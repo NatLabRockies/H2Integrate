@@ -1,143 +1,182 @@
 """
-Single Technology and Resource
-==============================
+01. Single Technology and Resource
+==================================
 
-Simulate a wind power plant using an api call to a wind resource model.
+Simulate a wind power plant using an API call to a wind resource model.
 
 This example demonstrates how to set up and run one of the most basic configurations
-in a H2Integrate, a single technology with only a performance model and a resource.
-This example can be used as a starting point to build up more complex systems.
-In addition to the example see the :doc:`/user_guide/index` for additional documentation
-on how to properly configure and run simulations with H2Integrate.
+in H2Integrate: a single technology paired with only a performance model and a resource.
+This serves as a clean starting point for building up more complex systems.
 
-Key Focuses
------------
-- It highlights how to add a technology and its performance model in the `tech_config.yaml` file.
-- It highlights how to set resource in the `plant_config.yaml` file.
-- It highlights how to set site to tech connections in the `plant_config.yaml` file.
-- It highlights how to load the `top_level_config.yaml` file via the H2Integrate API.
-- It highlights how to use post_process() method in simulations.
+Below is a XDSM diagram illustrating the workflow of this simulation. The wind turbines
+take in wind resources and convert them into electricity.
+
+.. image:: ../../../examples/getting_started/01_site_single_technology/01_workflow.png
+   :align: center
+   :width: 400px
+   :alt: Simulation Workflow
+
+For more complex configuration concepts, see our :doc:`/user_guide/index`.
+
+Key Takeaways
+-------------
+* **Technology Definition:**
+    - Learn how to configure a technology and its performance model in ``tech_config.yaml``.
+* **Resource Setting:**
+    - Set site information (latitude, longitude, etc.) in the ``plant_config.yaml``.
+    - Set up site resources and configure site-to-technology connections in ``plant_config.yaml``.
+* **Model Execution:**
+    - Initialize the simulation via the ``top_level_config.yaml`` using the H2Integrate API.
+* **Results Analysis:**
+    - Use the ``post_process()`` method to print simulation results to the terminal
+    - Extract and print specific values using the ``get_val(<variable_name>)`` method.
+
+Load Imports
+------------
+We import H2Integrate to handle configuration loading and simulation execution.
+OpenMDAO is used to generate interactive visual system structures (N2 diagrams).
+
 """
 # sphinx_gallery_start_ignore
 # sphinx_gallery_tags = ["tech: wind", "resource: nlr api", "software: PySAM"]
 # sphinx_gallery_end_ignore
-
-import openmdao.api as om
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
 from h2integrate.core.file_utils import temp_chdir
 
 
 # %%
+# Configure the H2Integrate Simulation
+# ------------------------------------
+# A standard H2Integrate simulation is defined using four modular YAML configuration files.
+# This separation ensures that plant-level settings, technologies, and execution drivers
+# remain clean and reusable.
 #
-# There are multiple ways to configure a H2Integrate simulation, but one common approach is to use
-# YAML configuration files. There are four separate YAML configuration files used in this example:
-# `tech_config.yaml`, `plant_config.yaml`, `driver_config.yaml`, and `top_level_config.yaml`.
+# +--------------------------+--------------------------------------------------------------+
+# | Configuration File       | Role in Simulation                                           |
+# +==========================+==============================================================+
+# | **tech_config.yaml**     | Defines technology models and required inputs.               |
+# +--------------------------+--------------------------------------------------------------+
+# | **plant_config.yaml**    | Configures sites, resource types, and mapping connections.   |
+# +--------------------------+--------------------------------------------------------------+
+# | **driver_config.yaml**   | Configures solvers, execution parameters, and output logs.   |
+# +--------------------------+--------------------------------------------------------------+
+# | **top_level_config.yaml**| Aggregates the tech, plant, and driver config files together.|
+# +--------------------------+--------------------------------------------------------------+
 #
-# The following sections provide an overview of each configuration file and its role in the
-# simulation setup.
+# 1. Technology Configuration (``tech_config.yaml``)
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 #
-# YAML Configuration Files
-# ------------------------
+# This file handles configuration for technologies included in the plant.
+# Each technology must specify a ``performance_model`` and can can optionally set
+# ``cost_model``, ``control_strategy``, ``finance_model``, and ``dispatch_rule_set``.
+# For full options, see the :doc:`/user_guide/technology_config_reference`.
 #
-# Below are the configuration files used to set up this wind power plant simulation.
-#
-# **tech_config.yaml**
-#
-# The `tech_config.yaml` file contains the configuration for the technologies included in the plant.
-# Each technology include requires a performance model to be specified and can optionally set
-# `cost_model`, `control_strategy`, `finance_model`, and `dispatch_rule_set`.
-# Link to `tech_schema.yaml` for the full schema of the technology configuration.
+# Our setup defines a **wind technology** utilizing the
+# `PySAM WindPower model <https://nrel-pysam.readthedocs.io/en/main/modules/Windpower.html>`_.
+# Within H2Integrate, this is known as a **converter** model because it transforms resources
+# (wind speed) or feedstocks into something else (electricity). You can browse other
+# available technology types (e.g., storage, transport) in the :doc:`/user_guide/model_registry`.
 #
 # .. literalinclude:: ../../../examples/getting_started/01_site_single_technology/tech_config.yaml
 #    :language: yaml
 #    :caption: tech_config.yaml
 #    :linenos:
 #
-# **plant_config.yaml**
+# 2. Plant Configuration (``plant_config.yaml``)
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 #
-# The `plant_config.yaml` file contains the configuration for the site of the plant, including
-# the resource settings. It connects the resources to the technologies in `site_to_tech_connections`
-# and sets other plant-level parameters such as `plant_life` and `simulation`.
-# Link to `plant_schema.yaml` for the full schema of the plant configuration.
+# This file sets up the physical site, environmental resource files, and system lifetimes.
+# It handles connecting models together (in this case connecting the wind resource to the
+# wind technology model).And it specifies other plant-level parameters such as financial
+# models and assumptions (to be discussed later).Learn more in the
+# :doc:`/user_guide/plant_config_reference` and specifically for this example the guide on
+# :doc:`/user_guide/defining_sites_and_resources` to set site and resource information.
 #
 # .. literalinclude:: ../../../examples/getting_started/01_site_single_technology/plant_config.yaml
 #    :language: yaml
 #    :caption: plant_config.yaml
 #    :linenos:
 #
-# **driver_config.yaml**
+# 3. Driver Configuration (``driver_config.yaml``)
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 #
-# The `driver_config.yaml` file contains the simulation driver settings. In this example, it is
-# pretty simple. `create_om_reports` is set to true (which defaults to True in h2i) to generate
-# OpenMDAO reports, which output in the folder `problem_out` in the driver configuration.
-# It creates an `n2.html` and an `inputs.html`.
+# The driver file controls simulation reporting as well as defining design studies.
+# Here, ``create_om_reports`` is enabled to
+# export OpenMDAO reports (an ``n2.html`` and an ``inputs.html``),
+# which output in the autogenerated folder ``problem_out``.
+# Learn more in the :doc:`/user_guide/driver_config_reference`.
 #
 # .. literalinclude:: ../../../examples/getting_started/01_site_single_technology/driver_config.yaml
 #    :language: yaml
 #    :caption: driver_config.yaml
 #    :linenos:
 #
-# **top_level_config.yaml**
+# 4. Top-Level Integration Configuration (``top_level_config.yaml``)
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 #
-# The top-level configuration file aggregates the individual configuration files listed above.
+# The orchestrating configuration file that points directly to the three component files above.
 #
 # .. literalinclude:: ../../../examples/getting_started/01_site_single_technology/top_level_config.yaml # noqa: E501
 #    :language: yaml
 #    :caption: top_level_config.yaml
 #    :linenos:
 
-
 # %%
-# Explain what's in the YAML configuration files.
-# include the contents of the yamls here.
-# The `tech_config.yaml` file contains the configuration for the technologies included in the plant.
-# Each technology include requires a performance model to be specified and can optionally set
-# cost_model, control_strategy, finance_model, dispatch_rule_set.
-# Link to tech_schema.yaml for the full schema of the technology configuration.
-# The `plant_config.yaml` file contains the configuration for the site of the plant, including
-# the resource settings,
-# connects the resources to the technologies in `site_to_tech_connections` and sets other
-# plant-level parameters such as `plant_life`, `simulation`.
-# Link to plant_schema.yaml for the full schema of the plant configuration.
-# The `driver_config.yaml` file contains the simulation driver settings, in this example it's
-# pretty simple. `create_om_reports` is set to true (and defaults to True in h2i) to generate
-# OpenMDAO reports, which outputs in the folder `problem_out` in the driver configuration.
-# It creates an `n2.html` and a `inputs.html`. John to explain more.
-
-
-# %%
-# Create and run an H2Integrate model
-# -----------------------------------
-# Instantiate the H2Integrate model with the top-level configuration file.
-# The top-level configuration file aggregates the `tech_config.yaml`, `plant_config.yaml`
-# and `driver_config.yaml` files.
+# Create and Run the H2Integrate Model
+# ------------------------------------
+# We instantiate the model using the top-level configuration path.
+# We run this inside a temporary directory context manager to keep output directories clean.
+# We run the simulation using the ``run()`` method of the H2Integrate model.
 
 with temp_chdir(EXAMPLE_DIR / "getting_started/01_site_single_technology"):
     h2i = H2IntegrateModel("top_level_config.yaml")
-
-    # %%
-    # Run the simulation.
-
     h2i.run()
 
 # %%
-# Add N2 here.
-# The N2 diagram provides a visual representation of the model structure, showing the connections
-# between different components and subsystems.
-# It helps to understand the flow of information and dependencies within the model.
+# Generate N2 Structure Diagrams
+# ------------------------------
+# We output an interactive N2 diagram. This HTML file maps model components,
+# systems, inputs, and outputs visually to aid debugging. This is automatically
+# generated in and output to the ``problem_out`` directory.
+#
+# In the N2 diagram the model is everything in the H2Integrate problem, including all systems,
+# inputs,and outputs.
+# Within each model there's the site and the plant.
+# Within the site there's the site_component and `wind_resource`.
+# For more information about N2 diagrams and their interpretation, refer to the
+# `OpenMDAO documentation <https://openmdao.github.io/PracticalMDO/Notebooks/ModelConstruction/using_n2.html>`_.
 
-om.n2(
-    h2i.prob, outfile=str(EXAMPLE_DIR / "getting_started" / "01_site_single_technology" / "n2.html")
-)
+# Add an autogenerated N2 diagram here.
+# om.n2(
+#     h2i.prob, outfile=str(EXAMPLE_DIR / "getting_started" / "01_site_single_technology" / "n2.html") # noqa: E501
+# )
 
 # %%
 # Post-process the Results
 # ------------------------
-# The `post_process()` method prints a summary of the simulation.
+# The ``post_process()`` method automatically parses and logs inputs and outputs
+# in the terminal.
 # The method first prints the inputs to all systems in the model,
 # then prints the outputs to all systems in the model,
 # excluding any variables with "resource_data" in the name since those
 # are large dictionary variables that are not correctly formatted when printing.
 
 h2i.post_process()
+
+# %%
+# Query Specific Simulation Values
+# --------------------------------
+# To print a specific simulation result, use the `get_val()` method on the problem object
+# (`h2i.prob`).
+# The string "wind.total_electricity_produced" corresponds to the Promoted name seen in the output
+# of post-processed results above. units can corresponds to any unit you want to display the
+# result in.
+# in this case we want the result in GWh, but above the results are in kWh. The `get_val` method
+# handles the unit conversion.
+
+print(
+    "Total electricity produced by wind:",
+    h2i.prob.get_val("wind.total_electricity_produced", units="GW*h"),
+    " GWh",
+)
