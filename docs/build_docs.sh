@@ -66,6 +66,7 @@ if ${CLEAN}; then
     rm -rf _build
     rm -rf auto_examples
     rm -rf sg_execution_times.rst
+    rm -rf gen_modules
 fi
 
 # Always remove the autosummary-generated stubs before building. These files
