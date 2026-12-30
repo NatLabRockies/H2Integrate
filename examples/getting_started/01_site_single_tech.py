@@ -1,10 +1,11 @@
 """
-Wind Power Plant
-=================
+Single Technology and Resource
+==============================
 
-Simulate a wind power plant using an api wind resource model.
+Simulate a wind power plant using an api call to a wind resource model.
 
-This example demonstrates how to set up and run basic configuration in a H2Integrate.
+This example demonstrates how to set up and run one of the most basic configurations
+in a H2Integrate. This example can be used as a starting point to build up more complex systems.
 It highlights how to set resource in the plant_config.yaml file.
 It highlights how to add a technology and its performance model in the tech_config.yaml file.
 """
@@ -16,6 +17,60 @@ import openmdao.api as om
 
 from h2integrate import EXAMPLE_DIR, H2IntegrateModel
 from h2integrate.core.file_utils import temp_chdir
+
+
+# %%
+#
+# YAML Configuration Files
+# ------------------------
+#
+# Below are the configuration files used to set up this wind power plant simulation.
+# See the :doc:`/user_guide/technology_config_reference` tech config documentation.
+#
+# **tech_config.yaml**
+#
+# The `tech_config.yaml` file contains the configuration for the technologies included in the plant.
+# Each technology include requires a performance model to be specified and can optionally set
+# `cost_model`, `control_strategy`, `finance_model`, and `dispatch_rule_set`.
+# Link to `tech_schema.yaml` for the full schema of the technology configuration.
+#
+# .. literalinclude:: /01_site_single_technology/tech_config.yaml
+#    :language: yaml
+#    :caption: tech_config.yaml
+#    :linenos:
+#
+# **plant_config.yaml**
+#
+# The `plant_config.yaml` file contains the configuration for the site of the plant, including
+# the resource settings. It connects the resources to the technologies in `site_to_tech_connections`
+# and sets other plant-level parameters such as `plant_life` and `simulation`.
+# Link to `plant_schema.yaml` for the full schema of the plant configuration.
+#
+# .. literalinclude:: examples/getting_started/01_site_single_technology/plant_config.yaml
+#    :language: yaml
+#    :caption: plant_config.yaml
+#    :linenos:
+#
+# **driver_config.yaml**
+#
+# The `driver_config.yaml` file contains the simulation driver settings. In this example, it is
+# pretty simple. `create_om_reports` is set to true (which defaults to True in h2i) to generate
+# OpenMDAO reports, which output in the folder `problem_out` in the driver configuration.
+# It creates an `n2.html` and an `inputs.html`.
+#
+# .. literalinclude:: examples/getting_started/01_site_single_technology/driver_config.yaml
+#    :language: yaml
+#    :caption: driver_config.yaml
+#    :linenos:
+#
+# **top_level_config.yaml**
+#
+# The top-level configuration file aggregates the individual configuration files listed above.
+#
+# .. literalinclude:: examples/getting_started/01_site_single_technology/top_level_config.yaml
+#    :language: yaml
+#    :caption: top_level_config.yaml
+#    :linenos:
 
 
 # %%
@@ -34,6 +89,7 @@ from h2integrate.core.file_utils import temp_chdir
 # pretty simple. `create_om_reports` is set to true (and defaults to True in h2i) to generate
 # OpenMDAO reports, which outputs in the folder `problem_out` in the driver configuration.
 # It creates an `n2.html` and a `inputs.html`. John to explain more.
+
 
 # %%
 # Create and run an H2Integrate model
