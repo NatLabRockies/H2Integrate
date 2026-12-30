@@ -215,8 +215,6 @@ All three components support time steps from 1 second to $10^9$ seconds.
 ## Examples
 
 - [Wind, solar, and natural gas with flexible demand integration test](https://github.com/NatLabRockies/H2Integrate/tree/main/test/integration/solar_wind_ng_demand)
-- [Example 32: Multivariable gas streams](https://github.com/NatLabRockies/H2Integrate/tree/develop/examples/32_multivariable_streams)
-
 
 ```{eval-rst}
 .. minigallery::
@@ -224,4 +222,5 @@ All three components support time steps from 1 second to $10^9$ seconds.
    ../examples/getting_started/run_splitter_wind_doc_h2.py
    ../examples/advanced/run_solar_battery_grid.py
    ../examples/advanced/run_time_marching.py
+   ../examples/advanced/run_multivariable_streams.py
 ```

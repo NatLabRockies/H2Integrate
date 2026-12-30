@@ -6,6 +6,9 @@ Pared down version of the "Sizing Modes with Resizeable Converters" User Guide e
 
 Longer Description.
 """
+# sphinx_gallery_start_ignore
+# sphinx_gallery_tags = ["ammonia", "electrolyzer"]
+# sphinx_gallery_end_ignore
 
 import numpy as np
 

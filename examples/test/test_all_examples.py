@@ -1529,13 +1529,13 @@ def test_tidal_example(subtests, temp_copy_of_example):
 
 @pytest.mark.examples
 @pytest.mark.parametrize(
-    "example_folder,resource_example_folder", [("32_multivariable_streams", None)]
+    "example_folder,resource_example_folder", [("advanced/multivariable_streams", None)]
 )
 def test_multivariable_streams_example(subtests, temp_copy_of_example):
     example_folder = temp_copy_of_example
 
     # Create the model
-    model = H2IntegrateModel(example_folder / "32_multivariable_streams.yaml")
+    model = H2IntegrateModel(example_folder / "multivariable_streams.yaml")
 
     # Run the model
     model.run()

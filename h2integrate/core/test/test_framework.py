@@ -1421,13 +1421,13 @@ def test_no_sites_entry(temp_dir, monkeypatch):
     Uses Example 32 (multivariable streams), whose plant_config intentionally
     omits the ``sites`` key.
     """
-    example_folder = EXAMPLE_DIR / "32_multivariable_streams"
-    shutil.copytree(example_folder, temp_dir / "32_multivariable_streams", dirs_exist_ok=True)
+    example_folder = EXAMPLE_DIR / "advanced/multivariable_streams"
+    shutil.copytree(example_folder, temp_dir / "advanced/multivariable_streams", dirs_exist_ok=True)
 
-    monkeypatch.chdir(temp_dir / "32_multivariable_streams")
+    monkeypatch.chdir(temp_dir / "advanced/multivariable_streams")
 
     model = H2IntegrateModel(
-        temp_dir / "32_multivariable_streams" / "32_multivariable_streams.yaml"
+        temp_dir / "advanced/multivariable_streams" / "multivariable_streams.yaml"
     )
     model.run()
 
