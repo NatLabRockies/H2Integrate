@@ -82,11 +82,11 @@ from h2integrate.core.file_utils import temp_chdir
 #
 # Our setup defines a **wind technology** utilizing the
 # `PySAM WindPower model <https://nrel-pysam.readthedocs.io/en/main/modules/Windpower.html>`_.
-# Within H2Integrate, this is known as a **converter** model because it transforms or "converts"
-# wind resources into electricity.
+# Within H2Integrate, this is known as a **converter** technology because it transforms or
+# "converts" wind resources into electricity.
 #
 # .. note::
-#    The **converter model** is a core concept in H2Integrate, representing any
+#    The **converter technology** is a core concept in H2Integrate, representing any
 #    technology that converts inputs (resources or feedstocks) into outputs (energy or products).
 #    You can browse other available technology types (e.g., storage, transport) in the
 #    :doc:`/user_guide/model_registry`.

@@ -1,7 +1,7 @@
 run_01_site_single_tech
 run_02_two_technologies
 run_03_multiple_commodities
-run_04_hybrid_hydrogen
+run_04_storage_basic_control
 run_05_hybrid_with_natural_gas
 run_wind_solar_electrolyzer
 run_natural_gas

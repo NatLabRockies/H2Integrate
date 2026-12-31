@@ -1,21 +1,21 @@
 name: plant_config
-description: This wind plant is located in CO, USA.
+description: This hybrid plant is located in CO, USA.
 sites:
-  # define the site location (latitude and longitude)
   site:
     latitude: 35.2018863
     longitude: -101.945027
-    # define resources at the site in this case it's wind
-    # resource from an external API (WTKNLR Developer API)
     resources:
       wind_resource:
         resource_model: WTKNLRDeveloperAPIWindResource
         resource_parameters:
-          resource_year: 2012  # year of the wind resource data
+          resource_year: 2012
       solar_resource:
         resource_model: GOESAggregatedSolarAPI
         resource_parameters:
           resource_year: 2012
+site_to_tech_connections:
+  - [site.wind_resource, wind, wind_resource_data]
+  - [site.solar_resource, pv, solar_resource_data]
 # array of arrays containing left-to-right technology
 technology_interconnections:
   # connect the electricity from the wind to the re_combiner
@@ -28,13 +28,8 @@ technology_interconnections:
   - [electrolyzer, h2_storage, hydrogen, pipe]
   # connect the hydrogen from the electrolyzer to the hydrogen combiner
   - [electrolyzer, h2_combiner, hydrogen, pipe]
+  # connect the hydrogen from the h2 storage to the hydrogen combiner
   - [h2_storage, h2_combiner, hydrogen, pipe]
-site_to_tech_connections:
-  # [site_name.resource_name, technology, connected_parameter]
-  # connect the wind resource to the wind technology
-  - [site.wind_resource, wind, wind_resource_data]
-  # connect the solar resource to the pv technology
-  - [site.solar_resource, pv, solar_resource_data]
 plant:
   plant_life: 30  # plant life in years
   simulation:
@@ -43,8 +38,11 @@ plant:
     timezone: 0  # 0 means zero offset from UTC
     dt: 3600  # timestep duration in seconds (3600 seconds = 1 hour)
 finance_parameters:
+  cost_adjustment_parameters:
+    cost_year_adjustment_inflation: 0.025  # used to adjust modeled costs to target_dollar_year
+    target_dollar_year: 2023
   finance_groups:
-    optimistic:
+    optimistic:  # finance group name
       finance_model: ProFastLCO
       model_inputs:
         save_profast_config: true
@@ -68,7 +66,7 @@ finance_parameters:
           depr_type: MACRS   # can be "MACRS" or "Straight line"
           depr_period: 5  # 5  years
           refurb: [0.]
-    conservative:
+    conservative:  # finance group name
       finance_model: ProFastLCO
       model_inputs:
         params:
@@ -95,7 +93,7 @@ finance_parameters:
       commodity: electricity
       commodity_stream: pv
       finance_groups: [optimistic]
-      technologies: [pv]  # technologies that should be included in the cost
+      technologies: [pv]
     wind:
       commodity: electricity
       commodity_stream: wind
@@ -106,16 +104,13 @@ finance_parameters:
       commodity_stream: re_combiner
       finance_groups: [optimistic]
       technologies: [wind, pv]
-    h2_produced:
-      commodity: hydrogen
-      commodity_stream: electrolyzer
-      finance_groups: [optimistic, conservative]
-      technologies: [wind, pv, electrolyzer]
-    h2_delivered:
-      commodity: hydrogen
-      commodity_stream: h2_combiner
-      finance_groups: [optimistic, conservative]
-      technologies: [wind, pv, electrolyzer, h2_storage]
-  cost_adjustment_parameters:
-    cost_year_adjustment_inflation: 0.025  # used to adjust modeled costs to target_dollar_year
-    target_dollar_year: 2023
+    h2_produced:  # this subgroup excludes storage so is the produced cost
+      commodity: hydrogen  # the commodity being produced
+      commodity_stream: electrolyzer  # the commodity stream representing produced hydrogen
+      finance_groups: [optimistic, conservative]  # finance groups applicable to this subgroup
+      technologies: [wind, pv, electrolyzer]  # technologies that should be included in the cost
+    h2_delivered:  # this subgroup includes h2 storage so is a delivered cost
+      commodity: hydrogen  # the commodity being delivered
+      commodity_stream: h2_combiner  # the commodity stream representing delivered hydrogen
+      finance_groups: [optimistic, conservative]  # finance groups applicable to this subgroup
+      technologies: [wind, pv, electrolyzer, h2_storage]  # technologies that should be included in the cost

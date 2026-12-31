@@ -1,5 +1,5 @@
 name: technology_config
-description: This plant produces electricity from a wind farm
+description: This plant produces hydrogen.
 technologies:
   wind:
     performance_model:  # define the performance model for the wind technology
@@ -99,13 +99,15 @@ technologies:
       model: DemandOpenLoopStorageController
     model_inputs:
       shared_parameters:
-        # Shared parameters bewteen the controller and performance model
+        # In this case,
+        # all parameters are shared between the controller and performance model
+        # some are shared with the cost model too
         commodity: hydrogen
-        commodity_rate_units: kg/h
+        commodity_rate_units: kg/h  # shared with cost model
         commodity_amount_units: kg
         # TODO: update below values for h2 storage
-        max_charge_rate: 3.0  # in kg/h, equal to 1/2 the electrolyzer rated capacity
-        max_capacity: 24.0  # in kg, 8-hour storage duration
+        max_charge_rate: 3.0  # in kg/h, equal to 1/2 the electrolyzer rated capacity, shared with cost model
+        max_capacity: 24.0  # in kg, 8-hour storage duration, shared with cost model
         init_soc_fraction: 0.0
         charge_equals_discharge: true
         charge_efficiency: 1.0
