@@ -43,7 +43,7 @@ technologies:
             rotlim: 45
           SolarResource:
             albedo_default: 0.2
-  re_combiner:
+  combiner:
     performance_model:
       model: GenericCombinerPerformanceModel
     model_inputs:

@@ -5,8 +5,6 @@ sites:
   wind_site:  # site name
     latitude: 35.2018863
     longitude: -101.945027
-    # define resources at the site in this case it's wind
-    # resource from an external API (WTKNLR Developer API)
     resources:
       wind_resource:  # resource name
         resource_model: WTKNLRDeveloperAPIWindResource
@@ -20,18 +18,18 @@ sites:
         resource_model: GOESAggregatedSolarAPI
         resource_parameters:
           resource_year: 2012
-# array of arrays containing left-to-right technology
-technology_interconnections:
-  # connect the electricity from the wind to the re_combiner
-  - [wind, re_combiner, electricity, cable]
-  # connect the electricity from the PV plant to the re_combiner
-  - [pv, re_combiner, electricity, cable]
 site_to_tech_connections:
   # [site_name.resource_name, technology, connected_parameter]
   # connect the wind resource to the wind technology
   - [wind_site.wind_resource, wind, wind_resource_data]
   # connect the solar resource to the pv technology
   - [solar_site.solar_resource, pv, solar_resource_data]
+# array of arrays containing left-to-right technology
+technology_interconnections:
+  # connect the electricity from the wind to the combiner
+  - [wind, combiner, electricity, cable]
+  # connect the electricity from the PV plant to the combiner
+  - [pv, combiner, electricity, cable]
 plant:
   plant_life: 30  # plant life in years
   simulation:

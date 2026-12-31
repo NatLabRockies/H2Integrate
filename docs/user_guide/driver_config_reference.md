@@ -86,7 +86,7 @@ objective:
   name: finance_subgroup_hydrogen.LCOH
   ref: 10.0  # use a negative value, such as -1.0, to maximize instead
 ```
-
+(driver_config:recorder)=
 ## Recorder
 
 Set `recorder.flag` to enable an SQL recorder. The `file` name is written inside

@@ -8,15 +8,21 @@ This example demonstrates how to set up and run one of the most basic configurat
 in H2Integrate: a single technology with only a performance model paired with a resource.
 This serves as a clean starting point for building up more complex systems.
 
-Below is a XDSM diagram illustrating the workflow of this simulation. The `wind turbines`
-take in `wind resource` and converts it into `electricity`.
+For more complex configuration concepts, see our :doc:`/user_guide/index`.
+
+System Architecture (XDSM)
+--------------------------
 
 .. image:: ../../../examples/getting_started/01_site_single_technology/01_workflow.png
    :align: center
    :width: 400px
    :alt: Simulation Workflow
 
-For more complex configuration concepts, see our :doc:`/user_guide/index`.
+The diagram above is a XDSM diagram illustrating the workflow of this simulation:
+
+* The **wind turbines** take in `wind resource` and converts it into `electricity`.
+* **Note:** Green boxes are the technology. Boxes above are inputs and those to
+  the right are outputs.
 
 Key Takeaways
 -------------
@@ -77,8 +83,13 @@ from h2integrate.core.file_utils import temp_chdir
 # Our setup defines a **wind technology** utilizing the
 # `PySAM WindPower model <https://nrel-pysam.readthedocs.io/en/main/modules/Windpower.html>`_.
 # Within H2Integrate, this is known as a **converter** model because it transforms or "converts"
-# resources (wind speed) or feedstocks into something else (electricity). You can browse other
-# available technology types (e.g., storage, transport) in the :doc:`/user_guide/model_registry`.
+# wind resources into electricity.
+#
+# .. note::
+#    The **converter model** is a core concept in H2Integrate, representing any
+#    technology that converts inputs (resources or feedstocks) into outputs (energy or products).
+#    You can browse other available technology types (e.g., storage, transport) in the
+#    :doc:`/user_guide/model_registry`.
 #
 # .. literalinclude:: ../../../examples/getting_started/01_site_single_technology/tech_config.yaml
 #    :language: yaml
@@ -90,10 +101,14 @@ from h2integrate.core.file_utils import temp_chdir
 #
 # This file sets up the physical site, environmental resource files, and system lifetimes.
 # It handles connecting models together (in this case connecting the wind resource to the
-# wind technology model).And it specifies other plant-level parameters such as financial
-# models and assumptions (to be discussed later).Learn more in the
+# wind technology model). And it specifies other plant-level parameters such as financial
+# models and assumptions (to be discussed later). Learn more in the
 # :doc:`/user_guide/plant_config_reference` and specifically for this example the guide on
 # :doc:`/user_guide/defining_sites_and_resources`.
+#
+# To be able to use the ``WTKNLRDeveloperAPIWindResource`` model, you need to have a
+# NLR Developer Network API credentials and access configured in your environment.
+# See :doc:`/getting_started/environment_variables` for guidance on setting up the API credentials.
 #
 # .. literalinclude:: ../../../examples/getting_started/01_site_single_technology/plant_config.yaml
 #    :language: yaml
