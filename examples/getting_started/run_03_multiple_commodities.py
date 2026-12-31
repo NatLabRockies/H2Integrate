@@ -241,3 +241,25 @@ plt.grid(axis="y", linestyle="--", alpha=0.7)
 # Display the comparison plot
 plt.tight_layout()
 plt.show()
+
+# %%
+# Download YAMLS and Simulation Scripts
+# -------------------------------------
+#
+# .. literalinclude:: ../../../examples/getting_started/03_multiple_commodities/tech_config.yaml
+#    :language: yaml
+#    :caption: tech_config.yaml
+#    :linenos:
+#    :class: scrollable-code-box
+#
+# .. literalinclude:: ../../../examples/getting_started/03_multiple_commodities/plant_config.yaml
+#    :language: yaml
+#    :caption: plant_config.yaml
+#    :linenos:
+#    :class: scrollable-code-box
+#
+# .. literalinclude:: ../../../examples/getting_started/03_multiple_commodities/driver_config.yaml
+#    :language: yaml
+#    :caption: driver_config.yaml
+#    :linenos:
+#    :class: scrollable-code-box

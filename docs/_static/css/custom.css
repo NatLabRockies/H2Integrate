@@ -12,3 +12,9 @@ div.sphx-glr-download-link-note {
   height: 0px;
   visibility: hidden;
 }
+
+/* Limit the height of code blocks with this class and enable a vertical scrollbar */
+.scrollable-code-box .highlight {
+    max-height: 250px; /* Set your preferred maximum height here */
+    overflow-y: auto !important;
+}
