@@ -44,6 +44,17 @@ Key Takeaways
     - Toggle ``use_commodity_stream_timeseries`` inside finance subgroups to account for transient
       behavior.
 
+
+Supporting Documentation
+------------------------
+* :doc:`/user_guide/technology_config_reference`
+* :doc:`/developer_guide/technology_model_types`
+* :doc:`/user_guide/specifying_finance_parameters`
+* :doc:`finance_models/ProFastBase`
+* :doc:`finance_models/ProFastComp`
+* API Docs
+    - :mod:`h2integrate.converters.solar.solar_pysam.PYSAMSolarPlantPerformanceModel`
+
 Load Imports
 ------------
 We import H2Integrate to handle configuration loading and simulation execution.
@@ -269,8 +280,8 @@ lcoh_sim = h2i.prob.get_val("finance_subgroup_h2_simulation.LCOH", units="USD/kg
 print(f"PV Levelized Cost of Electricity:       ${lcoe_pv[0]:.2f} / MWh")
 print(f"Wind Levelized Cost of Electricity:     ${lcoe_wind[0]:.2f} / MWh")
 print(f"Combined Renewable LCOE:                ${lcoe_elec[0]:.2f} / MWh")
-print(f"Base Hydrogen LCOH (no degradation):    ${lcoh_base[0]:.2f} / kg")
-print(f"Simulation-tracked Hydrogen LCOH (with degradation):  ${lcoh_sim[0]:.2f} / kg")
+print(f"Hydrogen LCOH (lifetime performance):   ${lcoh_base[0]:.2f} / kg")
+print(f"First-year Hydrogen LCOH:               ${lcoh_sim[0]:.2f} / kg")
 
 
 # %%
@@ -291,7 +302,9 @@ lcoh_h2_sim_val = lcoh_sim[0]
 # Generate comparison bar plot
 plt.figure(figsize=(6, 4))
 plt.bar(
-    ["No Degradation", "Degradation"], [lcoh_h2_val, lcoh_h2_sim_val], color=["#3182bd", "#e6550d"]
+    ["Lifetime Performance", "Year-1 Performance"],
+    [lcoh_h2_val, lcoh_h2_sim_val],
+    color=["#3182bd", "#e6550d"],
 )
 plt.ylabel("Levelized Cost of Hydrogen (USD/kg)")
 plt.title("Impact of Performance Degradation on LCOH")
