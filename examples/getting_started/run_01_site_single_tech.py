@@ -201,3 +201,25 @@ print(
     h2i.prob.get_val("wind.total_electricity_produced", units="GW*h"),
     " GWh",
 )
+
+# %%
+# Download YAMLs and Simulation Scripts
+# -------------------------------------
+#
+# .. literalinclude:: ../../../examples/getting_started/01_site_single_technology/tech_config.yaml
+#    :language: yaml
+#    :caption: tech_config.yaml
+#    :linenos:
+#    :class: scrollable-code-box
+#
+# .. literalinclude:: ../../../examples/getting_started/01_site_single_technology/plant_config.yaml
+#    :language: yaml
+#    :caption: plant_config.yaml
+#    :linenos:
+#    :class: scrollable-code-box
+#
+# .. literalinclude:: ../../../examples/getting_started/01_site_single_technology/driver_config.yaml
+#    :language: yaml
+#    :caption: driver_config.yaml
+#    :linenos:
+#    :class: scrollable-code-box
