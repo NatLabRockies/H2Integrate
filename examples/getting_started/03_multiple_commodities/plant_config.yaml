@@ -32,41 +32,36 @@ plant:
     timezone: 0  # 0 means zero offset from UTC
     dt: 3600  # timestep duration in seconds (3600 seconds = 1 hour)
 finance_parameters:
-  # Adjust individual technology cost model outputs to the
-  # target dollar year for entire plant
-  cost_adjustment_parameters:
-    cost_year_adjustment_inflation: 0.025  # used to adjust modeled costs to target_dollar_year
-    target_dollar_year: 2023
-
-  # the finance model and its associated parameters for the plant
+  # Define the finance model(s) and their associated parameters
   finance_groups:
-    finance_model: ProFastLCO
+    finance_model: ProFastLCO  # ProFastLCO is a system-level finance model
     model_inputs:
+      # configuration parameters for the ProFastLCO model
       params:
+        # general finance parameters
         analysis_start_year: 2030
         installation_time: 36  # months
         inflation_rate: 0.0  # 0 for nominal analysis
-        discount_rate: 0.0615
+        discount_rate: 0.0615  # 6.15% nominal discount rate
         debt_equity_ratio: 2.82
-        property_tax_and_insurance: 0.015
-        total_income_tax_rate: 0.2574
-        capital_gains_tax_rate: 0.15
+        property_tax_and_insurance: 0.015  # 1.5%
+        total_income_tax_rate: 0.2574  # 25.74%
+        capital_gains_tax_rate: 0.15  # 15%
         sales_tax_rate: 0.00
-        debt_interest_rate: 0.0439
+        debt_interest_rate: 0.0439  # 4.39%
         debt_type: Revolving debt   # can be "Revolving debt" or "One time loan"
-        loan_period_if_used: 0 # Not used for "Revolving debt"
         cash_onhand_months: 1
         admin_expense: 0.00  # percent of sales
       capital_items:
+        # capital item parameters
         depr_type: MACRS   # can be "MACRS" or "Straight line"
-        depr_period: 5  # 5  years
-        refurb: [0.]
+        depr_period: 5  # 5 years as default (can be defined on a per-tech basis in the tech config)
 
   # Finance subgroups
   finance_subgroups:
-    pv:
-      commodity: electricity
-      commodity_stream: pv
+    pv:  # name of the finance subgroup, can be anything except `default`
+      commodity: electricity  # what commodity is being sold
+      commodity_stream: pv  # where that comodity is being produced
       technologies: [pv]  # technologies that should be included in the cost
     wind:
       commodity: electricity
@@ -86,3 +81,8 @@ finance_parameters:
       use_commodity_stream_timeseries: true
       commodity_stream_output: hydrogen_out
       technologies: [wind, pv, electrolyzer]
+  cost_adjustment_parameters:
+    # Adjust individual technology costs from the `cost_year` of a technology cost model to the
+    # `target_dollar_year` using the inflation rate
+    cost_year_adjustment_inflation: 0.025  # 2.5% used to adjust modeled costs to target_dollar_year
+    target_dollar_year: 2023  # Outputs from the finance models will be in 2023 USD
