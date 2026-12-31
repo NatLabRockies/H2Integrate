@@ -39,7 +39,7 @@ Key Takeaways
 
 * **Advanced Financial Modeling:**
     - Set up system-level finance models with multiple, customized ``finance_subgroups``.
-    - Configure the ProFastLCO finance model using single, unnamed, or distinct subgroups.
+    - Configure a finance group using the ``ProFastLCO`` finance model.
     - Track financial differences across varying commodity streams.
     - Toggle ``use_commodity_stream_timeseries`` inside finance subgroups to account for transient
       behavior.
@@ -97,7 +97,7 @@ from h2integrate import (
 # 1.1 Wind Technology Configuration
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# For the wind technology, we pair the performance model ``PySAMWindPlantPerformanceModel`` with
+# For the wind technology, we pair the performance model ``PYSAMWindPlantPerformanceModel`` with
 # the cost model ``ATBWindPlantCostModel``. These specifications are nested cleanly into
 # ``performance_parameters`` and ``cost_parameters`` sections.
 #
@@ -110,7 +110,7 @@ from h2integrate import (
 # 1.2 PV Technology Configuration
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# For the PV system, we pair ``PySAMPVPlantPerformanceModel`` with ``ATBResComPVCostModel``.
+# For the PV system, we pair ``PYSAMPVPlantPerformanceModel`` with ``ATBResComPVCostModel``.
 # Note that parameters shared by both performance and cost scopes (such as ``pv_capacity_kWdc``) are
 # grouped into a dedicated ``shared_parameters`` block to ensure single-source data consistency.
 #
@@ -123,9 +123,18 @@ from h2integrate import (
 # 1.3 Electrolyzer Technology Configuration
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# The electrolyzer utilizes performance and cost models alongside a specific
-# ``financial_parameters`` section.
-# This block handles degradation and replacement cycles used by system-level financial models.
+# The electrolyzer is represented with a performance and cost model.
+#
+# .. note::
+#    Technologies *can* also include a **technology-specific** ``finance_model`` that may use the
+#    specifications provided in the ``financial_parameters`` section. Without a ``finance_model``
+#    defined for a technology, the ``finance_parameters`` can be used to specify
+#    technology-specific finance parameters to the system-level finance model.
+#
+# The ``financial_parameters`` section providing technology-specific financial assumptions to the
+# system-level finance model (defined in the plant config, in a later section). Specifically,
+# that any replacement costs should be 15% of the capital cost and that the capital cost should have
+# a depreciation period of 7 years (instead of the 5-year depreciation defined in the plant config).
 #
 # .. literalinclude:: ../../../examples/getting_started/03_multiple_commodities/tech_config.yaml
 #    :language: yaml
@@ -143,16 +152,19 @@ from h2integrate import (
 #
 # This particular electrolyzer technology performance model only requires electricity as an input so
 # it only needs one connection. If a electrolyzer model requires additional inputs such as water or
-# heat, additional connections would need to be specified in the ``technology_interconnection``
+# heat, additional connections would need to be specified in the ``technology_interconnections``
 # section of the plant configuration.
 #
 # .. literalinclude:: ../../../examples/getting_started/03_multiple_commodities/plant_config.yaml
 #    :language: yaml
-#    :caption: plant_config.yaml (Lines 22-29)
+#    :caption: plant_config.yaml (Lines 21-29)
 #    :linenos:
-#    :lines: 22-29
+#    :lines: 21-29
 #
-# Financial configurations are defined at the plant level hence the plant_config.yaml.
+# Financial configurations are defined at the plant level and are defined in the
+# ``finance_parameters`` section of the plant_config.yaml. The are 3 main parts
+# of the ``finance_parameters`` are the ``cost_adjustment_parameters``,
+# ``finance_groups``, and ``finance_subgroups``.
 # A unique aspect of H2Integrate is the ability to run a single simulation with multiple different
 # financial configurations. It's possible to use different financial assumptions
 # (e.g., interest rates, discount rates, debt to equity ratios), include subgrouping of technologies
@@ -161,11 +173,58 @@ from h2integrate import (
 # Comprehensive information on how to set up financial parameters in H2Integrate can be found in the
 # user guide. See :doc:`/user_guide/specifying_finance_parameters`.
 #
+# **finance_groups** define the finance model (``finance_model``) and it's corresponding financial
+# assumptions (``model_inputs``), similar to how performance models and performance parameters are
+# specified for a technology. In this example, we just want to calculate the levelized cost of the
+# commodities with one set of financial assumptions.
+#
 # .. literalinclude:: ../../../examples/getting_started/03_multiple_commodities/plant_config.yaml
 #    :language: yaml
-#    :caption: plant_config.yaml (Lines 39-95)
+#    :caption: plant_config.yaml (Lines 34-59)
 #    :linenos:
-#    :lines: 39-95
+#    :lines: 34-59
+#
+# Very simply, the finance models calculate some value based on the technology costs and a
+# commodity production. For explanatory purposes, a very simple representation of the
+# levelized cost is detailed below:
+#
+# .. math::
+#
+#    LCO=\frac{\text{CapEx}_{\text{tech}}+\text{OpEx}_{\text{tech}}}{\text{Commodity Production}}
+#
+# **finance_subgroups** must define the ``commodity``, ``commodity_stream``, and ``technologies`` to
+# include in a finance calculation. The ``commodity_stream`` is a technology that produces the
+# ``commodity``, and the ``technologies`` define what technology costs are to include.
+#
+# .. note::
+#    If multiple finance groups are included under ``finance_groups``, each finance subgroup must
+#    specify which finance group(s) it would be used for. This is shown in the
+#    :doc:`/auto_examples/getting_started/run_04_hybrid_hydrogen` example.
+#
+#
+# .. literalinclude:: ../../../examples/getting_started/03_multiple_commodities/plant_config.yaml
+#    :language: yaml
+#    :caption: plant_config.yaml (Lines 60-84)
+#    :linenos:
+#    :lines: 60-84
+#
+# The ``re_electricity`` finance subgroup will use the annual electricity production of the
+# ``combiner`` as the denominator in the LCO calculation, and will include the costs for
+# the ``wind`` technology and the ``pv`` technology in the numerator.
+#
+# Additional options, such as ``commodity_desc`` and ``use_commodity_stream_timeseries`` may
+# also be included in a finance subgroup. Each performance model calculates the annual
+# commodity production per year of the ``plant_life``. Technology performance models (such
+# as the electrolyzer performance model) that represent annual losses from degraded
+# performance have a  different amount of commodity produced per year of the ``plant_life``.
+# For the ``h2_simulation`` subgroup, we set ``use_commodity_stream_timeseries`` to True, this
+# requires us to also specify ``commodity_stream_output``, which is a timeseries output profile
+# from the performance model that is length ``n_timesteps``. The ``h2_simulation`` subgroup
+# will use the hydrogen production produced in the first year as the commodity production for
+# each year of the plant life and therefore not include the full extent of the losses from
+# degraded performance. The ``h2`` subgroup will reflect hydrogen losses due to degradation
+# and will likely have a higher LCOH than the ``h2_simulation`` subgroup.
+
 
 # %%
 # Create and Run the H2Integrate Model
