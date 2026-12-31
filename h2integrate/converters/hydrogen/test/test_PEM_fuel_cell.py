@@ -31,7 +31,7 @@ def tech_config():
                 "n_stacks": 60,
                 "stack_temperature_K": 278.0,
                 "hhv": 39.4,  # kWh/kg
-                "eol_eff_percent_loss": 10,
+                "eol_eff_fraction_loss": 0.10,  # fraction
                 "include_degradation_penalty": False,
             }
         }
@@ -280,7 +280,6 @@ def test_fuel_cell_degradation(tech_config, plant_config, subtests):
     )
 
     prob.model.add_subsystem("fuel_cell", fuel_cell, promotes=["*"])
-    prob.setup()
 
     expected_message = (
         "Degradation penalty must be greater than 0 if include_degradation_penalty is True."
@@ -290,7 +289,7 @@ def test_fuel_cell_degradation(tech_config, plant_config, subtests):
         ValueError,
         match=re.escape(expected_message),
     ):
-        prob.run_model()
+        prob.setup()
 
     tech_config["model_inputs"]["performance_parameters"]["include_degradation_penalty"] = False
     tech_config["model_inputs"]["performance_parameters"]["degradation_penalty"] = 0.000002
@@ -302,11 +301,10 @@ def test_fuel_cell_degradation(tech_config, plant_config, subtests):
     )
 
     prob.model.add_subsystem("fuel_cell", fuel_cell, promotes=["*"])
-    prob.setup()
     # Run the model to test degradation behavior
     expected_message = "Degradation penalty is set but include_degradation_penalty is False."
     with pytest.raises(ValueError, match=re.escape(expected_message)):
-        prob.run_model()
+        prob.setup()
 
     tech_config["model_inputs"]["performance_parameters"]["include_degradation_penalty"] = True
 

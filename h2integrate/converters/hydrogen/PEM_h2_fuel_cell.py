@@ -41,6 +41,18 @@ class PEMH2FuelCellPerformanceConfig(BaseConfig):
     )
     # min_system_power_fraction_kw: float
 
+    # Check degradation inputs
+    def __attrs_post_init__(self):
+        # Check degradation inputs
+        if self.include_degradation_penalty and self.degradation_penalty == 0:
+            # Raise an error if degradation penalty is enabled but not positive
+            raise ValueError(
+                "Degradation penalty must be greater than 0 if include_degradation_penalty is True."
+            )
+        elif self.degradation_penalty > 0 and not self.include_degradation_penalty:
+            # Raise an error if degradation penalty is set but not included
+            raise ValueError("Degradation penalty is set but include_degradation_penalty is False.")
+
 
 @register
 class PEMH2FuelCellPerformanceModel(PerformanceModelBaseClass):
@@ -226,16 +238,7 @@ class PEMH2FuelCellPerformanceModel(PerformanceModelBaseClass):
         self.stack_info = {}
 
         # Degradation parameters
-        include_degradation_penalty = self.config.include_degradation_penalty
         degradation_penalty = self.config.degradation_penalty
-        if include_degradation_penalty and degradation_penalty == 0:
-            # Raise an error if degradation penalty is enabled but not positive
-            raise ValueError(
-                "Degradation penalty must be greater than 0 if include_degradation_penalty is True."
-            )
-        elif degradation_penalty > 0 and not include_degradation_penalty:
-            # Raise an error if degradation penalty is set but not included
-            raise ValueError("Degradation penalty is set but include_degradation_penalty is False.")
 
         # Sizing the cells
         max_cell_power_density = 0.000334  # in kW/cm^2
