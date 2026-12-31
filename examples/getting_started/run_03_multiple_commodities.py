@@ -315,7 +315,7 @@ plt.tight_layout()
 plt.show()
 
 # %%
-# Download YAMLS and Simulation Scripts
+# Download YAMLs and Simulation Scripts
 # -------------------------------------
 #
 # .. literalinclude:: ../../../examples/getting_started/03_multiple_commodities/tech_config.yaml

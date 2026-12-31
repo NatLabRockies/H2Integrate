@@ -307,3 +307,31 @@ capacity_2sites = h2i_2sites.prob.get_val("combiner.capacity_factor", units="uni
 # Print the comparison results
 print(f"Colocated scenario combined plant capacity factor: {capacity_colocated[0]:.4f}")
 print(f"2-sites scenario combined plant capacity factor:   {capacity_2sites[0]:.4f}")
+
+# %%
+# Download YAMLs and Simulation Scripts
+# -------------------------------------
+#
+# .. literalinclude:: ../../../examples/getting_started/02_two_technologies/tech_config.yaml
+#    :language: yaml
+#    :caption: tech_config.yaml
+#    :linenos:
+#    :class: scrollable-code-box
+#
+# .. literalinclude:: ../../../examples/getting_started/02_two_technologies/plant_config_one_site.yaml # noqa: E501
+#    :language: yaml
+#    :caption: plant_config_one_site.yaml
+#    :linenos:
+#    :class: scrollable-code-box
+#
+# .. literalinclude:: ../../../examples/getting_started/02_two_technologies/plant_config_two_sites.yaml # noqa: E501
+#    :language: yaml
+#    :caption: plant_config_two_sites.yaml
+#    :linenos:
+#    :class: scrollable-code-box
+#
+# .. literalinclude:: ../../../examples/getting_started/02_two_technologies/driver_config.yaml
+#    :language: yaml
+#    :caption: driver_config.yaml
+#    :linenos:
+#    :class: scrollable-code-box
