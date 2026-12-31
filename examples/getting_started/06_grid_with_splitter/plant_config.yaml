@@ -1,0 +1,99 @@
+name: plant_config
+description: This wind plant is located in CO, USA.
+sites:
+  # define the site location (latitude and longitude)
+  generation_site:
+    latitude: 37.3376
+    longitude: -105.7076
+    # define resources at the site in this case it's wind
+    # resource from an external API (WTKNLR Developer API)
+    resources:
+      wind_resource:
+        resource_model: HRRRMETToolkitWindAPI
+        resource_parameters:
+          resource_year: 2025  # year of the wind resource data
+  offtake_site:  # somewhere in new mexico
+    latitude: 36.819
+    longitude: -105.829
+site_to_tech_connections:
+  # connect the wind resource to the wind technology
+  # [site_name.resource_name, technology, connected_parameter]
+  - [generation_site.wind_resource, wind, wind_resource_data]
+  # length 3 connections are formatted as
+  # [site, technology, [site_loc_param, tech_loc_param]]
+  # connect the generation site lat/lon as the source location for the transport cable
+  - [generation_site, transport_cable, [latitude, source_latitude]]
+  - [generation_site, transport_cable, [longitude, source_longitude]]
+  # connect the offtake site lat/lon as the destination location for the transport cable
+  - [offtake_site, transport_cable, [latitude, dest_latitude]]
+  - [offtake_site, transport_cable, [longitude, dest_longitude]]
+plant:
+  plant_life: 30  # plant life in years
+  simulation:
+    # These are all defaults in `plant_schema.yaml` but are listed here for clarity.
+    n_timesteps: 8760  # number of timesteps in the simulation (hourly for one year)
+    timezone: 0  # 0 means zero offset from UTC
+    dt: 3600  # timestep duration in seconds (3600 seconds = 1 hour)
+# array of arrays containing left-to-right technology
+technology_interconnections:
+  # connect the electricity from the wind a splitter
+  - [wind, splitter, electricity, cable]
+  # since the splitter is first connected to the grid, the grid is the 'priority tech'
+  - [splitter, grid_sell, electricity, transport_cable]
+  # battery will get whatever wind electricity is left-over
+  - [splitter, battery, electricity, cable]
+  # get total power output from battery and wind
+  - [splitter, bat_combiner, [electricity_out1, electricity_in1]]
+  - [battery, bat_combiner, [electricity_out, electricity_in2]]
+  # get total power output from plant (same as wind)
+  - [bat_combiner, combiner, electricity, cable]
+  - [grid_sell, combiner, [electricity_sold, electricity_in2]]
+finance_parameters:
+  finance_groups:
+    finance_model: ProFastLCO
+    model_inputs:
+      params:
+        analysis_start_year: 2030
+        installation_time: 36  # months
+        inflation_rate: 0.0  # 0 for nominal analysis
+        discount_rate: 0.0615
+        debt_equity_ratio: 2.82
+        property_tax_and_insurance: 0.015
+        total_income_tax_rate: 0.2574
+        capital_gains_tax_rate: 0.15
+        sales_tax_rate: 0.00
+        debt_interest_rate: 0.0439
+        debt_type: Revolving debt   # can be "Revolving debt" or "One time loan"
+        loan_period_if_used: 0 # Not used for "Revolving debt"
+        cash_onhand_months: 1
+        admin_expense: 0.00  # percent of sales
+      capital_items:
+        depr_type: MACRS   # can be "MACRS" or "Straight line"
+        depr_period: 5  # 5  years
+        refurb: [0.]
+  finance_subgroups:
+    wind:
+      commodity: electricity
+      commodity_stream: wind
+      technologies: [wind]
+    battery:
+      commodity: electricity
+      commodity_stream: bat_combiner
+      use_commodity_stream_timeseries: true
+      commodity_stream_output: electricity_out
+      technologies: [wind, battery]
+    electricity_sold:
+      commodity: electricity
+      commodity_stream: grid_sell
+      use_commodity_stream_timeseries: true
+      commodity_stream_output: electricity_sold
+      technologies: [grid_sell, transport_cable]
+    total_electricity:
+      commodity: electricity
+      commodity_stream: combiner
+      use_commodity_stream_timeseries: true
+      commodity_stream_output: electricity_out
+      technologies: [wind, grid_sell, transport_cable, battery]
+  cost_adjustment_parameters:
+    cost_year_adjustment_inflation: 0.025  # used to adjust modeled costs to target_dollar_year
+    target_dollar_year: 2023
