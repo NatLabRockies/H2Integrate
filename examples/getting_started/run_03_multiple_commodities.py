@@ -44,6 +44,17 @@ Key Takeaways
     - Toggle ``use_commodity_stream_timeseries`` inside finance subgroups to account for transient
       behavior.
 
+
+Supporting Documentation
+------------------------
+* :doc:`/user_guide/technology_config_reference`
+* :doc:`/developer_guide/technology_model_types`
+* :doc:`/user_guide/specifying_finance_parameters`
+* :doc:`finance_models/ProFastBase`
+* :doc:`finance_models/ProFastComp`
+* API Docs
+    - :mod:`h2integrate.converters.solar.solar_pysam.PYSAMSolarPlantPerformanceModel`
+
 Load Imports
 ------------
 We import H2Integrate to handle configuration loading and simulation execution.
