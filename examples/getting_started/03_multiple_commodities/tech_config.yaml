@@ -2,13 +2,14 @@ name: technology_config
 description: This plant produces electricity from a wind farm
 technologies:
   wind:
-    performance_model:  # define the performance model for the wind technology
+   # define the models (performance and cost) for the wind technology
+    performance_model:
       model: PYSAMWindPlantPerformanceModel
     cost_model:
       model: ATBWindPlantCostModel
     model_inputs:
+      # define the required inputs for the performance model
       performance_parameters:
-        # define the required inputs for the performance model
         num_turbines: 50
         turbine_rating_kw: 2500  # turbine rating in kW
         rotor_diameter: 100  # rotor diameter in meters
@@ -24,19 +25,23 @@ technologies:
             rotation_angle_deg: 0.0
             row_phase_offset: 0.0
             layout_shape: square
-      cost_parameters:  # define the configuration parameters for the wind costs
+      # define the required configuration parameters for the cost model
+      cost_parameters:
         # costs from 2026 ATB Land-Based Wind R&D Cost Moderate 2030
         capex_per_kW: 1442.0  # Class 1
         opex_per_kW_per_year: 35
         cost_year: 2023
   pv:
+    # define the models (performance and cost) for the PV technology
     performance_model:
       model: PYSAMSolarPlantPerformanceModel
     cost_model:
       model: ATBResComPVCostModel
     model_inputs:
+      # define the required inputs that are shared between the performance and cost models
       shared_parameters:
         pv_capacity_kWdc: 400000
+      # define the required inputs for the performance model
       performance_parameters:
         dc_ac_ratio: 1.34
         create_model_from: new
@@ -53,25 +58,28 @@ technologies:
             rotlim: 45
           SolarResource:
             albedo_default: 0.2
+      # define the required inputs for the cost model
       cost_parameters:
         # 2026 ATB Costs for Solar - PV Dist. Comm R&D for Class 1 Moderate 2030
         capex_per_kWdc: 1319.0
         opex_per_kWdc_per_year: 15.0
         cost_year: 2023
-  re_combiner:
+  combiner:
     performance_model:
       model: GenericCombinerPerformanceModel
     model_inputs:
       performance_parameters:
         commodity: electricity
         commodity_rate_units: kW
-        in_streams: 2  # (optional, defaults to 2) two technologies will be connected to this combiner
+        in_streams: 2
   electrolyzer:
+    # define the models (performance and cost) for the electrolyzer technology
     performance_model:
       model: ECOElectrolyzerPerformanceModel
     cost_model:
       model: CustomElectrolyzerCostModel
     model_inputs:
+      # define the required inputs for the performance and cost models
       performance_parameters:
         size_mode: normal
         n_clusters: 18
@@ -82,10 +90,13 @@ technologies:
         turndown_ratio: 0.1  # turndown_ratio = minimum_cluster_power/cluster_rating_MW
         location: onshore
         electrolyzer_capex: 1295  # unused in the performance model if pem_control_type is 'basic' but required as an input
+      # define the required inputs for the cost model
       cost_parameters:
         capex_USD_per_kW: 1000.0
         fixed_om_USD_per_kW_per_year: 12.8
         cost_year: 2022
+
+      # define technology specific financial parameters in the model_inputs section
       financial_parameters:  # NOTE: maybe save this for a different example?
         capital_items:
           depr_period: 7
