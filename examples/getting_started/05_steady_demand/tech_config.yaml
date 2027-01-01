@@ -1,0 +1,123 @@
+name: technology_config
+description: This plant produces electricity for a firm demand.
+technologies:
+  wind:
+    performance_model:  # define the performance model for the wind technology
+      model: PYSAMWindPlantPerformanceModel
+    cost_model:
+      model: ATBWindPlantCostModel
+    model_inputs:
+      performance_parameters:
+        # define the required inputs for the performance model
+        num_turbines: 50  # 125 MW
+        turbine_rating_kw: 2500  # turbine rating in kW
+        rotor_diameter: 100  # rotor diameter in meters
+        hub_height: 80  # hub height in meters
+        create_model_from: default
+        config_name: WindPowerSingleOwner
+        run_recalculate_power_curve: false
+        layout:
+          layout_mode: basicgrid
+          layout_options:
+            row_D_spacing: 10.0
+            turbine_D_spacing: 10.0
+            rotation_angle_deg: 0.0
+            row_phase_offset: 0.0
+            layout_shape: square
+      cost_parameters:  # define the configuration parameters for the wind costs
+        # costs from 2026 ATB Land-Based Wind R&D Cost Moderate 2030
+        capex_per_kW: 1442.0  # Class 1
+        opex_per_kW_per_year: 35
+        cost_year: 2023
+  pv:
+    performance_model:
+      model: PYSAMSolarPlantPerformanceModel
+    cost_model:
+      model: ATBResComPVCostModel
+    model_inputs:
+      shared_parameters:
+        pv_capacity_kWdc: 400000  # 400 MW
+      performance_parameters:
+        dc_ac_ratio: 1.34
+        create_model_from: new
+        tilt_angle_setting: lat-func
+        pysam_options:
+          SystemDesign:
+            gcr: 0.3
+            array_type: 2
+            bifaciality: 0.65
+            inv_eff: 96.0
+            losses: 14.6
+            module_type: 1
+            azimuth: 180
+            rotlim: 45
+          SolarResource:
+            albedo_default: 0.2
+      cost_parameters:
+        # 2026 ATB Costs for Solar - PV Dist. Comm R&D for Class 1 Moderate 2030
+        capex_per_kWdc: 1319.0
+        opex_per_kWdc_per_year: 15.0
+        cost_year: 2023
+  re_combiner:
+    performance_model:
+      model: GenericCombinerPerformanceModel
+    model_inputs:
+      performance_parameters:
+        commodity: electricity
+        commodity_rate_units: kW
+        in_streams: 2
+  electrical_load_demand:
+    performance_model:
+      model: GenericDemandComponent
+    model_inputs:
+      performance_parameters:
+        commodity: electricity
+        commodity_rate_units: kW
+        demand_profile: 100000  # kW, 100 MW
+  ng_feedstock:
+    performance_model:
+      model: FeedstockPerformanceModel
+    cost_model:
+      model: FeedstockCostModel
+    model_inputs:
+      shared_parameters:
+        commodity: natural_gas
+        commodity_rate_units: MMBtu/h
+      performance_parameters:
+        rated_capacity: 750.  # MMBtu/h
+      cost_parameters:
+        cost_year: 2023
+        commodity_amount_units: MMBtu
+        price: 4.2  # USD/commodity_amount_units
+        annual_cost: 0.  # USD
+        start_up_cost: 100000.  # USD
+  ng_pipeline:
+    performance_model:
+      model: GenericTransporterPerformanceModel
+    model_inputs:
+      shared_parameters:
+        commodity: natural_gas
+        commodity_rate_units: MMBtu/h
+  natural_gas_plant:
+    performance_model:
+      model: NaturalGasPerformanceModel
+    cost_model:
+      model: NaturalGasCostModel
+    model_inputs:
+      performance_parameters:
+        system_capacity_mw: 100.
+        heat_rate_mmbtu_per_mwh: 7.5  # MMBtu/MWh - typical for NGCC
+      cost_parameters:
+        capex_per_kw: 1000  # $/kW - typical for NGCC
+        fixed_opex_per_kw_per_year: 10.0  # $/kW/year
+        variable_opex_per_mwh: 2.5  # $/MWh
+        cost_year: 2023
+  full_combiner:
+  # used to combine electricity from electrical_load_demand and natural_gas_plant
+    performance_model:
+      model: GenericCombinerPerformanceModel
+    model_inputs:
+      performance_parameters:
+        commodity: electricity
+        commodity_rate_units: kW
+        in_streams: 2
