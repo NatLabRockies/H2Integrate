@@ -1,3 +1,29 @@
+"""
+06. Split electricity
+========================
+
+Split electricity generated from a wind plant to a produce hydrogen
+and sell any remaining hydrogen to the grid
+
+Key Takeaways
+-------------
+
+* **Connecting Site Location to Technologies**
+  - Demonstrates how to use ``site_to_tech_connections`` to pass
+    latitude and longitude to a technology model
+* **Using a splitter**
+  - Demonstrates how to use a splitter to split a profile
+* **Including a Transport Cost Model**
+  - Demonstrates how to use a generic transport cost model and
+    include it in finance calculations
+
+Supporting Documentation
+------------------------
+* :doc:`/user_guide/connecting_technologies` - section
+    "Combiner and splitter connections" details splitter logic
+
+"""
+
 import numpy as np
 
 from h2integrate import (
