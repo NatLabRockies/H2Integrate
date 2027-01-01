@@ -106,15 +106,15 @@ technologies:
         commodity_rate_units: kg/h  # shared with cost model
         commodity_amount_units: kg
         # TODO: update below values for h2 storage
-        max_charge_rate: 3.0  # in kg/h, equal to 1/2 the electrolyzer rated capacity, shared with cost model
-        max_capacity: 24.0  # in kg, 8-hour storage duration, shared with cost model
+        max_charge_rate: 3000.0  # in kg/h, equal to 1/2 the electrolyzer rated capacity, shared with cost model
+        max_capacity: 24000.0  # in kg, 8-hour storage duration, shared with cost model
         init_soc_fraction: 0.0
         charge_equals_discharge: true
         charge_efficiency: 1.0
         discharge_efficiency: 1.0
         min_soc_fraction: 0.0
         max_soc_fraction: 1.0
-        demand_profile: 6.0  # flat hydrogen demand in kg/h
+        demand_profile: 6000.0  # flat hydrogen demand in kg/h
       cost_parameters:
         cost_year: 2018
         sizing_mode: set
