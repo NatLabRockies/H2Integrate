@@ -1,0 +1,5 @@
+name: driver_config
+description: This analysis runs a wind power plant
+general:
+  folder_output: outputs
+  create_om_reports: true  # a default setting to generate OpenMDAO reports

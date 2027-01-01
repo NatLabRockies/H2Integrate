@@ -158,6 +158,7 @@ This creates a PNG named `connections_xdsm.pdf` in your current working director
 ```
 *Figure: XDSM diagram generated from the technology interconnections.*
 
+(how_to:n2_diagram)=
 ### N2 diagram (interactive and complete)
 
 Use OpenMDAO's `n2` utility to generate an interactive HTML diagram of the full model.
