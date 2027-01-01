@@ -31,45 +31,6 @@ technologies:
         capex_per_kW: 1442.0  # Class 1
         opex_per_kW_per_year: 35
         cost_year: 2023
-  battery:
-    performance_model:
-      model: StoragePerformanceModel
-    cost_model:
-      model: ATBBatteryCostModel
-    control_strategy:
-      model: DemandOpenLoopStorageController
-    model_inputs:
-      shared_parameters:
-        commodity: electricity
-        commodity_rate_units: kW
-        max_charge_rate: 25000.0  # kW/time step, 25 MW
-        max_capacity: 200000.0  # kWh, 200 MWh
-        max_soc_fraction: 1.0  # fraction (0-1)
-        min_soc_fraction: 0.1  # fraction (0-1)
-        init_soc_fraction: 0.1  # fraction (0-1)
-        max_discharge_rate: 25000.0  # kW/time step
-        charge_efficiency: 1.0  # fraction (0-1)
-        discharge_efficiency: 1.0  # fraction (0-1)
-        demand_profile: 100000  # kW, 100 MW
-      cost_parameters:
-        cost_year: 2022
-        energy_capex: 300  # $/kWh
-        power_capex: 100  # $/kW
-        opex_fraction: 0.05  # percent of capex
-  grid_sell:
-    performance_model:
-      model: GridPerformanceModel
-    cost_model:
-      model: GridCostModel
-    model_inputs:
-      shared_parameters:
-        interconnection_size: 100000  # in kW, equivalent to 100 MW
-      cost_parameters:
-        cost_year: 2022
-        electricity_sell_price: [0.0]  # $/kWh - only selling, no buying
-        interconnection_capex_per_kw: 0.0  # $/kW capital cost
-        interconnection_opex_per_kw: 0.0  # $/kW/year O&M cost
-        fixed_interconnection_cost: 0.0  # $ one-time fixed cost
   splitter:
     performance_model:
       model: GenericSplitterPerformanceModel
@@ -78,21 +39,46 @@ technologies:
         split_mode: prescribed_commodity
         commodity: electricity
         commodity_rate_units: MW
-        prescribed_commodity_to_priority_tech: 25.0
-  bat_combiner:
+        prescribed_commodity_to_priority_tech: 102  # 102 MW needed to get 2000 kg H2/hour
+  electrolyzer:
     performance_model:
-      model: GenericCombinerPerformanceModel
+      model: ECOElectrolyzerPerformanceModel
+    cost_model:
+      model: CustomElectrolyzerCostModel
     model_inputs:
       performance_parameters:
-        commodity: electricity
-        commodity_rate_units: kW
-  combiner:
+        # electrolyzer is sized to produce 2450 kg H2/hour
+        size_mode: normal
+        n_clusters: 5
+        cluster_rating_MW: 25
+        eol_eff_percent_loss: 10  # eol defined as x% change in efficiency from bol
+        uptime_hours_until_eol: 80000.  # number of 'on' hours until electrolyzer reaches eol
+        include_degradation_penalty: true  # include degradation
+        turndown_ratio: 0.1  # turndown_ratio = minimum_cluster_power/cluster_rating_MW
+        location: onshore
+        electrolyzer_capex: 1295  # unused in the performance model if pem_control_type is 'basic' but required as an input
+      cost_parameters:
+        capex_USD_per_kW: 1000.0
+        fixed_om_USD_per_kW_per_year: 12.8
+        cost_year: 2022
+      financial_parameters:
+        capital_items:
+          depr_period: 7
+          replacement_cost_percent: 0.15  # percent of capex - H2A default case
+  grid_sell:
     performance_model:
-      model: GenericCombinerPerformanceModel
+      model: GridPerformanceModel
+    cost_model:
+      model: GridCostModel
     model_inputs:
-      performance_parameters:
-        commodity: electricity
-        commodity_rate_units: kW
+      shared_parameters:
+        interconnection_size: 50000  # in kW, equivalent to 50 MW
+      cost_parameters:
+        cost_year: 2022
+        electricity_sell_price: [0.0]  # $/kWh - only selling, no buying
+        interconnection_capex_per_kw: 0.0  # $/kW capital cost
+        interconnection_opex_per_kw: 0.0  # $/kW/year O&M cost
+        fixed_interconnection_cost: 0.0  # $ one-time fixed cost
   transport_cable:
     performance_model:
       model: GenericTransporterPerformanceModel

@@ -38,16 +38,10 @@ plant:
 technology_interconnections:
   # connect the electricity from the wind a splitter
   - [wind, splitter, electricity, cable]
-  # since the splitter is first connected to the grid, the grid is the 'priority tech'
+  # since the splitter is first connected to the electrolyzer, the electrolyzer is the 'priority tech'
+  - [splitter, electrolyzer, electricity, cable]
+  # sell any remaining electricity not used for hydrogen production
   - [splitter, grid_sell, electricity, transport_cable]
-  # battery will get whatever wind electricity is left-over
-  - [splitter, battery, electricity, cable]
-  # get total power output from battery and wind
-  - [splitter, bat_combiner, [electricity_out1, electricity_in1]]
-  - [battery, bat_combiner, [electricity_out, electricity_in2]]
-  # get total power output from plant (same as wind)
-  - [bat_combiner, combiner, electricity, cable]
-  - [grid_sell, combiner, [electricity_sold, electricity_in2]]
 finance_parameters:
   finance_groups:
     finance_model: ProFastLCO
@@ -76,24 +70,21 @@ finance_parameters:
       commodity: electricity
       commodity_stream: wind
       technologies: [wind]
-    battery:
-      commodity: electricity
-      commodity_stream: bat_combiner
-      use_commodity_stream_timeseries: true
-      commodity_stream_output: electricity_out
-      technologies: [wind, battery]
     electricity_sold:
       commodity: electricity
       commodity_stream: grid_sell
       use_commodity_stream_timeseries: true
       commodity_stream_output: electricity_sold
       technologies: [grid_sell, transport_cable]
-    total_electricity:
-      commodity: electricity
-      commodity_stream: combiner
-      use_commodity_stream_timeseries: true
-      commodity_stream_output: electricity_out
-      technologies: [wind, grid_sell, transport_cable, battery]
+    hydrogen_system:
+      commodity: hydrogen
+      commodity_desc: without_grid
+      commodity_stream: electrolyzer
+      technologies: [wind, electrolyzer]
+    full_plant:
+      commodity: hydrogen
+      commodity_stream: electrolyzer
+      technologies: [wind, electrolyzer, grid_sell, transport_cable]
   cost_adjustment_parameters:
     cost_year_adjustment_inflation: 0.025  # used to adjust modeled costs to target_dollar_year
     target_dollar_year: 2023
